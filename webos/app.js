@@ -8,7 +8,7 @@
   "use strict";
 
   var PANEL = "https://panel.galaxytvstick.net/api";
-  var VERSION = "1.0.6";
+  var VERSION = "1.0.7";
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ Idantite TV a (yon sèl fwa, sove sou TV a)
@@ -612,7 +612,7 @@
       if (!(window.Hls && window.Hls.isSupported())) { fail("not available"); return; }
       hls = new window.Hls({ enableWorker: true, lowLatencyMode: false });
       hls.on(window.Hls.Events.ERROR, function (ev, d) {
-        if (d && d.fatal) fail(d.type + " " + d.details + (d.response && d.response.code ? " HTTP " + d.response.code : ""));
+        if (d && d.fatal) fail(d.type + " " + d.details + (d.response && d.response.code ? " HTTP " + d.response.code : "") + peek(d.networkDetails));
       });
       hls.loadSource(t.url);
       hls.attachMedia(video);
@@ -633,6 +633,16 @@
     }
     try { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
     stallT = setTimeout(function () { fail("no picture after 12 s"); }, 12000);
+  }
+
+  /** Sa sèvè a voye vrèman (lè l di "200" men se pa videyo): kalite fichye a, kote l redirije, ak premye mo yo. */
+  function peek(x) {
+    try {
+      if (!x || !x.getResponseHeader) return "";
+      var t = String(x.responseText || "").replace(/\s+/g, " ").slice(0, 140);
+      var u = String(x.responseURL || ""), host = u.replace(/^https?:\/\/([^\/]+).*$/, "$1");
+      return " [" + (x.getResponseHeader("Content-Type") || "no type") + (host ? " · " + host : "") + " · \"" + t + "\"]";
+    } catch (e) { return ""; }
   }
 
   function nextTry(why) {
