@@ -8,7 +8,7 @@
   "use strict";
 
   var PANEL = "https://panel.galaxytvstick.net/api";
-  var VERSION = "1.0.7";
+  var VERSION = "1.0.8";
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ Idantite TV a (yon sèl fwa, sove sou TV a)
@@ -542,16 +542,23 @@
    */
   var tries = [], tryI = 0, stallT = null, lastErr = "", token = 0, hls = null, mp = null, goodMode = store("mode");
   function candidates(c) {
-    var L = state.live, bases = [L.server], out = [], i;
-    if (L.alt && L.alt !== L.server) bases.push(L.alt);
+    var L = state.live, out = [], i, U = encodeURIComponent(L.user), P = encodeURIComponent(L.pass);
+    // Sèvè yo: sèvè playlist la, sèvè videyo founisè a (alt), epi adrès HTTPS founisè a (routè ki bloke IPTV pa wè anndan HTTPS)
+    var bases = [{ b: L.server, t: "" }];
+    if (L.alt && L.alt !== L.server) bases.push({ b: L.alt, t: " alt" });
+    if (L.ssl && L.ssl !== L.server && L.ssl !== L.alt) bases.push({ b: L.ssl, t: " https" });
     var tsFirst = (L.formats || []).length && (L.formats || []).indexOf("m3u8") < 0;
     for (i = 0; i < bases.length; i++) {
-      var u = bases[i] + "/live/" + encodeURIComponent(L.user) + "/" + encodeURIComponent(L.pass) + "/" + c.id, alt = i ? " alt" : "";
-      var hlsTries = [{ mode: "native", url: u + ".m3u8", type: "application/vnd.apple.mpegurl", label: "m3u8" + alt },
-                      { mode: "hlsjs", url: u + ".m3u8", label: "hls.js" + alt }];
-      var tsTries = [{ mode: "mpegts", url: u + ".ts", label: "mpegts.js" + alt },
-                     { mode: "native", url: u + ".ts", type: "video/mp2t", label: "ts" + alt }];
-      out = out.concat(tsFirst ? tsTries.concat(hlsTries) : hlsTries.concat(tsTries));
+      var B = bases[i].b, t = bases[i].t, u = B + "/live/" + U + "/" + P + "/" + c.id, s = B + "/" + U + "/" + P + "/" + c.id;
+      var hlsTries = [{ mode: "native", url: u + ".m3u8", type: "application/vnd.apple.mpegurl", label: "m3u8" + t },
+                      { mode: "hlsjs", url: u + ".m3u8", label: "hls.js" + t }];
+      var tsTries = [{ mode: "mpegts", url: u + ".ts", label: "mpegts.js" + t },
+                     { mode: "native", url: u + ".ts", type: "video/mp2t", label: "ts" + t }];
+      // Lyen kout la (san /live/ ni .ts): menm chanèl la, men kèk routè (Xfinity/Cox "Advanced Security") bloke sèlman fòm /live/ la
+      var shortTries = [{ mode: "mpegts", url: s, label: "mpegts.js short" + t },
+                        { mode: "native", url: s, type: "video/mp2t", label: "ts short" + t },
+                        { mode: "hlsjs", url: s + ".m3u8", label: "hls.js short" + t }];
+      out = out.concat(tsFirst ? tsTries.concat(hlsTries) : hlsTries.concat(tsTries), shortTries);
     }
     if (goodMode) out.sort(function (a, b) { return (b.label === goodMode) - (a.label === goodMode); });
     return out;
@@ -639,7 +646,7 @@
   function peek(x) {
     try {
       if (!x || !x.getResponseHeader) return "";
-      var t = String(x.responseText || "").replace(/\s+/g, " ").slice(0, 140);
+      var t = String(x.responseText || "").replace(/\s+/g, " ").slice(0, 50);
       var u = String(x.responseURL || ""), host = u.replace(/^https?:\/\/([^\/]+).*$/, "$1");
       return " [" + (x.getResponseHeader("Content-Type") || "no type") + (host ? " · " + host : "") + " · \"" + t + "\"]";
     } catch (e) { return ""; }
@@ -652,7 +659,11 @@
     tryI++;
     if (tryI < tries.length) { startTry(); return; }
     clearEngines();
-    $("err").innerHTML = "This channel is not available right now. Try another channel.<br><span style=\"font-size:22px;color:#C9CFEA\">" + esc(lastErr) + "</span>";
+    var blocked = /safebrowse|text\/html/i.test(lastErr);
+    $("err").innerHTML = (blocked
+      ? "Your internet router is blocking live TV on this TV (" + (/safebrowse/i.test(lastErr) ? "Xfinity/Cox Advanced Security" : "web filter") + ").<br>Turn off \"Advanced Security\" in your internet provider's app, then restart the TV."
+      : "This channel is not available right now. Try another channel.") +
+      "<br><span style=\"font-size:20px;color:#C9CFEA\">" + esc(lastErr.slice(0, 900)) + "</span>";
     $("err").className = "";
   }
 
