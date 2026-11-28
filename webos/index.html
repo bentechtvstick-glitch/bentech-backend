@@ -31,6 +31,8 @@
   #listMsg { position: absolute; left: 640px; top: 260px; width: 1200px; font-size: 30px; color: #C9CFEA; }
   /* Plen ekran */
   #video { position: absolute; inset: 0; width: 1920px; height: 1080px; background: #000; }
+  #gfx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; pointer-events: none; }
+  .gxl { position: absolute; }
   #osd { position: absolute; left: 0; right: 0; bottom: 0; height: 220px; background: rgba(6,11,36,0.88); display: flex; align-items: center; gap: 40px; padding: 0 80px; }
   #osdNum { font-size: 56px; font-weight: 700; color: #8F98C8; }
   #osdName { font-size: 52px; font-weight: 700; }
@@ -57,12 +59,14 @@
   </div>
 
   <video id="video" class="hidden" autoplay playsinline></video>
+  <div id="gfx"></div>
   <div id="osd" class="hidden"><span id="osdNum"></span><span id="osdName"></span><span id="osdHint">▲▼ change channel · BACK channel list</span></div>
   <div id="err" class="hidden"></div>
 
   <!-- Lektè videyo (CI a mete yo nan lib/ lè l fè pake a) -->
   <script src="lib/hls.min.js"></script>
   <script src="lib/mpegts.js"></script>
+  <script src="gfx.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

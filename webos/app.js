@@ -68,6 +68,7 @@
     var v = screen === "video";
     $("video").className = v ? "" : "hidden";
     if (!v) { $("osd").className = "hidden"; $("err").className = "hidden"; }
+    GxGfx.screen(screen);
   }
 
   // ------------------------------------------------------------ Panel la
@@ -124,18 +125,14 @@
       listen();
     }, 32000);
   }
-  var msgT = null;
-  function onCommand(c) {
+    function onCommand(c) {
     var t = c.type;
+    if (GxGfx.command(c)) return; // snipe, koupi piblisite
     if (t === "sync" || t === "refresh") fetchConfig();
     else if (t === "reload") { state.plSig = ""; fetchConfig(); }
     else if (t === "restart") { setTimeout(function () { location.reload(); }, 300); }
     else if (t === "logout") { state.plSig = ""; state.live = null; stopVideo(); show("act"); fetchConfig(); }
-    else if (t === "message" && c.text) {
-      var e = $("err");
-      e.textContent = c.text; e.className = "";
-      clearTimeout(msgT); msgT = setTimeout(function () { e.className = "hidden"; }, 12000);
-    }
+    else if (t === "message" && c.text) GxGfx.message("Message", c.text);
   }
 
   function onConfig(cfg) {
@@ -152,6 +149,7 @@
       $("actMsg").textContent = msg;
       return;
     }
+    GxGfx.config(cfg); // ticker, logo, piblisite, mesaj… (gfx.js)
     // Rechaje lis la sèlman si playlist la oswa chanèl/gwoup kache yo chanje
     var sig = JSON.stringify([pls[0].server, pls[0].username, cfg.hiddenChannels, cfg.hiddenCategories, cfg.categoryNames, cfg.channelNames, cfg.channelNumbering]);
     if (sig === state.plSig) return;
@@ -237,10 +235,17 @@
     return out;
   }
 
-  function play(i) {
+  function play(i, fromList) {
     var list = state.playList;
     if (!state.live || i < 0 || i >= list.length) return;
+    if (fromList) {
+      // Piblisite preroll panel la (si genyen), epi chanèl la
+      state.focus = "video"; state.playI = i; show("video");
+      GxGfx.preroll(function () { if (state.focus === "video") play(i); });
+      return;
+    }
     state.playI = i;
+    GxGfx.channelChanged();
     tries = candidates(list[i]); tryI = 0; lastErr = "";
     $("err").className = "hidden";
     state.focus = "video";
@@ -325,7 +330,7 @@
   }
 
   function sendStatus() {
-    var body = { screen: "home", appVersion: VERSION };
+    var body = { screen: "home", appVersion: VERSION, adBreak: GxGfx.inBreak() };
     if (state.focus === "video" && state.playI >= 0) {
       var c = state.playList[state.playI], cat = state.cats[state.catI];
       body.screen = "player";
@@ -345,6 +350,7 @@
   // ------------------------------------------------------------ Remòt la
   document.addEventListener("keydown", function (e) {
     var k = e.keyCode;
+    if (GxGfx.key(k)) { e.preventDefault(); return; } // yon mesaj oswa yon piblisite sou ekran an
     var BACK = k === 461 || k === 8 || k === 27, UP = k === 38, DOWN = k === 40, LEFT = k === 37, RIGHT = k === 39, OK = k === 13;
     if (state.focus === "video") {
       if (BACK) { backToList(); e.preventDefault(); return; }
@@ -365,7 +371,7 @@
       if (UP && state.chI > 0) state.chI--;
       else if (DOWN && state.chI < list.length - 1) state.chI++;
       else if (LEFT || BACK) state.focus = "cats";
-      else if (OK && list.length) { state.playList = list; play(state.chI); e.preventDefault(); return; }
+      else if (OK && list.length) { state.playList = list; play(state.chI, true); e.preventDefault(); return; }
       else return;
     }
     e.preventDefault();
@@ -379,6 +385,13 @@
     $("clock").textContent = h + ":" + (m < 10 ? "0" : "") + m + " " + ap;
   }
   clock(); setInterval(clock, 20000);
+
+  // Koupi piblisite: chanèl la kanpe pandan spot yo, epi l rekòmanse apre
+  GxGfx.init({
+    breakStart: function () { stopVideo(); $("osd").className = "hidden"; },
+    breakEnd: function () { if (state.focus === "video") play(state.playI); },
+    status: function () { sendStatus(); }
+  });
 
   show("act");
   poll();
