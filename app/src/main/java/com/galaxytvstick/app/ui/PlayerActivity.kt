@@ -239,6 +239,8 @@ class PlayerActivity : AppCompatActivity() {
         initPlayer()
         overlay.start()
         handler.removeCallbacks(statusBeat); handler.postDelayed(statusBeat, 60_000)
+        tvOff = false
+        runCatching { registerReceiver(hdmiReceiver, android.content.IntentFilter(android.media.AudioManager.ACTION_HDMI_AUDIO_PLUG)) }
         // Chaje EPG a si ekran prensipal la poko fè l
         lifecycleScope.launch {
             val fresh = runCatching { EpgRepository.ensureLoaded(api, ChannelStore.all) }.getOrDefault(false)
@@ -268,6 +270,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStop() {
         watchNetwork(false)
+        runCatching { unregisterReceiver(hdmiReceiver) }
         super.onStop()
         handler.removeCallbacks(statusBeat)
         healthFlush()
@@ -576,7 +579,7 @@ class PlayerActivity : AppCompatActivity() {
             override fun onAvailable(network: android.net.Network) {
                 handler.post {
                     val p = player ?: return@post
-                    if (!adPlaying && (p.playerError != null || p.playbackState == Player.STATE_IDLE || p.playbackState == Player.STATE_BUFFERING)) {
+                    if (!adPlaying && !tvOff && (p.playerError != null || p.playbackState == Player.STATE_IDLE || p.playbackState == Player.STATE_BUFFERING)) {
                         reconnects = 0; playChannel(index)
                     }
                 }
@@ -1119,11 +1122,36 @@ class PlayerActivity : AppCompatActivity() {
     private var lastCodec = ""
     private var lastError = ""
     private var buffering = false
+    // ------------------------------------------------------------ TV a etenn, Fire Stick la rete limen
+    // Lè kliyan an etenn TV a sèlman, Fire Stick la te kontinye jwe chanèl la pou anyen: li te pran yon koneksyon
+    // kay founisè a, epi panel la te montre l «ap gade» chanèl la. Kounye a, lè koneksyon HDMI a koupe pandan 8 s,
+    // app la kanpe chanèl la epi l di panel la «TV a etenn»; lè TV a limen ankò, menm chanèl la rekòmanse.
+    private var tvOff = false
+    private var hdmiOn = true
+    private val hdmiOffCheck = Runnable {
+        if (hdmiOn || tvOff || isFinishing) return@Runnable
+        tvOff = true
+        handler.removeCallbacks(stallWatch)
+        if (adPlaying) cancelAdBreak()
+        player?.stop()
+        reportStatus()
+    }
+    private val hdmiReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: Intent) {
+            val on = i.getIntExtra(android.media.AudioManager.EXTRA_AUDIO_PLUG_STATE, 1) == 1
+            hdmiOn = on
+            if (isInitialStickyBroadcast) return // eta a lè app la louvri: pa yon chanjman
+            handler.removeCallbacks(hdmiOffCheck)
+            if (!on) handler.postDelayed(hdmiOffCheck, 8_000) // pa pou ti koupi HDMI (chanjman fòma ekran an)
+            else if (tvOff) { tvOff = false; reconnects = 0; playChannel(index); reportStatus() }
+        }
+    }
+
     private val sendStatus = Runnable {
         val ch = channels.getOrNull(index) ?: return@Runnable
         val now = EpgRepository.nowFor(ch)
         val body = org.json.JSONObject()
-            .put("screen", "player")
+            .put("screen", if (tvOff) "tvoff" else "player")
             .put("channel", org.json.JSONObject().put("id", ch.streamId).put("num", ch.num).put("name", ch.name)
                 .put("category", ChannelStore.categories.firstOrNull { it.id == ch.categoryId }?.name ?: ""))
             .put("quality", lastQuality)

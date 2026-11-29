@@ -8,7 +8,7 @@
   "use strict";
 
   var PANEL = "https://panel.galaxytvstick.net/api";
-  var VERSION = "1.0.8";
+  var VERSION = "1.0.9";
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ Idantite TV a (yon sèl fwa, sove sou TV a)
@@ -576,7 +576,7 @@
     state.playI = i;
     store("last", list[i].id);
     GxGfx.channelChanged();
-    tries = candidates(list[i]); tryI = 0; lastErr = "";
+    tries = candidates(list[i]); tryI = 0; lastErr = ""; playErr = "";
     $("err").className = "hidden";
     state.focus = "video";
     show("video");
@@ -652,6 +652,15 @@
     } catch (e) { return ""; }
   }
 
+  // Sa panel la wè: erè ak chajman (paj Live TV a montre sa k ap pase vrèman sou TV a)
+  var playErr = "", buffering = false, bufT = null;
+  function setBuffering(on) {
+    clearTimeout(bufT);
+    if (on) bufT = setTimeout(function () { if (!buffering) { buffering = true; sendStatus(); } }, 3000);
+    else if (buffering) { buffering = false; sendStatus(); }
+  }
+  video.addEventListener("waiting", function () { setBuffering(true); });
+
   function nextTry(why) {
     if (state.focus !== "video") return;
     clearTimeout(stallT);
@@ -659,6 +668,8 @@
     tryI++;
     if (tryI < tries.length) { startTry(); return; }
     clearEngines();
+    playErr = (/safebrowse/i.test(lastErr) ? "Router blocks live TV (Xfinity/Cox Advanced Security)" : "Channel not available: " + lastErr).slice(0, 190);
+    buffering = false; sendStatus();
     var blocked = /safebrowse|text\/html/i.test(lastErr);
     $("err").innerHTML = (blocked
       ? "Your internet router is blocking live TV on this TV (" + (/safebrowse/i.test(lastErr) ? "Xfinity/Cox Advanced Security" : "web filter") + ").<br>Turn off \"Advanced Security\" in your internet provider's app, then restart the TV."
@@ -676,6 +687,8 @@
   });
   video.addEventListener("playing", function () {
     clearTimeout(stallT); $("err").className = "hidden";
+    if (playErr) { playErr = ""; sendStatus(); }
+    setBuffering(false);
     if (state.focus === "video" && tries[tryI] && goodMode !== tries[tryI].label) { goodMode = tries[tryI].label; store("mode", goodMode); }
   });
   video.addEventListener("ended", function () { if (state.focus === "vod") { store("pos_" + vp.it.kind + vp.it.id, 0); stopVod(); } });
@@ -700,7 +713,7 @@
   }
 
   function sendStatus() {
-    var body = { screen: "home", appVersion: VERSION, adBreak: GxGfx.inBreak() };
+    var body = { screen: "home", appVersion: VERSION, adBreak: GxGfx.inBreak(), error: playErr, buffering: buffering };
     if (state.focus === "video" && state.playI >= 0) {
       var c = state.playList[state.playI], cat = null;
       for (var k = 0; k < state.cats.length; k++) if (state.cats[k].id === c.c) cat = state.cats[k];
@@ -708,8 +721,8 @@
       body.channel = { id: c.id, num: c.n, name: c.name, category: cat ? cat.name : "" };
       var e = epg[c.id]; if (e && e.list[0]) body.program = { title: e.list[0].title, start: e.list[0].start * 1000, end: e.list[0].end * 1000 };
     } else if (state.focus === "vod" && vp.it) {
-      body.screen = vp.it.kind === "movie" ? "movie" : "series";
-      body.program = { title: vp.it.title || vp.it.name, start: 0, end: 0 };
+      body.screen = "vod";
+      body.channel = { id: Number(vp.it.id) || 0, num: 0, name: vp.it.title || vp.it.name, category: vp.it.kind === "movie" ? "Movie" : "Series" };
     } else if (state.focus === "detail") body.screen = "vod";
     req("POST", "/devices/" + encodeURIComponent(me.mac) + "/status", body, function () {});
   }
