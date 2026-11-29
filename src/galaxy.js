@@ -51,10 +51,14 @@ export function healthScore(h) {
 export const healthView = (h) => (h ? { s: healthScore(h), start: h.start ?? null, cuts: h.cuts ?? null, fail: Math.round((h.fail || 0) * 100), n: h.n, at: h.at,
   auto: h.auto && !h.keep ? h.auto : null, keep: !!h.keep, back: h.back || null } : null);
 
+/** Online an tan reyèl (galaxy-live.js mete fonksyon an): menm repons sou tout paj panel la (Aparèy, Live TV, AI, siveyans). */
+export const liveState = { online: null };
+const onlineNow = (d) => (liveState.online && d?.mac ? liveState.online(d.mac) : !!d?.lastSeenAt && Date.now() - Date.parse(d.lastSeenAt) < ONLINE_MS);
+
 export function presentDevice(d) {
   if (!d || !d.lastSeenAt) return d;
   const ms = Date.now() - Date.parse(d.lastSeenAt);
-  return { ...d, status: ms < ONLINE_MS ? "Online" : "Offline", lastSeen: timeAgo(ms) };
+  return { ...d, status: onlineNow(d) ? "Online" : "Offline", lastSeen: timeAgo(ms) };
 }
 
 // Non vre aparèy la selon kòd modèl Android la (egz: Amazon AFTKA → Fire TV Stick 4K Max)
@@ -2190,7 +2194,7 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
   // Siveyans panel la (pwoblèm + koreksyon pwopoze; admin nan deside)
   mountWatch(app, db, {
     authenticate, latestBuild, customerOf, toEpochSec, tz, playlistsOf, pkgCheck, adultVisible,
-    isOnline: (dv) => !!dv.lastSeenAt && Date.now() - Date.parse(dv.lastSeenAt) < ONLINE_MS,
+    isOnline: (dv) => onlineNow(dv),
     isExpired: (dv) => { const c = customerOf(dv); if (!c) return false; const cs = String(c.status || "").toLowerCase();
       return cs === "suspended" || cs === "expired" || (!!c.expiry && toEpochSec(c.expiry, tz(), true) < Math.floor(Date.now() / 1000)); },
   });

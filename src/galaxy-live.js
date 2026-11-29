@@ -14,7 +14,7 @@ import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
-import { normMac, plHost, healthView } from "./galaxy.js";
+import { normMac, plHost, healthView, liveState } from "./galaxy.js";
 import { mountAi } from "./ai.js";
 
 const ONLINE_MS = 75_000;           // TV a "online" si li pale ak sèvè a nan dènye 75 segonn yo
@@ -66,11 +66,30 @@ export function mountGalaxyLive(app, db, { authenticate, auditLog }) {
     return device;
   };
 
-  const isOnline = (mac) => {
-    if (waiters.get(mac)?.size) return true;
+  // An tan reyèl: yon app ki louvri kenbe yon koneksyon dirèk ak panel la (long-poll) tout tan.
+  // Si koneksyon sa a fèmen epi TV a pa tounen nan 35 s, li pa online ankò (avan: 75 s pou tout TV).
+  // TV ki pa gen koneksyon dirèk sa a (ansyen vèsyon, Roku) kenbe 75 s, paske yo pale ak panel la mwens souvan.
+  const lpSeen = new Map(); // MAC → dènye fwa TV a te louvri koneksyon dirèk la
+  const LP_ONLINE_MS = 35_000;
+  const lastContact = (mac) => {
     const d = findDevice(mac);
-    const t = Math.max(live.get(mac)?.updatedAt || 0, d?.lastSeenAt ? Date.parse(d.lastSeenAt) : 0);
-    return Date.now() - t < ONLINE_MS;
+    return Math.max(live.get(mac)?.updatedAt || 0, d?.lastSeenAt ? Date.parse(d.lastSeenAt) : 0);
+  };
+  const isOnline = (mac) => {
+    const set = waiters.get(mac);
+    if (set?.size && [...set].some((f) => !f.alive || f.alive())) return true;
+    const lp = Date.now() - (lpSeen.get(mac) || 0) < 10 * 60_000;
+    return Date.now() - lastContact(mac) < (lp ? LP_ONLINE_MS : ONLINE_MS);
+  };
+  // Yon TV k ap jwe voye estati l chak minit: si l pa voye anyen depi 2 min 30, sa panel la konnen an ka pa vre ankò
+  const STALE_MS = 150_000;
+  const WATCH_SCREENS = ["player", "vod", "catchup", "movie", "series"];
+  const isStale = (L) => !!L && WATCH_SCREENS.includes(L.screen) && Date.now() - (L.updatedAt || 0) > STALE_MS;
+  /** Vrèman ap gade: online, sou yon chanèl, san erè, TV a pa etenn, epi nouvèl la fre. */
+  liveState.online = isOnline;
+  const isWatching = (mac) => {
+    const L = live.get(mac);
+    return !!L && isOnline(mac) && !!L.channel && WATCH_SCREENS.includes(L.screen) && !L.error && !isStale(L);
   };
 
   const askedChannels = new Map(), askedVod = new Map();
@@ -161,6 +180,7 @@ export function mountGalaxyLive(app, db, { authenticate, auditLog }) {
     const device = deviceFromApp(req, res);
     if (!device) return;
     const mac = device.mac;
+    lpSeen.set(mac, Date.now());
     const q = pendingFor(mac);
     // App ki konfime sa l resevwa (?ack=id1,id2 = dènye kòmand li te resevwa yo): sa ki pa konfime yo retounen nan file a
     if (req.query.ack !== undefined) {
@@ -217,6 +237,9 @@ export function mountGalaxyLive(app, db, { authenticate, auditLog }) {
       model: d.model || "",
       blocked: !!d.blocked,
       online: isOnline(mac),
+      watching: isWatching(mac),
+      stale: isStale(live.get(mac)),
+      lastContact: lastContact(mac) || null,
       // Yon TV san playlist poko yon TV "an sèvis": panel la pa montre l Online/Offline
       configured: (db.data.devicePlaylists?.[mac] || []).length > 0,
       live: live.get(mac) || null,
@@ -232,6 +255,13 @@ export function mountGalaxyLive(app, db, { authenticate, auditLog }) {
   // Long-poll pou panel la: repons touswit lè yon TV chanje chanèl/ekran (pa tann 5 s)
   let liveVer = 1; const liveWaiters = new Set();
   function bumpLive() { liveVer++; for (const w of liveWaiters) w(); liveWaiters.clear(); }
+  // Chak 3 s: si yon TV vin online/offline oswa nouvèl li vin twò ansyen, paj Live TV a mete l ajou touswit
+  // (avan, yon TV ki etenn te rete «online» sou ekran panel la jiskaske paj la rechaje).
+  let liveSig = "";
+  setInterval(() => {
+    const sig = (db.data.devices || []).filter((d) => d.mac).map((d) => (isOnline(d.mac) ? 1 : 0) + "" + (isStale(live.get(d.mac)) ? 1 : 0)).join("");
+    if (sig !== liveSig) { const first = !liveSig; liveSig = sig; if (!first) bumpLive(); }
+  }, 3000).unref?.();
   app.get("/api/galaxy/live/wait", authenticate, (req, res) => {
     const since = Number(req.query.v) || 0;
     if (since !== liveVer) return res.json({ v: liveVer });
@@ -254,7 +284,7 @@ export function mountGalaxyLive(app, db, { authenticate, auditLog }) {
     list.sort((a, b) => ((b.online && b.configured) - (a.online && a.configured)) || ((b.live?.updatedAt || 0) - (a.live?.updatedAt || 0)));
     res.json({
       online: list.filter((x) => x.online && x.configured).length,
-      watching: list.filter((x) => x.online && x.live?.channel && ["player", "vod", "catchup"].includes(x.live.screen)).length,
+      watching: list.filter((x) => x.watching).length,
       devices: list,
     });
   });
