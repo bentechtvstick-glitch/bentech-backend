@@ -562,6 +562,9 @@
     }
     // Dènye chans: "VPN" app la — chanèl la pase pa panel la an HTTPS (routè a pa ka wè anndan pou l bloke l)
     out.push({ mode: "mpegts", url: PANEL + "/devices/" + encodeURIComponent(me.mac) + "/stream/" + c.id + "?k=" + encodeURIComponent(me.key), label: "panel" });
+    // Dènye chans lan: chanèl la pase pa panel la an HTTPS («VPN» app la) — routè ki bloke /live/ (Xfinity/Cox) pa wè anndan
+    var relay = PANEL + "/devices/" + encodeURIComponent(me.mac) + "/stream/" + c.id + "?k=" + encodeURIComponent(me.key);
+    out.push({ mode: "mpegts", url: relay, label: "panel" }, { mode: "native", url: relay, type: "video/mp2t", label: "panel ts" });
     if (goodMode) out.sort(function (a, b) { return (b.label === goodMode) - (a.label === goodMode); });
     return out;
   }
