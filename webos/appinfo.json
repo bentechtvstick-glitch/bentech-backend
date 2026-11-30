@@ -1,6 +1,6 @@
 {
   "id": "net.galaxytvstick.tv",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "vendor": "Galaxy TV Stick",
   "type": "web",
   "main": "index.html",

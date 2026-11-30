@@ -8,7 +8,7 @@
   "use strict";
 
   var PANEL = "https://panel.galaxytvstick.net/api";
-  var VERSION = "1.0.11";
+  var VERSION = "1.0.12";
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ Idantite TV a (yon sèl fwa, sove sou TV a)
@@ -682,6 +682,14 @@
       : "This channel is not available right now. Try another channel.") +
       "<br><span style=\"font-size:20px;color:#C9CFEA\">" + esc(lastErr.slice(0, 900)) + "</span>";
     $("err").className = "";
+    // Panel la pa t ka jwenn chanèl la kay founisè a: mande l poukisa, epi montre rezon an (pou nou konnen kisa pou n korije)
+    var ch = state.playList[state.playI], my = token;
+    if (ch && /panel/.test(lastErr)) req("GET", "/devices/" + encodeURIComponent(me.mac) + "/stream/" + ch.id + "?why=1&k=" + encodeURIComponent(me.key), null, function (code, d) {
+      if (my !== token || !d || !d.tried) return;
+      var w = d.tried.map(function (x) { return x.host + " " + x.path + " " + x.ua + ": " + x.why + (x.type ? " (" + x.type + ")" : ""); }).join(" · ");
+      $("err").innerHTML += "<br><span style=\"font-size:20px;color:#F59E0B\">PANEL → " + esc(w.slice(0, 700)) + "</span>";
+      playErr = ("Panel relay failed: " + w).slice(0, 190); sendStatus();
+    }, 90000);
   }
 
   video.addEventListener("error", function () {
