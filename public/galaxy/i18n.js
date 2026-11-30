@@ -482,6 +482,7 @@ window.GALAXY_I18N = {
     "📺 TV a etenn — Fire Stick la limen. App la kanpe chanèl la; l ap rekòmanse lè TV a limen ankò.": "📺 TV is off — the Fire Stick is still on. The app stopped the channel; it will resume when the TV turns back on.",
     "Dènye kontak: depi {0}": "Last contact: {0} ago",
     "⚠ TV a pa bay nouvèl depi {0} — sa w wè la a ka pa vre ankò": "⚠ No report from this TV for {0} — what you see may no longer be true",
+    "App sou TV sa a": "App on this TV",
     "Pa gen chanèl ki koresponn.": "No matching channels.",
     "Chanjman yo poko sove.": "Changes not saved yet.", "Sove. TV a ap aplike l touswit si l online.": "Saved. The TV applies it right away if it's online.",
     // Mesaj
@@ -988,6 +989,7 @@ window.GALAXY_I18N = {
     "📺 TV a etenn — Fire Stick la limen. App la kanpe chanèl la; l ap rekòmanse lè TV a limen ankò.": "📺 Téléviseur éteint — le Fire Stick est allumé. L'app a arrêté la chaîne ; elle reprendra au rallumage du téléviseur.",
     "Dènye kontak: depi {0}": "Dernier contact : il y a {0}",
     "⚠ TV a pa bay nouvèl depi {0} — sa w wè la a ka pa vre ankò": "⚠ Aucune nouvelle de ce téléviseur depuis {0} — ce que vous voyez n'est peut-être plus vrai",
+    "App sou TV sa a": "App sur ce téléviseur",
     "Pa gen chanèl ki koresponn.": "Aucune chaîne correspondante.",
     "Chanjman yo poko sove.": "Modifications non enregistrées.", "Sove. TV a ap aplike l touswit si l online.": "Enregistré. La TV l'applique tout de suite si elle est en ligne.",
     "Ticker": "Bandeau défilant", "Tout mesaj aktif yo defile anba ekran tout TV yo.": "Tous les messages actifs défilent en bas de chaque TV.",
@@ -1490,6 +1492,7 @@ window.GALAXY_I18N = {
     "📺 TV a etenn — Fire Stick la limen. App la kanpe chanèl la; l ap rekòmanse lè TV a limen ankò.": "📺 TV apagado — el Fire Stick sigue encendido. La app detuvo el canal; se reanudará al encender el TV.",
     "Dènye kontak: depi {0}": "Último contacto: hace {0}",
     "⚠ TV a pa bay nouvèl depi {0} — sa w wè la a ka pa vre ankò": "⚠ Sin noticias de este TV desde hace {0} — lo que ve puede ya no ser cierto",
+    "App sou TV sa a": "App en este TV",
     "Pa gen chanèl ki koresponn.": "No hay canales que coincidan.",
     "Chanjman yo poko sove.": "Cambios sin guardar.", "Sove. TV a ap aplike l touswit si l online.": "Guardado. El TV lo aplica al instante si está en línea.",
     "Ticker": "Cintillo", "Tout mesaj aktif yo defile anba ekran tout TV yo.": "Todos los mensajes activos se desplazan en la parte inferior de cada TV.",

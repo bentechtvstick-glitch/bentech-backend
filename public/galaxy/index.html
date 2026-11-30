@@ -1800,7 +1800,7 @@ function renderLive() {
   setHtml($("#liveGrid"), items.length ? capRows("live", items).map((d) => `
     <button class="tvcard" type="button" data-mac="${esc(d.mac)}">
       ${screenHtml(d, false)}
-      <div class="meta"><div class="n"><span>${esc(d.deviceName && d.deviceName !== d.model ? d.deviceName : d.model ? devType(d.model) : t("Aparèy"))}</span>${d.blocked ? `<span class="pill p-bad">${t("Bloke")}</span>` : d.configured === false ? `<span class="pill p-off">${t("Pa konfigire")}</span>` : d.online ? `<span class="pill p-on">${t("Online")}</span>` : `<span class="pill p-off">${t("Offline")}</span>`}</div>
+      <div class="meta"><div class="n"><span>${esc(d.deviceName && d.deviceName !== d.model ? d.deviceName : d.model ? devType(d.model) : t("Aparèy"))}</span>${platformPill(d)}${d.blocked ? `<span class="pill p-bad">${t("Bloke")}</span>` : d.configured === false ? `<span class="pill p-off">${t("Pa konfigire")}</span>` : d.online ? `<span class="pill p-on">${t("Online")}</span>` : `<span class="pill p-off">${t("Offline")}</span>`}</div>
         <div class="m">${esc(d.mac)}</div>
         <div class="note">${d.online && d.live?.channel ? sigHtml(d.health).replace('class="sig', 'class="sig sig-l') : ""}${d.customer ? esc(d.customer) + " · " : ""}${d.online && d.live?.channel ? esc(t("Sou chanèl sa a depi {0}", ago(d.live.since))) : d.live?.playlistName ? esc(t("Playlist: {0}", d.live.playlistName)) : ""}</div></div>
     </button>`).join("") + moreHtml("live", items.length) : `<div class="empty">${onlyOn ? t("Pa gen TV online kounye a.") : t("Pa gen aparèy.")}</div>`);
@@ -2202,6 +2202,19 @@ function devModelName(model) {
   return m || "Android TV";
 }
 const devType = (m) => devModelName(m);
+/** Ki app TV a itilize (Fire Stick/Android, LG, Roku): yon ti etikèt koulè sou chak TV nan panel la. */
+function platformOf(d) {
+  const m = String(d?.model || "") + " " + String(d?.androidVersion || "");
+  if (/webos|^\s*lg\b/i.test(m)) return "lg";
+  if (/\broku\b/i.test(m)) return "roku";
+  return /amazon|\baft/i.test(m) ? "fire" : "android";
+}
+const PLATFORM = { fire: ["🔥 Fire TV", "#fff1e6", "#b24a00", "#f5a46b"], android: ["🤖 Android", "#e9f7ee", "#1d6b3a", "#8fd3a8"],
+  lg: ["📺 LG TV", "#fde8ef", "#a3003a", "#f19ab6"], roku: ["🟣 Roku", "#f1e8fb", "#5b1f99", "#c3a2ea"] };
+function platformPill(d) {
+  const [label, bg, fg, bd] = PLATFORM[platformOf(d)];
+  return `<span class="pill" title="${esc(t("App sou TV sa a"))}" style="background:${bg};color:${fg};border:1px solid ${bd};font-size:11px;padding:1px 6px;border-radius:9px;white-space:nowrap">${label}</span>`;
+}
 const shortId = (d) => d.galaxy ? (d.deviceId && d.deviceId !== d.mac ? d.deviceId : "GX-" + d.mac.replace(/:/g, "").slice(-6)) : d.deviceId;
 async function loadDevices() {
   let devices; try { devices = await api("GET", "/galaxy/devices"); setDot("#hDb", true, "Database Online", "Database Offline"); }
@@ -2217,7 +2230,7 @@ function wxCell(d) {
 }
 function renderDevTable() {
   const all = devicesCache, q = $("#devFilter").value.trim().toLowerCase();
-  const devices = q ? all.filter((d) => [d.mac, d.deviceId, d.deviceName, d.customer, d.model, d.brand === "bentech" ? "ben tech bentech" : d.brand === "magic" ? "magic" : "galaxy", ...(d.playlists || []).map((p) => p.name)].join(" ").toLowerCase().includes(q)) : all;
+  const devices = q ? all.filter((d) => [d.mac, d.deviceId, d.deviceName, d.customer, d.model, d.brand === "bentech" ? "ben tech bentech" : d.brand === "magic" ? "magic" : "galaxy", PLATFORM[platformOf(d)][0], platformOf(d), ...(d.playlists || []).map((p) => p.name)].join(" ").toLowerCase().includes(q)) : all;
   $("#devCount").textContent = t("{0} eleman", devices.length);
   const on = new Map((liveData?.devices || []).map((d) => [d.mac, d]));
   setHtml($("#devTable"), devices.length ? `<table><thead><tr><th>${t("MAC Address")}</th><th>Device ID</th><th>${t("Tip")}</th><th>${t("Estati")}</th><th>${t("Meteyo")}</th><th>${t("Provider")}</th><th>${t("Ekspirasyon")}</th><th>${t("Dènye fwa")}</th><th>${t("Limit")}</th><th>${t("Aksyon")}</th></tr></thead><tbody>` +
@@ -2226,7 +2239,7 @@ function renderDevTable() {
       const online = l ? l.online : String(d.status).toLowerCase() === "online";
       const st = d.blocked ? `<span class="st-block">${t("Bloke")}</span>` : !(d.playlists || []).length ? (d.galaxy ? `<span class="st-off" title="${esc(t("TV a sou ekran aktivasyon an: ajoute yon playlist pou l konekte."))}">⏳ ${esc(t("Ap tann aktivasyon"))}</span>` : `<span class="st-off" title="${esc(t("Pa konfigire"))}">—</span>`) : `<span class="${online ? "st-on" : "st-off"}">${t(online ? "Online" : "Offline")}</span>`;
       const key = d.galaxy ? `data-mac="${esc(d.mac)}"` : `data-id="${esc(d.deviceId)}"`;
-      return `<tr class="click${dev && d.galaxy && dev.mac === d.mac ? " sel" : ""}" ${key}><td class="mono">${d.galaxy ? esc(d.mac) : "-"}</td><td>${esc(shortId(d))}</td><td>${esc(d.model ? devType(d.model) : (d.type || "Android TV"))}${d.brand === "bentech" ? ` <span class="pill" style="background:#fff3d6;color:#8a5a00;border:1px solid #f3c35a;font-size:11px;padding:1px 6px;border-radius:9px;white-space:nowrap">Ben Tech</span>` : ""}</td><td>${st}</td><td>${wxCell(d)}</td>
+      return `<tr class="click${dev && d.galaxy && dev.mac === d.mac ? " sel" : ""}" ${key}><td class="mono">${d.galaxy ? esc(d.mac) : "-"}</td><td>${esc(shortId(d))}</td><td>${esc(d.model ? devType(d.model) : (d.type || "Android TV"))} ${platformPill(d)}${d.brand === "bentech" ? ` <span class="pill" style="background:#fff3d6;color:#8a5a00;border:1px solid #f3c35a;font-size:11px;padding:1px 6px;border-radius:9px;white-space:nowrap">Ben Tech</span>` : ""}</td><td>${st}</td><td>${wxCell(d)}</td>
         <td>${d.playlists.map((p) => esc(p.name) + (p.provider ? ` <span class="pill p-info" title="${esc(t("Founisè") + (p.providerAuto ? " · " + t("non otomatik (selon adrès sèvè a). Chanje l nan Sistèm → Founisè yo.") : ""))}"${p.providerAuto ? ' style="opacity:.7"' : ""}>🏢 ${esc(p.provider)}</span>` : "")).join(", ") || t("Pa konfigire")}</td><td>${d.galaxy ? devExpHtml(d) : "—"}</td><td>${esc(d.lastSeen || "—")}</td><td>${Number(d.providerMaxConn) > 0 ? esc(d.providerMaxConn) : "—"}</td>
         <td class="acts"><button class="btn purple" data-act="provider" type="button">${t("Ajoute provider")}</button><button class="btn ${d.blocked ? "red" : "green"}" data-act="${d.blocked ? "activate" : "block"}" type="button" title="${esc(t(d.blocked ? "Klike pou aktive aparèy la" : "Klike pou dezaktive aparèy la"))}">${t(d.blocked ? "Dezaktive" : "Aktif")}</button><button class="btn red" data-act="delete" type="button">${t("Efase l")}</button></td></tr>`;
     }).join("") + `</tbody></table>` + moreHtml("dev", devices.length)
