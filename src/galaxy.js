@@ -658,6 +658,55 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
    * app web rele yo dirèkteman), aplike gwoup/chanèl kache yo, epi bay nimewo yo menm jan ak app Android la
    * (nimewo fiks panel la, gwoup pa gwoup, A→Z). Repons kout: {cats:[{id,name}], chs:[{id,n,name,c,icon}], live:{server,user,pass}}.
    */
+  // ------------------------------------------------------------ "VPN" app LG la: chanèl la pase pa panel la an HTTPS
+  // Kèk routè (Xfinity/Cox «Advanced Security», filt DNS…) bloke lyen /live/ founisè a sou TV LG yo (paj safebrowse.io).
+  // Lè sa rive, app LG a mande chanèl la isit la: panel la chèche l kay founisè a (menm idantite ak Fire Stick yo)
+  // epi l voye l bay TV a an HTTPS — routè a pa wè anndan, kidonk li pa ka bloke l. Se sèlman TV ki bloke yo ki sèvi ak sa.
+  const relayStreams = new Map(); // MAC → AbortController (1 chanèl pa TV: nouvo a fèmen ansyen an)
+  const RELAY_MAX = Number(process.env.STREAM_RELAY_MAX || 60);
+  app.get("/api/devices/:mac/stream/:id", async (req, res) => {
+    ensure();
+    const mac = normMac(req.params.mac), device = findDevice(mac);
+    if (!device) return res.status(404).end();
+    const key = req.get("X-Device-Key") || String(req.query.k || "");
+    if (device.deviceKey && key !== device.deviceKey) return res.status(403).end();
+    if (device.blocked) return res.status(403).end();
+    const customer = device.customer ? (data().customers || []).find((c) => same(c.name, device.customer) || c.id === device.customer) : null;
+    const cs = String(customer?.status || "").toLowerCase();
+    if (cs === "suspended" || cs === "expired" || (customer?.expiry && toEpochSec(customer.expiry, tz(), true) < Math.floor(Date.now() / 1000))) return res.status(403).end();
+    const pl = playlistsOf(device.mac).find((p) => plType(p) === "xtream");
+    const id = Number(req.params.id);
+    if (!pl || !(id > 0)) return res.status(404).end();
+    relayStreams.get(mac)?.abort();
+    if (relayStreams.size >= RELAY_MAX) return res.status(503).json({ error: "busy" });
+    const ctl = new AbortController();
+    relayStreams.set(mac, ctl);
+    const done = () => { ctl.abort(); if (relayStreams.get(mac) === ctl) relayStreams.delete(mac); };
+    req.on("close", done);
+    try {
+      const L = await fetchLive(pl).catch(() => null);
+      const bases = [L?.alt, String(pl.server || "").replace(/\/+$/, "")].filter(Boolean);
+      let up = null;
+      for (const base of [...new Set(bases)]) {
+        const r = await fetch(`${base}/live/${encodeURIComponent(pl.username)}/${encodeURIComponent(pl.password || "")}/${id}.ts`,
+          { signal: ctl.signal, redirect: "follow", headers: PLAY_UA }).catch(() => null);
+        if (r && r.ok && r.body && !/text\/html|json/i.test(r.headers.get("content-type") || "")) { up = r; break; }
+        r?.body?.cancel?.().catch(() => {});
+      }
+      if (!up) { done(); return res.status(502).end(); }
+      res.status(200).set({ "Content-Type": "video/mp2t", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
+      res.flushHeaders?.();
+      const reader = up.body.getReader();
+      for (;;) {
+        const { done: end, value } = await reader.read();
+        if (end || res.destroyed) break;
+        if (!res.write(Buffer.from(value))) await new Promise((r) => { res.once("drain", r); res.once("close", r); });
+      }
+      res.end();
+    } catch { if (!res.headersSent) res.status(502); res.end(); }
+    finally { done(); }
+  });
+
   app.get("/api/devices/:mac/live", async (req, res) => {
     ensure();
     const device = findDevice(normMac(req.params.mac));
