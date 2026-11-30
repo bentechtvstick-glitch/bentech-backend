@@ -8,7 +8,7 @@
   "use strict";
 
   var PANEL = "https://panel.galaxytvstick.net/api";
-  var VERSION = "1.0.10";
+  var VERSION = "1.0.11";
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ Idantite TV a (yon sèl fwa, sove sou TV a)
@@ -560,8 +560,6 @@
                         { mode: "hlsjs", url: s + ".m3u8", label: "hls.js short" + t }];
       out = out.concat(tsFirst ? tsTries.concat(hlsTries) : hlsTries.concat(tsTries), shortTries);
     }
-    // Dènye chans: "VPN" app la — chanèl la pase pa panel la an HTTPS (routè a pa ka wè anndan pou l bloke l)
-    out.push({ mode: "mpegts", url: PANEL + "/devices/" + encodeURIComponent(me.mac) + "/stream/" + c.id + "?k=" + encodeURIComponent(me.key), label: "panel" });
     // Dènye chans lan: chanèl la pase pa panel la an HTTPS («VPN» app la) — routè ki bloke /live/ (Xfinity/Cox) pa wè anndan
     var relay = PANEL + "/devices/" + encodeURIComponent(me.mac) + "/stream/" + c.id + "?k=" + encodeURIComponent(me.key);
     out.push({ mode: "mpegts", url: relay, label: "panel" }, { mode: "native", url: relay, type: "video/mp2t", label: "panel ts" });
@@ -672,7 +670,8 @@
     lastErr += (lastErr ? " · " : "") + (tries[tryI] ? tries[tryI].label : "?") + ": " + why;
     tryI++;
     // Routè a bloke (paj safebrowse/HTML olye de videyo): ale dirèk sou pasaj panel la, pa pèdi tan ak lòt yo
-    if (/safebrowse|text\/html/i.test(why)) for (var j = tryI; j < tries.length; j++) if (tries[j].label === "panel") { tryI = j; break; }
+    // «Failed to fetch» = TV a pa ka li repons founisè a menm (CORS oswa koneksyon bloke): menm bagay
+    if (/safebrowse|text\/html|Failed to fetch/i.test(why)) for (var j = tryI; j < tries.length; j++) if (tries[j].label === "panel") { tryI = j; break; }
     if (tryI < tries.length) { startTry(); return; }
     clearEngines();
     playErr = (/safebrowse/i.test(lastErr) ? "Router blocks live TV (Xfinity/Cox Advanced Security)" : "Channel not available: " + lastErr).slice(0, 190);
