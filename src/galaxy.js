@@ -685,18 +685,49 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
     req.on("close", done);
     try {
       const L = await fetchLive(pl).catch(() => null);
-      const bases = [L?.alt, String(pl.server || "").replace(/\/+$/, "")].filter(Boolean);
-      let up = null;
-      for (const base of [...new Set(bases)]) {
-        const r = await fetch(`${base}/live/${encodeURIComponent(pl.username)}/${encodeURIComponent(pl.password || "")}/${id}.ts`,
-          { signal: ctl.signal, redirect: "follow", headers: PLAY_UA }).catch(() => null);
-        if (r && r.ok && r.body && !/text\/html|json/i.test(r.headers.get("content-type") || "")) { up = r; break; }
-        r?.body?.cancel?.().catch(() => {});
+      const bases = [...new Set([L?.alt, String(pl.server || "").replace(/\/+$/, "")].filter(Boolean))];
+      const U = encodeURIComponent(pl.username), P = encodeURIComponent(pl.password || "");
+      // Menm idantite ak app Fire Stick la an premye («Galaxy TV»), epi lòt yo si founisè a refize l
+      const UAS = ["Galaxy TV", PLAY_UA["User-Agent"], "VLC/3.0.20 LibVLC/3.0.20"];
+      const tried = [];
+      let up = null, first = null;
+      outer: for (const base of bases) for (const path of [`/live/${U}/${P}/${id}.ts`, `/${U}/${P}/${id}`]) for (const ua of UAS) {
+        if (ctl.signal.aborted) break outer;
+        const t = setTimeout(() => tctl.abort(), 10_000), tctl = new AbortController();
+        const onAbort = () => tctl.abort(); ctl.signal.addEventListener("abort", onAbort);
+        let r = null, why = "";
+        try { r = await fetch(base + path, { signal: tctl.signal, redirect: "follow", headers: { "User-Agent": ua, Accept: "*/*" } }); }
+        catch (e) { why = String(e?.cause?.code || e?.name || e?.message || e); }
+        const host = (() => { try { return new URL(r?.url || base).host; } catch { return ""; } })();
+        const ty = r?.headers.get("content-type") || "";
+        if (r?.ok && r.body) {
+          // Videyo TS kòmanse ak bit 0x47: se sa ki di si se vrè chanèl la (pa paj tèks), kèlkeswa tip founisè a mete
+          const reader = r.body.getReader();
+          const c0 = await Promise.race([reader.read(), new Promise((z) => setTimeout(() => z(null), 10_000))]).catch(() => null);
+          const buf = c0?.value ? Buffer.from(c0.value) : null;
+          if (buf && (buf[0] === 0x47 || buf.indexOf(0x47) >= 0 && buf.indexOf(0x47) < 188 && buf[buf.indexOf(0x47) + 188] === 0x47)) {
+            clearTimeout(t); up = { reader, tctl, onAbort }; first = buf; break outer;
+          }
+          why = "not video" + (buf ? ': "' + buf.slice(0, 60).toString("latin1").replace(/[^\x20-\x7e]/g, ".") + '"' : " (no data)");
+          reader.cancel().catch(() => {});
+        } else if (r) { why = "HTTP " + r.status; r.body?.cancel?.().catch(() => {}); }
+        clearTimeout(t); ctl.signal.removeEventListener("abort", onAbort);
+        tried.push({ host, path: path.startsWith("/live/") ? "live" : "short", ua: ua.slice(0, 12), type: ty.slice(0, 40), why: why.slice(0, 120) });
       }
-      if (!up) { done(); return res.status(502).end(); }
+      // Dyagnostik (?why=1): sa panel la jwenn kay founisè a pou chak eseye
+      if (req.query.why === "1") {
+        up?.reader.cancel().catch(() => {}); done();
+        return res.json({ ok: !!up, tried });
+      }
+      if (!up) {
+        done();
+        console.warn("[relay]", device.mac, id, JSON.stringify(tried).slice(0, 600));
+        return res.status(502).set("X-Relay-Why", JSON.stringify(tried.slice(0, 3)).slice(0, 900)).end();
+      }
       res.status(200).set({ "Content-Type": "video/mp2t", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
       res.flushHeaders?.();
-      const reader = up.body.getReader();
+      const reader = up.reader;
+      res.write(first);
       for (;;) {
         const { done: end, value } = await reader.read();
         if (end || res.destroyed) break;
