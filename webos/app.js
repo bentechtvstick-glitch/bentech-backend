@@ -8,7 +8,7 @@
   "use strict";
 
   var PANEL = "https://panel.galaxytvstick.net/api";
-  var VERSION = "1.0.12";
+  var VERSION = "1.1.0";
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ Idantite TV a (yon sèl fwa, sove sou TV a)
@@ -65,13 +65,24 @@
     playI: -1,
     firstLoad: true
   };
-  var MENU = [
-    { id: "_fav", name: "★  Favorites" },
-    { id: "_search", name: "🔍  Search" },
-    { id: "_movies", name: "🎬  Movies" },
-    { id: "_series", name: "📺  Series" }
+  // Meni agoch la, menm jan ak app Fire Stick la
+  var NAV = [
+    { id: "search", name: "Search", icon: "🔍" },
+    { id: "tv", name: "TV", icon: "📺" },
+    { id: "movies", name: "Movies", icon: "🎬" },
+    { id: "series", name: "Series", icon: "🎞️" },
+    { id: "fav", name: "Favorites", icon: "⭐" },
+    { id: "settings", name: "Settings", icon: "⚙️" }
   ];
-  function menu() { return MENU.concat(state.cats); }
+  state.navI = 1; state.sec = "tv"; state.vcats = { movie: null, series: null };
+  var TVX = 2; // gwoup chanèl yo kòmanse apre «★ Favorites» ak «All channels»
+  /** Kolòn mitan an: gwoup chanèl (TV) oswa kategori fim/seri. */
+  function menu() {
+    if (state.sec === "tv") return [{ id: "_fav", name: "★ Favorites" }, { id: "_all", name: "All channels" }].concat(state.cats);
+    if (state.sec === "movies") return state.vcats.movie || [];
+    if (state.sec === "series") return state.vcats.series || [];
+    return [];
+  }
   function curMenu() { return menu()[state.catI] || null; }
 
   $("macLbl").textContent = me.mac;
@@ -82,7 +93,7 @@
     $("browse").className = screen === "browse" ? "" : "hidden";
     $("detail").className = screen === "detail" ? "" : "hidden";
     var v = screen === "video" || screen === "vod";
-    $("video").className = v ? "" : "hidden";
+    $("video").className = v ? "" : screen === "browse" && previewing ? "pv" : "hidden";
     if (!v) { $("osd").className = "hidden"; $("err").className = "hidden"; $("vosd").className = "hidden"; }
     GxGfx.screen(screen === "vod" ? "vod" : screen);
   }
@@ -200,11 +211,11 @@
       if (state.firstLoad) {
         state.firstLoad = false;
         // Ouvri sou premye gwoup chanèl la, epi rekòmanse dènye chanèl kliyan an t ap gade a
-        state.catI = state.cats.length ? MENU.length : 0;
+        state.catI = 1; // All channels
         var last = store("last");
         if (last && playById(last, true)) return;
       }
-      if (state.catI >= menu().length) state.catI = MENU.length;
+      if (state.sec === "tv" && state.catI >= menu().length) state.catI = 1;
       state.chI = Math.min(state.chI, Math.max(0, curList().length - 1));
       render();
     }, 60000);
@@ -304,22 +315,35 @@
       cb(out);
     });
   }
-  function rootVod(kind) {
-    vod.stack = [];
+  /** Kategori fim oswa seri yo (kolòn mitan an), epi afich premye kategori a. */
+  function loadVodCats(kind) {
+    if (state.vcats[kind]) { loadVodItems(); return; }
     $("listMsg").textContent = "Loading…";
     vodCats(kind, function (cats) {
+      state.vcats[kind] = cats;
       $("listMsg").textContent = cats.length ? "" : "Nothing available.";
-      vod.kind = kind;
-      vod.stack = [{ title: kind === "movie" ? "MOVIES" : "SERIES", items: cats, i: 0 }];
-      state.chI = 0; render();
+      render(); loadVodItems();
     });
   }
-  function pushVod(title, items) { vod.stack.push({ title: title, items: items, i: 0 }); state.chI = 0; render(); }
+  var viT = null;
+  /** Afich kategori ki chwazi a (yon ti tan apre remòt la kanpe, pou pa chaje chak kategori w pase sou li). */
+  function loadVodItems() {
+    clearTimeout(viT);
+    var kind = state.sec === "movies" ? "movie" : state.sec === "series" ? "series" : "";
+    var m = curMenu(); if (!kind || !m) return;
+    if (vodCache[kind + ":" + m.id]) { $("listMsg").textContent = ""; render(); return; }
+    $("listMsg").textContent = "Loading…";
+    viT = setTimeout(function () {
+      vodItems(kind, m.id, function (items) {
+        if (curMenu() !== m) return;
+        $("listMsg").textContent = items.length ? "" : "Nothing in this category.";
+        render();
+      });
+    }, 350);
+  }
+  function pushVod(title, items) { vod.stack.push({ title: title, items: items, i: state.chI }); state.chI = 0; render(); }
   function openVodItem(it) {
-    if (it.kind === "vcat") {
-      $("listMsg").textContent = "Loading…";
-      vodItems(it.vk, it.id, function (items) { $("listMsg").textContent = items.length ? "" : "Nothing in this category."; vod.stack[vod.stack.length - 1].i = state.chI; pushVod(it.name.toUpperCase(), items); });
-    } else if (it.kind === "series") {
+    if (it.kind === "series") {
       $("listMsg").textContent = "Loading…";
       xt({ action: "get_series_info", series_id: it.id }, function (d) {
         $("listMsg").textContent = "";
@@ -331,13 +355,10 @@
               icon: inf.movie_image || it.icon, plot: inf.plot || "", dur: inf.duration || "" };
           }) });
         seasons.sort(function (a, b) { return Number(a.n) - Number(b.n); });
-        vod.stack[vod.stack.length - 1].i = state.chI;
-        pushVod(String(it.name).toUpperCase(), seasons);
+        pushVod(String(it.name), seasons);
       });
-    } else if (it.kind === "season") {
-      vod.stack[vod.stack.length - 1].i = state.chI;
-      pushVod(it.name.toUpperCase(), it.eps);
-    } else if (it.kind === "movie" || it.kind === "ep") openDetail(it);
+    } else if (it.kind === "season") pushVod(vod.stack[vod.stack.length - 1].title + " · " + it.name, it.eps);
+    else if (it.kind === "movie" || it.kind === "ep") openDetail(it);
   }
 
   // Fich fim lan / epizòd la: afich, rezime, bouton Gade / Kontinye / Rekòmanse
@@ -413,78 +434,145 @@
     sendStatus();
   }
 
-  // ------------------------------------------------------------ Lis yo (yon fenèt 8 liy ki deplase ak remòt la)
-  var ROWS = 8;
-  function windowStart(i, n) { return Math.max(0, Math.min(i - 3, n - ROWS)); }
+  // ------------------------------------------------------------ Paj prensipal la: meni | gwoup | preview + gid TV / afich
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
+  function win(i, n, rows, before) { return Math.max(0, Math.min(i - before, n - rows)); }
 
   var search = { q: "", res: [], all: null };
-  /** Sa ki nan kolòn adwat la, selon sa ki chwazi agoch la. */
+  /** Sa ki adwat la, selon seksyon an ak gwoup ki chwazi a. */
   function curList() {
-    var m = curMenu(); if (!m) return [];
-    if (m.id === "_fav") return state.chs.filter(function (c) { return isFav(c.id); });
-    if (m.id === "_search") return [{ kind: "input", name: search.q ? "🔍  " + search.q : "🔍  Type to search…" }].concat(search.res);
-    if (m.id === "_movies" || m.id === "_series") { var top = vod.stack[vod.stack.length - 1]; return top ? top.items : []; }
-    return state.byCat[m.id] || [];
+    if (state.sec === "search") return [{ kind: "input", name: search.q ? "🔍  " + search.q : "🔍  Type to search…" }].concat(search.res);
+    if (state.sec === "movies" || state.sec === "series") {
+      var top = vod.stack[vod.stack.length - 1]; if (top) return top.items;
+      var m = curMenu(); return (m && vodCache[(state.sec === "movies" ? "movie" : "series") + ":" + m.id]) || [];
+    }
+    if (state.sec !== "tv") return [];
+    var m2 = curMenu(); if (!m2) return [];
+    if (m2.id === "_fav") return state.chs.filter(function (c) { return isFav(c.id); });
+    if (m2.id === "_all") return state.chs;
+    return state.byCat[m2.id] || [];
   }
-  function colTitle() {
-    var m = curMenu(); if (!m) return "CHANNELS";
-    if (m.id === "_movies" || m.id === "_series") { var top = vod.stack[vod.stack.length - 1]; return top ? top.title : ""; }
-    return m.id === "_fav" ? "FAVORITES" : m.id === "_search" ? "SEARCH" : "CHANNELS";
+  /** Kijan pou montre lis la: gid TV (chanèl), afich (fim/seri) oswa liy (sezon, epizòd, rechèch). */
+  function view(list) {
+    if (state.sec === "tv") return "epg";
+    if (state.sec === "search" || state.sec === "settings") return "rows";
+    return list.length && (list[0].kind === "movie" || list[0].kind === "series") ? "grid" : "rows";
   }
 
   function render() {
-    if (state.focus === "chans") state.chI = Math.max(0, Math.min(state.chI, curList().length - 1));
-    renderCats(); renderChans(); renderSide();
+    var list = curList();
+    if (state.focus === "chans") state.chI = Math.max(0, Math.min(state.chI, list.length - 1));
+    renderNav(); renderCats(); renderRight(list);
+  }
+  function renderNav() {
+    var h = "";
+    for (var i = 0; i < NAV.length; i++) h += '<div class="nv' + (i === state.navI ? " sel" : "") + '"><i>' + NAV[i].icon + "</i>" + esc(NAV[i].name) + "</div>";
+    $("navList").innerHTML = h;
+    $("navList").className = state.focus === "nav" ? "focus" : "";
   }
   function renderCats() {
-    var el = $("cats"), h = "", list = menu(), n = list.length, s = windowStart(state.catI, n);
-    for (var i = s; i < Math.min(n, s + ROWS); i++) h += '<div class="row' + (i === state.catI ? " sel" : "") + (i === MENU.length - 1 ? " sep" : "") + '"><span class="t">' + esc(list[i].name) + "</span></div>";
+    var el = $("cats"), list = menu(), n = list.length, R = 13, s = win(state.catI, n, R, 5), h = "";
+    for (var i = s; i < Math.min(n, s + R); i++) h += '<div class="tile' + (i === state.catI ? " sel" : "") + '">' + esc(list[i].name) + "</div>";
     el.innerHTML = h;
-    el.className = "list" + (state.focus === "cats" ? " focus" : "");
+    el.className = state.focus === "cats" ? "focus" : "";
   }
   var epgT = null;
-  function renderChans() {
-    var el = $("chans"), list = curList(), h = "", n = list.length, s = windowStart(state.chI, n), m = curMenu();
-    $("chTitle").textContent = colTitle();
-    for (var i = s; i < Math.min(n, s + ROWS); i++) {
-      var c = list[i], sub = "";
-      if (c.kind === "ch") { var e = epg[c.id]; sub = e ? (e.list[0] ? e.list[0].title : "") : ""; }
-      else if (c.kind === "movie" || c.kind === "series") sub = c.rating ? "★ " + c.rating : "";
-      else if (c.kind === "season") sub = c.eps.length + " episodes";
-      h += '<div class="row' + (i === state.chI ? " sel" : "") + '">' +
-        (c.kind === "ch" ? '<span class="n">' + c.n + "</span>" : "") +
-        (c.icon ? '<img src="' + esc(c.icon) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : "") +
-        '<span class="t">' + (c.kind === "ch" && isFav(c.id) ? "★ " : "") + esc(c.name) + "</span>" +
-        (sub ? '<span class="s">' + esc(sub) + "</span>" : "") + "</div>";
-    }
-    el.innerHTML = h;
-    el.className = "list" + (state.focus === "chans" ? " focus" : "");
-    if (!n && m && !$("listMsg").textContent) $("listMsg").textContent = m.id === "_fav" ? "No favorites yet. Press the YELLOW button on a channel to add it." : "";
-    else if (n && /^No favorites/.test($("listMsg").textContent)) $("listMsg").textContent = "";
+  function renderRight(list) {
+    var tv = state.sec === "tv", g = $("grid"), v = view(list);
+    $("pvBox").className = tv ? "" : "hidden";
+    $("pvInfo").className = tv ? "" : "hidden";
+    g.className = (tv ? "" : "full") + (state.focus === "chans" ? " focus" : "");
+    if (state.sec === "settings") { g.innerHTML = settingsHtml(); return; }
+    if (v === "epg") { g.innerHTML = epgHtml(list); renderInfo(list[state.chI]); }
+    else if (v === "grid") g.innerHTML = posterHtml(list);
+    else g.innerHTML = rowsHtml(list);
+    if (tv && !list.length && !$("listMsg").textContent) $("listMsg").textContent = curMenu() && curMenu().id === "_fav" ? "No favorites yet. Press the YELLOW button on a channel to add it." : "";
+    else if (list.length && /^No favorites/.test($("listMsg").textContent)) $("listMsg").textContent = "";
     // Gid la pou chanèl ki parèt yo (yon ti tan apre remòt la kanpe)
-    clearTimeout(epgT);
-    epgT = setTimeout(function () {
-      for (var j = s; j < Math.min(n, s + ROWS); j++) if (list[j].kind === "ch" && !epg[list[j].id]) epgFor(list[j].id, function () { renderChansSoon(); });
-    }, 500);
+    if (v === "epg") {
+      clearTimeout(epgT);
+      var s = win(state.chI, list.length, EROWS, 3);
+      epgT = setTimeout(function () {
+        for (var j = s; j < Math.min(list.length, s + EROWS); j++) if (!epg[list[j].id]) epgFor(list[j].id, function () { renderSoon(); });
+      }, 400);
+    }
   }
   var rcT = null;
-  function renderChansSoon() { clearTimeout(rcT); rcT = setTimeout(function () { if (state.focus === "chans" || state.focus === "cats") { renderChans(); renderSide(); } }, 150); }
-  /** Kare adwat anba a: pwogram kounye a ak apre pou chanèl ki chwazi a. */
-  function renderSide() {
-    var list = curList(), c = state.focus === "chans" ? list[state.chI] : null, box = $("side");
-    if (!c || c.kind !== "ch") { box.className = "hidden"; return; }
-    var e = epg[c.id], h = '<div class="sn">' + c.n + "  " + esc(c.name) + "</div>";
-    if (!e) h += '<div class="sp">…</div>';
-    else if (!e.list.length) h += '<div class="sp">' + esc(noInfo()) + "</div>";
-    else {
-      var p = e.list[0], q = e.list[1];
-      h += '<div class="sp"><b>NOW</b>  ' + hm(p.start) + " – " + hm(p.end) + "  " + esc(p.title) + "</div>";
-      if (p.desc) h += '<div class="sd">' + esc(p.desc) + "</div>";
-      if (q) h += '<div class="sp"><b>NEXT</b>  ' + hm(q.start) + "  " + esc(q.title) + "</div>";
+  function renderSoon() { clearTimeout(rcT); rcT = setTimeout(function () { if ($("browse").className !== "hidden") render(); }, 150); }
+
+  // Gid TV a: 1 è 30 sou lajè a, ak yon liy pou lè kounye a
+  var EROWS = 8, SPAN = 5400, PW = 922;
+  function epgHtml(list) {
+    var now = Date.now() / 1000, t0 = Math.floor(now / 1800) * 1800, n = list.length, s = win(state.chI, n, EROWS, 3);
+    var d = new Date(), DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var h = '<div class="gh">' + DAYS[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()];
+    for (var k = 0; k < 3; k++) h += '<span style="left:' + (248 + k * PW / 3) + 'px">' + hm(t0 + k * 1800) + "</span>";
+    h += "</div>";
+    for (var i = s; i < Math.min(n, s + EROWS); i++) {
+      var c = list[i], e = epg[c.id], pg = "";
+      var progs = e ? e.list.filter(function (p) { return p.end > t0 && p.start < t0 + SPAN; }) : [];
+      for (var j = 0; j < progs.length; j++) {
+        var p = progs[j], l = Math.max(0, (p.start - t0) / SPAN * PW), r = Math.min(PW, (p.end - t0) / SPAN * PW);
+        pg += '<div class="pg' + (p.start <= now && p.end > now ? " now" : "") + '" style="left:' + l + "px;width:" + Math.max(0, r - l) + 'px">' + esc(p.title) + "</div>";
+      }
+      if (!progs.length) pg = '<div class="pg" style="left:0;width:' + PW + 'px">' + esc(e ? noInfo() : "…") + "</div>";
+      h += '<div class="gr' + (i === state.chI ? " sel" : "") + '"><div class="gc"><span class="n">' + c.n + "</span>" +
+        (c.icon ? '<img src="' + esc(c.icon) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : "") +
+        '<span class="t">' + (isFav(c.id) ? "★ " : "") + esc(c.name) + '</span></div><div class="gp">' + pg + "</div></div>";
     }
-    box.innerHTML = h; box.className = "";
+    if (n) h += '<div class="nowline" style="left:' + (248 + (now - t0) / SPAN * PW) + 'px"></div>';
+    return h;
   }
+  /** Anlè adwat: chanèl ki chwazi a ak pwogram k ap pase a. */
+  function renderInfo(c) {
+    if (!c) { $("piCh").textContent = ""; $("piTitle").textContent = ""; $("piTime").textContent = ""; $("piDesc").textContent = ""; return; }
+    var e = epg[c.id], p = e && e.list[0];
+    $("piCh").textContent = c.n + "  " + c.name;
+    $("piTitle").textContent = p ? p.title : (e ? noInfo() : "");
+    $("piTime").textContent = p ? hm(p.start) + " – " + hm(p.end) + (e.list[1] ? "   ·   Next: " + e.list[1].title : "") : "";
+    $("piDesc").textContent = p ? p.desc : "";
+  }
+  var GC = 5, GR = 3;
+  function posterHtml(list) {
+    var n = list.length, r0 = Math.max(0, Math.min(Math.floor(state.chI / GC) - 1, Math.ceil(n / GC) - GR)), h = "", m = curMenu();
+    h += '<div class="gtitle">' + esc(m ? m.name : "") + '</div><div class="posters">';
+    for (var i = r0 * GC; i < Math.min(n, (r0 + GR) * GC); i++) {
+      var it = list[i];
+      h += '<div class="pc' + (i === state.chI ? " sel" : "") + '"><div class="im" style="background-image:url(\'' + esc(String(it.icon || "").replace(/'/g, "%27")) + '\')">' +
+        (it.rating ? "<b>★ " + esc(it.rating) + "</b>" : "") + '</div><div class="tt">' + esc(it.name) + "</div></div>";
+    }
+    return h + "</div>";
+  }
+  var LROWS = 12;
+  function rowsHtml(list) {
+    var n = list.length, s = win(state.chI, n, LROWS, 5), h = "", top = vod.stack[vod.stack.length - 1];
+    if (top && state.sec !== "search") h += '<div class="gtitle">' + esc(top.title) + "</div>";
+    for (var i = s; i < Math.min(n, s + LROWS); i++) {
+      var c = list[i], sub = c.kind === "season" ? c.eps.length + " episodes" : c.kind === "movie" ? "Movie" : c.kind === "series" ? "Series" : c.kind === "ch" && epg[c.id] && epg[c.id].list[0] ? epg[c.id].list[0].title : "";
+      h += '<div class="row' + (i === state.chI ? " sel" : "") + '">' + (c.kind === "ch" ? '<span class="n">' + c.n + "</span>" : "") +
+        (c.icon && c.kind !== "input" ? '<img src="' + esc(c.icon) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : "") +
+        '<span class="t">' + esc(c.name) + "</span>" + (sub ? '<span class="s">' + esc(sub) + "</span>" : "") + "</div>";
+    }
+    return h;
+  }
+  function settingsHtml() {
+    return '<div class="gtitle">Settings</div><div class="card">MAC address: <b>' + esc(me.mac) + "</b><br>Device key: <b>" + esc(me.key) + "</b><br>App version: <b>" + VERSION +
+      "</b><br>Channels: <b>" + state.chs.length + "</b><br>Playback: <b>" + esc(goodMode || "auto") + "</b></div>";
+  }
+
+  // Preview: chanèl ki chwazi a jwe nan ti ekran an anlè a (apre 1 segonn), menm jan ak Fire Stick la
+  var pvT = null, previewing = false;
+  function schedulePreview() {
+    clearTimeout(pvT);
+    if (state.sec !== "tv" || state.focus !== "chans") return;
+    var list = curList(), c = list[state.chI]; if (!c) return;
+    pvT = setTimeout(function () {
+      if (state.focus !== "chans" || curList()[state.chI] !== c) return;
+      if (previewing && state.playList[state.playI] === c) return;
+      state.playList = list; previewing = true; play(state.chI, false, true);
+    }, 900);
+  }
+  function stopPreview() { clearTimeout(pvT); if (previewing) { previewing = false; stopVideo(); $("err").className = "hidden"; show("browse"); sendStatus(); } }
 
   // ------------------------------------------------------------ Rechèch
   var sT = null;
@@ -525,7 +613,7 @@
       }
     }
     search.res = out;
-    if (curMenu() && curMenu().id === "_search") { state.chI = Math.min(state.chI, out.length); render(); }
+    if (state.sec === "search") { state.chI = Math.min(state.chI, out.length); render(); }
   }
 
   // ------------------------------------------------------------ Gade chanèl
@@ -567,9 +655,16 @@
     return out;
   }
 
-  function play(i, fromList) {
+  function play(i, fromList, pv) {
     var list = state.playList;
     if (!state.live || i < 0 || i >= list.length) return;
+    if (pv) {
+      state.playI = i; store("last", list[i].id);
+      tries = candidates(list[i]); tryI = 0; lastErr = ""; playErr = "";
+      $("err").className = "hidden"; show("browse"); startTry(); sendStatus();
+      return;
+    }
+    previewing = false;
     if (fromList) {
       // Piblisite preroll panel la (si genyen), epi chanèl la
       state.focus = "video"; state.playI = i; show("video");
@@ -595,7 +690,8 @@
   }
   function playCh(c, fromList) {
     var list = state.byCat[c.c] || [c];
-    for (var k = 0; k < state.cats.length; k++) if (state.cats[k].id === c.c) state.catI = MENU.length + k;
+    state.sec = "tv"; state.navI = 1;
+    for (var k = 0; k < state.cats.length; k++) if (state.cats[k].id === c.c) state.catI = TVX + k;
     state.playList = list;
     var i = list.indexOf(c);
     state.chI = Math.max(0, i);
@@ -665,7 +761,7 @@
   video.addEventListener("waiting", function () { setBuffering(true); });
 
   function nextTry(why) {
-    if (state.focus !== "video") return;
+    if (state.focus !== "video" && !previewing) return;
     clearTimeout(stallT);
     lastErr += (lastErr ? " · " : "") + (tries[tryI] ? tries[tryI].label : "?") + ": " + why;
     tryI++;
@@ -681,7 +777,7 @@
       ? "Your internet router is blocking live TV on this TV (" + (/safebrowse/i.test(lastErr) ? "Xfinity/Cox Advanced Security" : "web filter") + ").<br>Turn off \"Advanced Security\" in your internet provider's app, then restart the TV."
       : "This channel is not available right now. Try another channel.") +
       "<br><span style=\"font-size:20px;color:#C9CFEA\">" + esc(lastErr.slice(0, 900)) + "</span>";
-    $("err").className = "";
+    $("err").className = previewing && state.focus !== "video" ? "pv" : "";
     // Panel la pa t ka jwenn chanèl la kay founisè a: mande l poukisa, epi montre rezon an (pou nou konnen kisa pou n korije)
     var ch = state.playList[state.playI], my = token;
     if (ch && /panel/.test(lastErr)) req("GET", "/devices/" + encodeURIComponent(me.mac) + "/stream/" + ch.id + "?why=1&k=" + encodeURIComponent(me.key), null, function (code, d) {
@@ -703,7 +799,7 @@
     clearTimeout(stallT); $("err").className = "hidden";
     if (playErr) { playErr = ""; sendStatus(); }
     setBuffering(false);
-    if (state.focus === "video" && tries[tryI] && goodMode !== tries[tryI].label) { goodMode = tries[tryI].label; store("mode", goodMode); }
+    if ((state.focus === "video" || previewing) && tries[tryI] && goodMode !== tries[tryI].label) { goodMode = tries[tryI].label; store("mode", goodMode); }
   });
   video.addEventListener("ended", function () { if (state.focus === "vod") { store("pos_" + vp.it.kind + vp.it.id, 0); stopVod(); } });
 
@@ -728,7 +824,7 @@
 
   function sendStatus() {
     var body = { screen: "home", appVersion: VERSION, adBreak: GxGfx.inBreak(), error: playErr, buffering: buffering };
-    if (state.focus === "video" && state.playI >= 0) {
+    if ((state.focus === "video" || previewing) && state.playI >= 0 && state.playList[state.playI]) {
       var c = state.playList[state.playI], cat = null;
       for (var k = 0; k < state.cats.length; k++) if (state.cats[k].id === c.c) cat = state.cats[k];
       body.screen = "player";
@@ -743,7 +839,9 @@
   setInterval(sendStatus, 60000);
 
   function backToList() {
-    stopVideo();
+    // Chanèl la kontinye jwe nan ti ekran preview la (si l t ap jwe), menm jan ak Fire Stick la
+    previewing = $("err").className === "hidden";
+    if (!previewing) stopVideo();
     state.focus = "chans";
     // Retounen sou chanèl ki t ap jwe a nan lis la
     var c = state.playList[state.playI];
@@ -753,7 +851,7 @@
   }
   function playListPos(c) {
     var list = curList(), i = list.indexOf(c);
-    if (i < 0) { for (var k = 0; k < state.cats.length; k++) if (state.cats[k].id === c.c) state.catI = MENU.length + k; list = curList(); i = list.indexOf(c); }
+    if (i < 0) { state.sec = "tv"; state.navI = 1; for (var k = 0; k < state.cats.length; k++) if (state.cats[k].id === c.c) state.catI = TVX + k; list = curList(); i = list.indexOf(c); }
     state.chI = Math.max(0, i);
   }
 
@@ -806,48 +904,78 @@
     }
     if ($("browse").className === "hidden") { if (BACK) { e.preventDefault(); window.close(); } return; }
 
-    var list = curList(), m = curMenu();
-    if (state.focus === "cats") {
-      var ml = menu().length;
-      if (UP && state.catI > 0) state.catI--;
-      else if (DOWN && state.catI < ml - 1) state.catI++;
-      else if (PGUP) state.catI = Math.max(0, state.catI - ROWS);
-      else if (PGDN) state.catI = Math.min(ml - 1, state.catI + ROWS);
-      else if (RIGHT || OK) {
-        if ((m.id === "_movies" || m.id === "_series") && !vod.stack.length) rootVod(m.id === "_movies" ? "movie" : "series");
-        if (m.id === "_search" || curList().length) state.focus = "chans";
-        if (m.id === "_search") { state.chI = 0; render(); openSearch(); e.preventDefault(); return; }
-      }
+    var list = curList(), v = view(list);
+    if (state.focus === "nav") {
+      if (UP && state.navI > 0) state.navI--;
+      else if (DOWN && state.navI < NAV.length - 1) state.navI++;
+      else if (RIGHT || OK) { openSection(NAV[state.navI].id); e.preventDefault(); return; }
       else if (BACK) { e.preventDefault(); window.close(); return; } // fèmen app la (tankou lòt app LG yo)
       else return;
-      if (UP || DOWN || PGUP || PGDN) {
-        state.chI = 0; $("listMsg").textContent = "";
-        var nm = curMenu();
-        if (nm && (nm.id === "_movies" || nm.id === "_series") && vod.kind !== (nm.id === "_movies" ? "movie" : "series")) vod.stack = [];
-      }
-    } else {
-      var top = vod.stack[vod.stack.length - 1], inVod = m && (m.id === "_movies" || m.id === "_series");
-      if (UP && state.chI > 0) state.chI--;
-      else if (DOWN && state.chI < list.length - 1) state.chI++;
-      else if (PGUP) state.chI = Math.max(0, state.chI - ROWS);
-      else if (PGDN) state.chI = Math.min(list.length - 1, state.chI + ROWS);
-      else if (LEFT || BACK) {
-        if (inVod && vod.stack.length > 1) { vod.stack.pop(); state.chI = vod.stack[vod.stack.length - 1].i || 0; $("listMsg").textContent = ""; }
-        else state.focus = "cats";
-      }
-      else if ((k === YELLOW || k === GREEN) && list[state.chI]) toggleFav(list[state.chI]);
-      else if (OK && list.length) {
-        var it = list[state.chI];
-        if (it.kind === "input") { openSearch(); e.preventDefault(); return; }
-        if (it.kind === "ch") { state.playList = m.id === "_fav" || m.id === "_search" ? list.filter(function (x) { return x.kind === "ch"; }) : list; play(state.playList.indexOf(it), true); e.preventDefault(); return; }
-        if (top) top.i = state.chI;
-        openVodItem(it); e.preventDefault(); return;
-      }
+    } else if (state.focus === "cats") {
+      var ml = menu().length, old = state.catI;
+      if (UP && state.catI > 0) state.catI--;
+      else if (DOWN && state.catI < ml - 1) state.catI++;
+      else if (PGUP) state.catI = Math.max(0, state.catI - 10);
+      else if (PGDN) state.catI = Math.min(ml - 1, state.catI + 10);
+      else if ((RIGHT || OK) && curList().length) { state.focus = "chans"; render(); schedulePreview(); e.preventDefault(); return; }
+      else if (LEFT || BACK) state.focus = "nav";
       else return;
+      if (state.catI !== old) { state.chI = 0; vod.stack = []; $("listMsg").textContent = ""; if (state.sec !== "tv") loadVodItems(); }
+    } else {
+      var top = vod.stack[vod.stack.length - 1], n = list.length, before = state.chI;
+      if (v === "grid") {
+        if (LEFT) { if (state.chI % GC === 0) state.focus = "cats"; else state.chI--; }
+        else if (RIGHT && state.chI < n - 1 && state.chI % GC < GC - 1) state.chI++;
+        else if (UP && state.chI >= GC) state.chI -= GC;
+        else if (DOWN && Math.floor(state.chI / GC) < Math.floor((n - 1) / GC)) state.chI = Math.min(n - 1, state.chI + GC);
+        else if (BACK) state.focus = "cats";
+        else if (OK && n) { openVodItem(list[state.chI]); e.preventDefault(); return; }
+        else return;
+      } else {
+        if (UP && state.chI > 0) state.chI--;
+        else if (DOWN && state.chI < n - 1) state.chI++;
+        else if (PGUP) state.chI = Math.max(0, state.chI - 8);
+        else if (PGDN) state.chI = Math.min(n - 1, state.chI + 8);
+        else if (LEFT || BACK) {
+          if (top && state.sec !== "tv") { vod.stack.pop(); state.chI = top.i || 0; $("listMsg").textContent = ""; }
+          else state.focus = state.sec === "search" ? "nav" : "cats";
+        }
+        else if ((k === YELLOW || k === GREEN) && list[state.chI]) toggleFav(list[state.chI]);
+        else if (OK && n) {
+          var it = list[state.chI];
+          if (it.kind === "input") { openSearch(); e.preventDefault(); return; }
+          if (it.kind === "ch") {
+            var chs = state.sec === "tv" ? list : list.filter(function (x) { return x.kind === "ch"; });
+            if (previewing && state.playList[state.playI] === it) {
+              // Chanèl ki deja ap jwe nan preview la: plen ekran touswit, san rekòmanse l
+              previewing = false; state.focus = "video"; show("video");
+              if ($("err").className === "pv") $("err").className = "";
+              GxGfx.channelChanged(); showOsd(); sendStatus();
+            } else { state.playList = chs; play(chs.indexOf(it), true); }
+            e.preventDefault(); return;
+          }
+          openVodItem(it); e.preventDefault(); return;
+        }
+        else return;
+      }
+      if (state.chI !== before) schedulePreview();
     }
     e.preventDefault();
     render();
   });
+
+  /** Louvri yon seksyon nan meni agoch la. */
+  function openSection(id) {
+    $("listMsg").textContent = "";
+    if (id === "fav") { if (state.sec !== "tv") stopPreview(); state.sec = "tv"; state.catI = 0; state.chI = 0; state.focus = curList().length ? "chans" : "cats"; render(); schedulePreview(); return; }
+    if (id !== state.sec) { if (id !== "tv") stopPreview(); vod.stack = []; state.chI = 0; state.catI = id === "tv" ? 1 : 0; }
+    state.sec = id;
+    if (id === "tv") state.focus = "cats";
+    else if (id === "movies" || id === "series") { state.focus = "cats"; loadVodCats(id === "movies" ? "movie" : "series"); }
+    else if (id === "search") { state.focus = "chans"; state.chI = 0; render(); openSearch(); return; }
+    else state.focus = "nav";
+    render();
+  }
 
   // ------------------------------------------------------------ Lè a
   function clock() {
