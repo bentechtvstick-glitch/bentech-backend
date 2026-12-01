@@ -8,7 +8,7 @@
   "use strict";
 
   var PANEL = "https://panel.galaxytvstick.net/api";
-  var VERSION = "1.1.1";
+  var VERSION = "1.1.2";
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ Idantite TV a (yon sèl fwa, sove sou TV a)
@@ -763,6 +763,14 @@
   }
   video.addEventListener("waiting", function () { setBuffering(true); });
 
+  var retryT = null;
+  /** Ekran «difikilte teknik» la: logo Galaxy a ak mesaj la, sou tout ekran an (oswa nan ti ekran preview la). */
+  function troubleScreen(msg) {
+    var e = $("err");
+    e.innerHTML = '<img src="logo.png" alt=""><div>' + esc(msg) + "</div>";
+    e.className = "trouble" + (previewing && state.focus !== "video" ? " pv" : "");
+  }
+
   function nextTry(why) {
     if (state.focus !== "video" && !previewing) return;
     clearTimeout(stallT);
@@ -775,24 +783,22 @@
     clearEngines();
     playErr = (/safebrowse/i.test(lastErr) ? "Router blocks live TV (Xfinity/Cox Advanced Security)" : "Channel not available: " + lastErr).slice(0, 190);
     buffering = false; sendStatus();
-    var blocked = /safebrowse|text\/html/i.test(lastErr);
-    $("err").innerHTML = (blocked
-      ? "Your internet router is blocking live TV on this TV (" + (/safebrowse/i.test(lastErr) ? "Xfinity/Cox Advanced Security" : "web filter") + ").<br>Turn off \"Advanced Security\" in your internet provider's app, then restart the TV."
-      : "This channel is not available right now. Try another channel.") +
-      "<br><span style=\"font-size:20px;color:#C9CFEA\">" + esc(lastErr.slice(0, 900)) + "</span>";
-    $("err").className = previewing && state.focus !== "video" ? "pv" : "";
-    // Panel la pa t ka jwenn chanèl la kay founisè a: mande l poukisa, epi montre rezon an (pou nou konnen kisa pou n korije)
+    // Menm ekran ak app Fire Stick la: logo a ak yon mesaj pou kliyan an (rezon teknik la ale nan panel la, paj Live TV)
+    troubleScreen("We're sorry, we're experiencing technical difficulties with this channel. We're working to restore it.");
+    // Panel la pa t ka jwenn chanèl la kay founisè a: mande l poukisa pou paj Live TV a ka montre rezon an
     var ch = state.playList[state.playI], my = token;
     if (ch && /panel/.test(lastErr)) req("GET", "/devices/" + encodeURIComponent(me.mac) + "/stream/" + ch.id + "?why=1&k=" + encodeURIComponent(me.key), null, function (code, d) {
       if (my !== token || !d || !d.tried) return;
-      var w = d.tried.map(function (x) { return x.host + " " + x.path + " " + x.ua + ": " + x.why + (x.type ? " (" + x.type + ")" : ""); }).join(" · ");
-      $("err").innerHTML += "<br><span style=\"font-size:20px;color:#F59E0B\">PANEL → " + esc(w.slice(0, 700)) + "</span>";
+      var w = d.tried.map(function (x) { return x.host + " " + x.path + " " + x.ua + ": " + x.why; }).join(" · ");
       playErr = ("Panel relay failed: " + w).slice(0, 190); sendStatus();
     }, 90000);
+    // Eseye chanèl la ankò poukont li chak 30 s pandan kliyan an rete sou li
+    clearTimeout(retryT);
+    retryT = setTimeout(function () { if (my === token && (state.focus === "video" || previewing) && state.playList[state.playI] === ch) { tries = candidates(ch); tryI = 0; lastErr = ""; startTry(); } }, 30000);
   }
 
   video.addEventListener("error", function () {
-    if (state.focus === "vod") { $("err").innerHTML = "This video can't be played on this TV right now."; $("err").className = ""; return; }
+    if (state.focus === "vod") { troubleScreen("We're sorry, we're experiencing technical difficulties with this video. We're working to restore it."); return; }
     if (hls || mp || !tries[tryI] || video.firstChild) return; // hls.js / mpegts.js / <source> bay pwòp erè yo
     var e = video.error, code = e ? e.code : 0;
     var names = { 1: "aborted", 2: "network", 3: "decode", 4: "format not supported" };
@@ -807,7 +813,7 @@
   video.addEventListener("ended", function () { if (state.focus === "vod") { store("pos_" + vp.it.kind + vp.it.id, 0); stopVod(); } });
 
   function stopVideo() {
-    clearTimeout(stallT);
+    clearTimeout(stallT); clearTimeout(retryT);
     token++;
     clearEngines();
   }
@@ -952,7 +958,7 @@
             if (previewing && state.playList[state.playI] === it) {
               // Chanèl ki deja ap jwe nan preview la: plen ekran touswit, san rekòmanse l
               previewing = false; state.focus = "video"; show("video");
-              if ($("err").className === "pv") $("err").className = "";
+              $("err").className = $("err").className.replace(/\s*pv\b/, ""); // ekran erè a vin plen ekran tou
               GxGfx.channelChanged(); showOsd(); sendStatus();
             } else { state.playList = chs; play(chs.indexOf(it), true); }
             e.preventDefault(); return;
