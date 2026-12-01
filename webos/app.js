@@ -8,7 +8,7 @@
   "use strict";
 
   var PANEL = "https://panel.galaxytvstick.net/api";
-  var VERSION = "1.1.0";
+  var VERSION = "1.1.1";
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ Idantite TV a (yon sèl fwa, sove sou TV a)
@@ -462,6 +462,8 @@
   function render() {
     var list = curList();
     if (state.focus === "chans") state.chI = Math.max(0, Math.min(state.chI, list.length - 1));
+    // Lè w nan lis chanèl yo, meni an ak gwoup yo kache: preview la ak gid la pran tout ekran an (menm jan ak Fire Stick la)
+    document.body.className = state.sec === "tv" && state.focus === "chans" ? "wide" : "";
     renderNav(); renderCats(); renderRight(list);
   }
   function renderNav() {
@@ -503,6 +505,7 @@
   // Gid TV a: 1 è 30 sou lajè a, ak yon liy pou lè kounye a
   var EROWS = 8, SPAN = 5400, PW = 922;
   function epgHtml(list) {
+    PW = document.body.className === "wide" ? 1612 : 922;
     var now = Date.now() / 1000, t0 = Math.floor(now / 1800) * 1800, n = list.length, s = win(state.chI, n, EROWS, 3);
     var d = new Date(), DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     var h = '<div class="gh">' + DAYS[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()];
@@ -572,7 +575,7 @@
       state.playList = list; previewing = true; play(state.chI, false, true);
     }, 900);
   }
-  function stopPreview() { clearTimeout(pvT); if (previewing) { previewing = false; stopVideo(); $("err").className = "hidden"; show("browse"); sendStatus(); } }
+  function stopPreview() { document.body.className = ""; clearTimeout(pvT); if (previewing) { previewing = false; stopVideo(); $("err").className = "hidden"; show("browse"); sendStatus(); } }
 
   // ------------------------------------------------------------ Rechèch
   var sT = null;
