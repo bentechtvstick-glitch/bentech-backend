@@ -101,6 +101,12 @@ class VodPlayerActivity : AppCompatActivity() {
     private var triedHls = false
     /** Kont 1 koneksyon: founisè a ka toujou konte chanèl ki te sot jwe a pandan kèk segonn → eseye ankò anvan erè. */
     private var vodRetries = 0
+    /** Sa panel la wè (paj Live TV): erè a ak chajman an, pou l pa di «ap jwe» lè fim nan pa jwe vrèman. */
+    private var vodError = ""
+    private var vodBuffering = false
+    private val bufferingLate = Runnable { if (player?.playbackState == Player.STATE_BUFFERING && !vodBuffering) { vodBuffering = true; reportStatus() } }
+    /** Epizòd/fim nou deja eseye lyen final la (apre redireksyon founisè a) pou yo. */
+    private val triedDirect = HashSet<String>()
 
     private val handler = Handler(Looper.getMainLooper())
     private val saveTick = object : Runnable {
@@ -199,6 +205,12 @@ class VodPlayerActivity : AppCompatActivity() {
             }
     }
 
+    /** Lyen final fim nan apre redireksyon founisè a (null si pa gen redireksyon oswa si l pa mache). */
+    private fun resolveFinal(url: String): String? = runCatching {
+        val req = okhttp3.Request.Builder().url(url).header("User-Agent", XtreamApi.USER_AGENT).header("Range", "bytes=0-0").build()
+        XtreamApi.http.newCall(req).execute().use { r -> r.request.url.toString().takeIf { (r.code == 200 || r.code == 206) && it != url } }
+    }.getOrNull()
+
     /** Premye ti mòso repons founisè a, si se tèks (egz: "Max connections reached"). Null si se videyo. */
     private fun probe(url: String): String? = runCatching {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
@@ -242,7 +254,12 @@ class VodPlayerActivity : AppCompatActivity() {
         }
 
         override fun onPlaybackStateChanged(state: Int) {
-            if (state == Player.STATE_READY) { vodRetries = 0; player?.videoFormat?.frameRate?.let { Afr.apply(this@VodPlayerActivity, it, prefs.afr) } }
+            if (state == Player.STATE_READY) {
+                vodRetries = 0; player?.videoFormat?.frameRate?.let { Afr.apply(this@VodPlayerActivity, it, prefs.afr) }
+                if (vodError.isNotEmpty() || vodBuffering) { vodError = ""; vodBuffering = false; reportStatus() }
+            }
+            handler.removeCallbacks(bufferingLate)
+            if (state == Player.STATE_BUFFERING) handler.postDelayed(bufferingLate, 4_000)
             if (state == Player.STATE_ENDED) {
                 markFinished(index)
                 finish()
@@ -270,6 +287,19 @@ class VodPlayerActivity : AppCompatActivity() {
             val retryable = error.errorCode in setOf(PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
                 PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
+            // Lè w avanse fim nan, lektè a mande fim nan ankò kay sèvè prensipal founisè a, ki ka refize l
+            // (koneksyon anvan an poko lage, oswa limit koneksyon). Lyen final la (sèvè videyo founisè a, apre redireksyon)
+            // pa konte koneksyon konsa: eseye l yon fwa, nan menm pozisyon an.
+            if (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS && cur != null && kind != "catchup" && triedDirect.add(cur.key)) {
+                val pos = p.currentPosition.coerceAtLeast(0L); val at = index
+                lifecycleScope.launch {
+                    val final = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { resolveFinal(cur.url) }
+                    if (player !== p || index != at) return@launch
+                    if (final != null) items = items.toMutableList().also { it[at] = cur.copy(url = final) }
+                    p.setMediaItems(items.map { mediaItem(it) }, at, pos); p.prepare(); p.playWhenReady = true
+                }
+                return
+            }
             if (retryable && vodRetries < 3 && cur != null) {
                 vodRetries++
                 val pos = p.currentPosition.coerceAtLeast(0L); val at = index
@@ -294,6 +324,7 @@ class VodPlayerActivity : AppCompatActivity() {
 
     /** Mesaj senp pou kliyan an + logo Galaxy k ap fade; detay teknik la ale nan panel la (notifikasyon). */
     private fun showError(detail: String) {
+        vodError = detail.take(190); vodBuffering = false; reportStatus() // panel la montre «pa jwe» ak rezon an
         b.errorText.text = getString(R.string.vod_trouble)
         b.errorText.visibility = View.VISIBLE
         b.playerView.hideController(); b.playerView.useController = false // bouton yo pa kouvri logo a ak mesaj la
@@ -422,6 +453,8 @@ class VodPlayerActivity : AppCompatActivity() {
                 .put("name", if (kind == "episode") "${it.title} · ${it.subtitle}" else it.title).put("category", b.vodKind.text.toString()))
             .put("playlistName", prefs.account?.name ?: "")
             .put("appVersion", BuildConfig.VERSION_NAME)
+            .put("error", vodError)
+            .put("buffering", vodBuffering)
         lifecycleScope.launch { runCatching { PanelApi(prefs).status(body) } }
     }
 
