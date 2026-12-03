@@ -507,16 +507,28 @@ class PlayerActivity : AppCompatActivity() {
     private var freezeRestarts = 0
     private var firstFreezeAt = 0L
     private var frozenShown = false
+    /**
+     * Chanèl ki voye yon imaj fiks (afich evènman an anvan/apre match la, «coming soon»…): se pa yon imaj ki kole.
+     * Avan, app la te rekonekte l chak kèk segonn (TV a te montre «Buffering…» san rete, pandan TiviMate te stab).
+     * Kounye a, si apre yon rekoneksyon imaj la bay sèlman kèk imaj epi l rete fiks ankò, app la kite l jwe nòmal.
+     */
+    private var staticFeed = false
     private val videoWatch: Runnable = object : Runnable {
         override fun run() {
             handler.postDelayed(this, 4_000)
             val p = player ?: return
             // Sèlman lè yon chanèl ki gen videyo ap jwe (pa pandan piblisite, pa pou radyo)
-            if (adPlaying || !p.isPlaying || p.currentMediaItem?.mediaId != "channel" || p.videoFormat == null) { lastFrames = -1; frozenTicks = 0; return }
+            if (staticFeed || adPlaying || !p.isPlaying || p.currentMediaItem?.mediaId != "channel" || p.videoFormat == null) { lastFrames = -1; frozenTicks = 0; return }
             val frames = runCatching { p.videoDecoderCounters?.also { it.ensureUpdated() }?.renderedOutputBufferCount }.getOrNull() ?: return
             if (frames == lastFrames) {
                 // 2 kontwòl youn dèyè lòt (8 s) san okenn nouvo imaj: videyo a kole
                 if (++frozenTicks >= 2) {
+                    // Apre yon rekoneksyon, imaj la te bay mwens pase 30 imaj (videyo ki bouje bay 25-60 chak segonn): imaj fiks
+                    if (freezeRestarts >= 1 && frames < 30) {
+                        staticFeed = true; frozenTicks = 0; lastFrames = -1
+                        if (frozenShown) { frozenShown = false; hidePlayError(); lastError = ""; reportStatus() }
+                        return
+                    }
                     frozenTicks = 0; lastFrames = -1
                     val now = System.currentTimeMillis()
                     if (now - firstFreezeAt > 180_000) { firstFreezeAt = now; freezeRestarts = 0 }
@@ -592,7 +604,7 @@ class PlayerActivity : AppCompatActivity() {
         handler.removeCallbacks(afrRun) // nouvo chanèl: anile chanjman ekran ki t ap tann lan
         val p = player ?: return
         // Nouvo chanèl (pa yon re-eseye): kontè rekoneksyon an rekòmanse
-        if (attempt == 0 && stage == 0) { playedOk = false; reconnects = 0; readyAt = 0L; frozenShown = false; freezeRestarts = 0; healthBegin(channels[i]) }
+        if (attempt == 0 && stage == 0) { playedOk = false; reconnects = 0; readyAt = 0L; frozenShown = false; freezeRestarts = 0; staticFeed = false; healthBegin(channels[i]) }
         handler.removeCallbacks(stallWatch)
         attempts = attempt
         curMode = mode
