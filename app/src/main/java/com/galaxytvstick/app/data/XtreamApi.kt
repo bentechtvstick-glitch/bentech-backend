@@ -526,7 +526,8 @@ class XtreamApi(private val account: Account) {
                     while (n < buf.size) { val k = ins.read(buf, n, buf.size - n); if (k <= 0) break; n += k
                         if (n >= 376 && buf[0] == 0x47.toByte()) break }
                 }
-                val redirected = if (r.request.url.host != startHost) " (redirected to another server)" else ""
+                val endHost = r.request.url.host
+                val redirected = if (endHost != startHost) " (redirected to $endHost)" else ""
                 val head = "HTTP ${r.code} $type".trim() + redirected
                 when {
                     n == 0 -> Probe("empty", "$head · empty reply", r.code)
@@ -544,7 +545,13 @@ class XtreamApi(private val account: Account) {
                             head + (if (isHtml) " · web page" else "") + (if (title.isNotBlank()) " \"$title\"" else "") +
                                 (if (body.isNotBlank()) " · " + body.take(110) else ""), r.code,
                             // Routè a (egz: Xfinity "Advanced Security") oswa founisè entènèt la ranplase videyo a ak yon paj avètisman
-                            blockedByNetwork = isHtml && Regex("advanced security|potential threat|threat detected|site could be risky|blocked access|site is blocked|access (is )?(denied|blocked|restricted)|web ?filter|parental control|content filter|safe ?browsing", RegexOption.IGNORE_CASE).containsMatchIn("$title $body"))
+                            // Pa konfonn ak yon paj erè founisè a li menm («Access denied» pou kont ekspire, twòp ekran…):
+                            // se blokaj rezo sèlman si paj la soti sou sèvè yon filt (safebrowse.io, OpenDNS…), oswa si l redirije
+                            // sou yon lòt sèvè ak mo yon filt sekirite, oswa si l gen mo ki pa janm nan paj founisè (Advanced Security…).
+                            blockedByNetwork = isHtml && (
+                                Regex("safebrowse|opendns|cleanbrowsing|xfinity|cox\\.|spectrum|norton|nextdns|umbrella|fortiguard|sonicwall|barracuda|securly|lightspeed", RegexOption.IGNORE_CASE).containsMatchIn(endHost + " " + title) ||
+                                Regex("advanced security|potential threat|threat detected|site could be risky|parental control|content filter|web ?filter|safe ?browsing", RegexOption.IGNORE_CASE).containsMatchIn("$title $body") ||
+                                (endHost != startHost && Regex("blocked access|site is blocked|access (is )?(blocked|restricted)", RegexOption.IGNORE_CASE).containsMatchIn("$title $body"))))
                     }
                 }
             }
