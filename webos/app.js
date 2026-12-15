@@ -8,7 +8,7 @@
   "use strict";
 
   var PANEL = "https://panel.galaxytvstick.net/api";
-  var VERSION = "1.1.2";
+  var VERSION = "1.1.3";
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ Idantite TV a (yon sèl fwa, sove sou TV a)
@@ -179,6 +179,9 @@
     }
     state.cfg = cfg; state.pl = pls[0];
     GxGfx.config(cfg); // ticker, logo, piblisite, mesaj… (gfx.js)
+    // Panel la chanje fim/seri kache oswa non yo: rechaje lis fim ak seri yo
+    var vsig = JSON.stringify([cfg.hiddenVod, cfg.vodNames, cfg.vodCatNames, cfg.blockedCats, cfg.forceHideAdult]);
+    if (vsig !== state.vodSig) { if (state.vodSig !== undefined) { vodCache = {}; state.vcats = { movie: null, series: null }; search.all = null; vod.stack = []; } state.vodSig = vsig; }
     // Rechaje lis la sèlman si playlist la oswa chanèl/gwoup kache yo chanje
     var sig = JSON.stringify([pls[0].server, pls[0].username, cfg.hiddenChannels, cfg.hiddenCategories, cfg.categoryNames, cfg.channelNames, cfg.channelNumbering]);
     if (sig !== state.plSig) {
@@ -294,8 +297,10 @@
     var k = kind + ":cats";
     if (vodCache[k]) { cb(vodCache[k]); return; }
     xt({ action: kind === "movie" ? "get_vod_categories" : "get_series_categories" }, function (d) {
+      // Editè «Fim & Seri» panel la: non kategori chanje (kle: non orijinal an majiskil)
+      var cn = (state.cfg.vodCatNames || {})[kind === "movie" ? "movies" : "series"] || {};
       var out = (d && d.length ? d : []).filter(function (c) { return !vodBlocked(kind, c.category_name); })
-        .map(function (c) { return { kind: "vcat", vk: kind, id: c.category_id, name: c.category_name }; });
+        .map(function (c) { return { kind: "vcat", vk: kind, id: c.category_id, name: cn[String(c.category_name || "").trim().toUpperCase()] || c.category_name }; });
       if (d) vodCache[k] = out;
       cb(out);
     });
@@ -306,7 +311,12 @@
     var p = { action: kind === "movie" ? "get_vod_streams" : "get_series" };
     if (catId !== "") p.category_id = catId;
     xt(p, function (d) {
-      var out = (d && d.length ? d : []).map(function (v) {
+      // Editè «Fim & Seri» panel la: fim/seri kache pa id, non chanje pa id
+      var kk = kind === "movie" ? "movies" : "series", hid = {}, hl = (state.cfg.hiddenVod || {})[kk] || [], nm = (state.cfg.vodNames || {})[kk] || {};
+      for (var h = 0; h < hl.length; h++) hid[hl[h]] = 1;
+      var out = (d && d.length ? d : []).filter(function (v) { return !hid[kind === "movie" ? v.stream_id : v.series_id]; }).map(function (v) {
+        var id = kind === "movie" ? v.stream_id : v.series_id;
+        if (nm[id]) v = { stream_id: v.stream_id, series_id: v.series_id, name: nm[id], stream_icon: v.stream_icon, cover: v.cover, container_extension: v.container_extension, rating: v.rating, plot: v.plot, category_id: v.category_id };
         return kind === "movie"
           ? { kind: "movie", id: v.stream_id, name: v.name, icon: v.stream_icon, ext: v.container_extension || "mp4", rating: v.rating, cat: v.category_id }
           : { kind: "series", id: v.series_id, name: v.name, icon: v.cover, rating: v.rating, plot: v.plot, cat: v.category_id };

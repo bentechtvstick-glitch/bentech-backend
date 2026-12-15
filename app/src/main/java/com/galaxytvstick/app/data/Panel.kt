@@ -311,6 +311,13 @@ data class PanelConfig(
     val blockedLive: Set<String> = emptySet(),
     val blockedMovies: Set<String> = emptySet(),
     val blockedSeries: Set<String> = emptySet(),
+    /** Editè «Fim & Seri» panel la: fim/seri kache pa id, non chanje pa id, non kategori chanje (kle: non orijinal an majiskil). */
+    val hiddenMovies: Set<Int> = emptySet(),
+    val hiddenSeries: Set<Int> = emptySet(),
+    val movieNames: Map<Int, String> = emptyMap(),
+    val seriesNames: Map<Int, String> = emptyMap(),
+    val movieCatNames: Map<String, String> = emptyMap(),
+    val seriesCatNames: Map<String, String> = emptyMap(),
     /** Kont kliyan an nan panel la (vid si aparèy la pa lye ak yon kliyan). */
     val accountName: String = "",
     val accountPlan: String = "",
@@ -569,6 +576,12 @@ data class PanelConfig(
             blockedLive = o.optJSONObject("blockedCats")?.optJSONArray("live").strings().map { it.trim().uppercase() }.toSet(),
             blockedMovies = o.optJSONObject("blockedCats")?.optJSONArray("movies").strings().map { it.trim().uppercase() }.toSet(),
             blockedSeries = o.optJSONObject("blockedCats")?.optJSONArray("series").strings().map { it.trim().uppercase() }.toSet(),
+            hiddenMovies = o.optJSONObject("hiddenVod")?.optJSONArray("movies").strings().mapNotNull { it.toIntOrNull() }.toHashSet(),
+            hiddenSeries = o.optJSONObject("hiddenVod")?.optJSONArray("series").strings().mapNotNull { it.toIntOrNull() }.toHashSet(),
+            movieNames = o.optJSONObject("vodNames")?.optJSONObject("movies").stringMap().mapNotNull { (k, v) -> k.toIntOrNull()?.let { it to v } }.toMap(),
+            seriesNames = o.optJSONObject("vodNames")?.optJSONObject("series").stringMap().mapNotNull { (k, v) -> k.toIntOrNull()?.let { it to v } }.toMap(),
+            movieCatNames = o.optJSONObject("vodCatNames")?.optJSONObject("movies").stringMap().mapKeys { it.key.trim().uppercase() },
+            seriesCatNames = o.optJSONObject("vodCatNames")?.optJSONObject("series").stringMap().mapKeys { it.key.trim().uppercase() },
             pkgRules = o.optJSONObject("pkgRules")?.let { r ->
                 fun set(k: String) = r.optJSONArray(k).strings().map { it.trim().uppercase() }.toHashSet()
                 PkgRules(r.optString("mode") == "only", set("shownGroups"), set("hiddenGroups"), set("hiddenChannels"), set("extraGroups"), set("extraChannels"), set("removedGroups"), set("removedChannels"))

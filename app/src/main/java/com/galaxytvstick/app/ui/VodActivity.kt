@@ -98,7 +98,7 @@ class VodActivity : AppCompatActivity() {
             onConfig = { cfg ->
                 // Panel la kache / montre kontni granmoun: aplike l touswit, an silans
                 val sig = adultSig(cfg)
-                if (sig != lastAdultSig) { lastAdultSig = sig; data?.let { applyData(it, first = false, reselect = true) } }
+                if (sig != lastAdultSig) { lastAdultSig = sig; (VodStore.peek(account, kind) ?: data)?.let { applyData(it, first = false, reselect = true) } }
             },
             onCommand = { cmd -> onRemoteCommand(cmd) }
         )
@@ -173,7 +173,8 @@ class VodActivity : AppCompatActivity() {
 
     private val updListener: (VodKind) -> Unit = { k -> if (k == kind) runOnUiThread { VodStore.peek(account, kind)?.let { applyData(it, first = false) } } }
 
-    private fun adultSig(c: com.galaxytvstick.app.data.PanelConfig) = listOf(c.forceHideAdult, c.blockedMovies, c.blockedSeries).hashCode()
+    private fun adultSig(c: com.galaxytvstick.app.data.PanelConfig) = listOf(c.forceHideAdult, c.blockedMovies, c.blockedSeries,
+        c.hiddenMovies, c.hiddenSeries, c.movieNames, c.seriesNames, c.movieCatNames, c.seriesCatNames).hashCode()
     private var lastAdultSig = 0
 
     private fun applyData(d: VodStore.Data, first: Boolean, reselect: Boolean = false) {

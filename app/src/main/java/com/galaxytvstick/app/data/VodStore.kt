@@ -44,11 +44,13 @@ object VodStore {
     }
 
     /** Sa ki deja an memwa (pa janm tann). */
-    fun peek(a: Account, k: VodKind): Data? { checkAccount(a); return synchronized(mem) { mem[k] } }
+    fun peek(a: Account, k: VodKind): Data? = edited(k, peekRaw(a, k))
+    private fun peekRaw(a: Account, k: VodKind): Data? { checkAccount(a); return synchronized(mem) { mem[k] } }
 
     /** Memwa → disk. Pa itilize rezo. */
-    suspend fun cached(ctx: Context, a: Account, k: VodKind): Data? {
-        peek(a, k)?.let { return it }
+    suspend fun cached(ctx: Context, a: Account, k: VodKind): Data? = edited(k, cachedRaw(ctx, a, k))
+    private suspend fun cachedRaw(ctx: Context, a: Account, k: VodKind): Data? {
+        peekRaw(a, k)?.let { return it }
         return locks.getValue(k).withLock {
             synchronized(mem) { mem[k] } ?: kotlinx.coroutines.withContext(Dispatchers.IO) { read(file(ctx, a, k), k) }
                 ?.also { synchronized(mem) { mem[k] = it } }
@@ -98,21 +100,46 @@ object VodStore {
         return fetch(ctx, a, k) // refresh pa t reyisi: eseye yon dènye fwa pou montre erè a
     }
 
+    // ------------------------------------------------------------ Chanjman panel la (editè «Fim & Seri»)
+    // Kategori kache (non orijinal founisè a), fim/seri kache pa id, non chanje: aplike yon sèl fwa la a pou tout ekran yo
+    // (Fim, Seri, Rechèch, Akèy). Lis ki sou disk la ak sa ki voye bay panel la rete jan founisè a bay yo.
+    private class Memo(val raw: Data, val sig: Int, val out: Data)
+    private val memo = HashMap<VodKind, Memo>()
+    fun edited(k: VodKind, d: Data?): Data? {
+        if (d == null) return null
+        val cfg = com.galaxytvstick.app.ui.PanelState.config
+        val movie = k == VodKind.MOVIE
+        val blocked = if (movie) cfg.blockedMovies else cfg.blockedSeries
+        val hidden = if (movie) cfg.hiddenMovies else cfg.hiddenSeries
+        val names = if (movie) cfg.movieNames else cfg.seriesNames
+        val catNames = if (movie) cfg.movieCatNames else cfg.seriesCatNames
+        if (blocked.isEmpty() && hidden.isEmpty() && names.isEmpty() && catNames.isEmpty()) return d
+        val sig = listOf(blocked, hidden, names, catNames).hashCode()
+        synchronized(memo) { memo[k]?.let { if (it.raw === d && it.sig == sig) return it.out } }
+        val gone = d.categories.filter { it.name.trim().uppercase() in blocked }.map { it.id }.toHashSet()
+        val cats = d.categories.filter { it.id !in gone }.map { c -> catNames[c.name.trim().uppercase()]?.let { c.copy(name = it) } ?: c }
+        val items = d.items.filter { it.categoryId !in gone && it.id !in hidden }.map { v -> names[v.id]?.let { v.copy(name = it) } ?: v }
+        val out = Data(cats, items, d.savedAt)
+        synchronized(memo) { memo[k] = Memo(d, sig, out) }
+        return out
+    }
+
     fun refresh(ctx: Context, a: Account, k: VodKind, force: Boolean = false): Job? {
         if (!a.isXtream) return null
         synchronized(running) { running[k]?.takeIf { it.isActive }?.let { return it } }
         val job = scope.launch {
-            val cur = cached(ctx, a, k)
+            val cur = cachedRaw(ctx, a, k)
             cur?.let { report(ctx, k, it.categories, count = it.items.size) } // menm si lis la soti nan disk la
             if (!force && cur != null && System.currentTimeMillis() - cur.savedAt < REFRESH_AFTER_MS) return@launch
-            runCatching { fetch(ctx, a, k) }
+            runCatching { fetchRaw(ctx, a, k) }
         }
         synchronized(running) { running[k] = job }
         return job
     }
 
     /** Telechaje kounye a (sèvi sèlman lè pa gen anyen ditou sou aparèy la). */
-    suspend fun fetch(ctx: Context, a: Account, k: VodKind): Data {
+    suspend fun fetch(ctx: Context, a: Account, k: VodKind): Data = edited(k, fetchRaw(ctx, a, k))!!
+    private suspend fun fetchRaw(ctx: Context, a: Account, k: VodKind): Data {
         val api = XtreamApi(a)
         // Kategori ak lis la an menm tan (pa youn apre lòt), epi tout kalkil la an aryè plan
         val d = kotlinx.coroutines.withContext(Dispatchers.IO) {
