@@ -3000,7 +3000,9 @@ async function adSave() {
   } catch (e) { setMsg($("#adMsg"), e.message); }
 }
 // ------------------------------------------------------------ Fim & Seri: lis konplè, kache / montre, chanje non (menm jan ak chanèl yo)
-const vodSt = { kind: "movies", movies: null, series: null, open: new Set(), more: {}, dirty: false, mac: "" };
+const vodSt = { kind: "movies", movies: null, series: null, open: new Set(), more: {}, dirty: false, mac: "", edit: null };
+// Chanje non dirèkteman nan liy lan (menm jan ak chanèl yo), pa nan yon fenèt ki soti
+const vodEditBox = (attr, id, cur) => `<input type="text" class="chedit" ${attr}="${esc(id)}" value="${esc(cur)}" maxlength="80" aria-label="${esc(t("Nouvo non"))}">`;
 async function loadVod(fresh) {
   if (!dev) { $("#vodCard").hidden = true; return; }
   const mac = dev.mac, k = vodSt.kind;
@@ -3023,8 +3025,9 @@ async function loadVod(fresh) {
 const vodKey = (n) => String(n || "").trim().toUpperCase();
 function vodItemRow(S, it) {
   const on = !S.hidden.has(it.id), nm = S.names[it.id] || it.name;
-  return `<div class="chrow${on ? "" : " off"}" data-vi="${it.id}"><label class="sw sm"><input type="checkbox" data-vih="${it.id}"${on ? " checked" : ""}><i></i></label>` +
-    `${it.icon ? `<img src="${esc(it.icon)}" alt="" loading="lazy" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex:none" onerror="this.style.visibility='hidden'">` : ""}` +
+  const img = it.icon ? `<img src="${esc(it.icon)}" alt="" loading="lazy" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex:none" onerror="this.style.visibility='hidden'">` : "";
+  if (vodSt.edit === "i:" + it.id) return `<div class="chrow" data-vi="${it.id}"><label class="sw sm"><input type="checkbox" data-vih="${it.id}"${on ? " checked" : ""}><i></i></label>${img}${vodEditBox("data-vedit-it", it.id, nm)}</div>`;
+  return `<div class="chrow${on ? "" : " off"}" data-vi="${it.id}"><label class="sw sm"><input type="checkbox" data-vih="${it.id}"${on ? " checked" : ""}><i></i></label>` + img +
     `<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nm)}${S.names[it.id] ? ` <span class="note">(${esc(it.name)})</span>` : ""}</span>` +
     `<span class="note">${esc(it.year || "")}${it.rating ? " ★" + (+it.rating).toFixed(1) : ""}</span><button class="catx" type="button" data-vin="${it.id}" title="${esc(t("Chanje non"))}">✎</button></div>`;
 }
@@ -3032,6 +3035,7 @@ function vodCatRow(S, c, withItems) {
   const on = !S.blocked.has(vodKey(c.name)), list = S.byCat.get(c.id) || [], nm = S.catNames[vodKey(c.name)] || c.name, open = withItems && vodSt.open.has(c.id);
   const lim = vodSt.more[c.id] || 200;
   const body = open ? list.slice(0, lim).map((it) => vodItemRow(S, it)).join("") + (list.length > lim ? `<button class="btn small" type="button" data-vmore="${esc(c.id)}" style="margin:4px 0 6px 32px">${esc(t("Montre plis ({0})", list.length - lim))}</button>` : "") : "";
+  if (vodSt.edit === "c:" + c.id) return `<div class="cat${on ? "" : " off"}"><label class="sw sm"><input type="checkbox" data-vch="${esc(c.id)}"${on ? " checked" : ""}><i></i></label>${vodEditBox("data-vedit-cat", c.id, nm)}<span class="note">${list.length}</span></div>${body}`;
   return `<div class="cat${on ? "" : " off"}"><label class="sw sm"><input type="checkbox" data-vch="${esc(c.id)}"${on ? " checked" : ""}><i></i></label>` +
     `<span class="catn"${withItems ? ` data-vco="${esc(c.id)}"` : ""}>${withItems ? (open ? "▾ " : "▸ ") : ""}${esc(nm)}${S.catNames[vodKey(c.name)] ? ` <span class="note">(${esc(c.name)})</span>` : ""} <span class="note">${list.length}</span></span>` +
     `<button class="catx" type="button" data-vcn="${esc(c.id)}" title="${esc(t("Chanje non"))}">✎</button></div>${body}`;
@@ -3065,21 +3069,41 @@ $("#vodCard").addEventListener("click", (e) => {
   if (o) { const id = o.dataset.vco; vodSt.open.has(id) ? vodSt.open.delete(id) : vodSt.open.add(id); const keep = $("#vodList").scrollTop; renderVod(); $("#vodList").scrollTop = keep; return; }
   const m = e.target.closest("[data-vmore]");
   if (m) { vodSt.more[m.dataset.vmore] = (vodSt.more[m.dataset.vmore] || 200) + 500; const keep = $("#vodList").scrollTop; renderVod(); $("#vodList").scrollTop = keep; return; }
-  const cn = e.target.closest("[data-vcn]");
-  if (cn) { const c = S.cats.find((x) => x.id === cn.dataset.vcn); if (!c) return;
-    const v = prompt(t("Nouvo non pou kategori sa a (kite l vid pou remete non founisè a):"), S.catNames[vodKey(c.name)] || c.name); if (v === null) return;
-    const val = v.trim(); if (val && val !== c.name) S.catNames[vodKey(c.name)] = val; else delete S.catNames[vodKey(c.name)]; vodDirty(); renderVod(); return; }
-  const inm = e.target.closest("[data-vin]");
-  if (inm) { const id = +inm.dataset.vin, it = S.items.find((x) => x.id === id); if (!it) return;
-    const v = prompt(t("Nouvo non (kite l vid pou remete non founisè a):"), S.names[id] || it.name); if (v === null) return;
-    const val = v.trim(); if (val && val !== it.name) S.names[id] = val; else delete S.names[id]; vodDirty(); const keep = $("#vodList").scrollTop; renderVod(); $("#vodList").scrollTop = keep; }
+  const cn = e.target.closest("[data-vcn]"), inm = e.target.closest("[data-vin]");
+  if (cn || inm) {
+    vodSt.edit = cn ? "c:" + cn.dataset.vcn : "i:" + inm.dataset.vin;
+    const box = (cn || inm).closest(".chlist"), keep = box.scrollTop; renderVod(); box.scrollTop = keep;
+    const i = box.querySelector(".chedit"); if (i) { i.focus(); i.select(); }
+  }
 });
+/** Sove non ki tape nan liy lan (Enter oswa lè w klike lòt kote). Vid = non founisè a. */
+function vodCommitEdit(el) {
+  const S = vodSt[vodSt.kind]; if (!S || !vodSt.edit) return;
+  vodSt.edit = null;
+  const val = el.value.trim();
+  if (el.dataset.veditCat !== undefined) {
+    const c = S.cats.find((x) => x.id === el.dataset.veditCat);
+    if (c) { if (val && val !== c.name) S.catNames[vodKey(c.name)] = val; else delete S.catNames[vodKey(c.name)]; }
+  } else {
+    const id = +el.dataset.veditIt, it = S.items.find((x) => x.id === id);
+    if (it) { if (val && val !== it.name) S.names[id] = val; else delete S.names[id]; }
+  }
+  vodDirty();
+  const box = el.closest(".chlist"), keep = box?.scrollTop || 0; renderVod(); if (box) box.scrollTop = keep;
+}
+$("#vodCard").addEventListener("keydown", (e) => {
+  if (!e.target.classList.contains("chedit")) return;
+  if (e.key === "Enter") { e.preventDefault(); vodCommitEdit(e.target); }
+  else if (e.key === "Escape") { vodSt.edit = null; renderVod(); }
+});
+$("#vodCard").addEventListener("focusout", (e) => { if (e.target.classList.contains("chedit") && vodSt.edit) vodCommitEdit(e.target); });
 $("#vodCard").addEventListener("change", (e) => {
   const S = vodSt[vodSt.kind]; if (!S) return;
   const ch = e.target.closest("[data-vch]");
   if (ch) { const c = S.cats.find((x) => x.id === ch.dataset.vch); if (c) { ch.checked ? S.blocked.delete(vodKey(c.name)) : S.blocked.add(vodKey(c.name)); } }
   const ih = e.target.closest("[data-vih]");
   if (ih) { const id = +ih.dataset.vih; ih.checked ? S.hidden.delete(id) : S.hidden.add(id); }
+  if (e.target.classList.contains("chedit")) return;
   if (ch || ih) { vodDirty(); const keep = $("#vodList").scrollTop; renderVod(); $("#vodList").scrollTop = keep; }
 });
 let vodQT = 0;
