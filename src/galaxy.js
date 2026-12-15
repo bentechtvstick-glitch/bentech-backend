@@ -616,6 +616,9 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
       // Menm tèks la pa lang: app la chwazi selon lang kategori chanèl la (egz: «EU | FRANCE» → fr)
       epgNoInfoL: Object.fromEntries(["ht", "en", "fr", "es"].map((l) => [l, String(s.epgNoInfoL?.[l] || "").trim().slice(0, 80)]).filter(([, v]) => v)),
       blockedCats: { live: device.blockedCats?.live || [], movies: device.blockedCats?.movies || [], series: device.blockedCats?.series || [] },
+      hiddenVod: { movies: device.hiddenVod?.movies || [], series: device.hiddenVod?.series || [] },
+      vodNames: { movies: device.vodNames?.movies || {}, series: device.vodNames?.series || {} },
+      vodCatNames: { movies: device.vodCatNames?.movies || {}, series: device.vodCatNames?.series || {} },
       playlists: playlists.map(({ id, name, server, username, password, type, epgUrl }) => ({ id, name, server, username: username || "", password: password || "", type: plType({ type }), epgUrl: epgUrl || "" })),
       ticker,
       // Lè a poukont li (menm jan ak logo a, meteyo a): lè ticker a etenn oswa pa gen mesaj, TV a montre lè a kanmenm
@@ -1038,6 +1041,14 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
     const names = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [String(k), String(v ?? "").trim().slice(0, 80)]).filter(([, v]) => v).slice(0, 80000));
     if (b.categoryNames && typeof b.categoryNames === "object" && !Array.isArray(b.categoryNames)) device.categoryNames = names(b.categoryNames);
     if (b.channelNames && typeof b.channelNames === "object" && !Array.isArray(b.channelNames)) device.channelNames = names(b.channelNames);
+    // Fim ak seri (editè «Fim & Seri» panel la): { movies: [id…], series: [id…] } kache, { movies: { id: "non" } } non chanje,
+    // { movies: { "NON KATEGORI": "nouvo non" } } non kategori chanje
+    const ids = (l) => [...new Set((Array.isArray(l) ? l : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 100000);
+    if (b.hiddenVod && typeof b.hiddenVod === "object") device.hiddenVod = { movies: ids(b.hiddenVod.movies), series: ids(b.hiddenVod.series) };
+    const obj = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
+    if (b.vodNames && typeof b.vodNames === "object") device.vodNames = { movies: names(obj(b.vodNames.movies)), series: names(obj(b.vodNames.series)) };
+    const catKeys = (o) => Object.fromEntries(Object.entries(names(obj(o))).map(([k, v]) => [k.trim().toUpperCase(), v]));
+    if (b.vodCatNames && typeof b.vodCatNames === "object") device.vodCatNames = { movies: catKeys(b.vodCatNames.movies), series: catKeys(b.vodCatNames.series) };
     if (b.resetDeviceKey) device.deviceKey = ""; // pwochen fwa app la anrejistre, li pran nouvo kle a
     await db.write();
     auditLog("device-update", `Device ${device.mac} updated`, admin(req));
@@ -1049,7 +1060,7 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
   // Ranplase aparèy: tout sa ansyen TV a te genyen (playlist, kliyan, chanèl kache, non, vil…) ale sou nouvo a, epi ansyen an efase.
   const COPY_KEYS = ["customer", "deviceName", "channelProfile", "limit", "city", "maxChannels", "hiddenChannels", "hiddenCategories",
     "extraGroups", "extraChannels", "removedGroups", "removedChannels", "forceHideAdult", "blockedCats", "categoryNames", "channelNames", "activated",
-    "owner", "xtreamUser", "providerStatus", "providerExp", "providerExpAt", "providerTrial", "providerMaxConn", "providerCreated"];
+    "hiddenVod", "vodNames", "vodCatNames", "owner", "xtreamUser", "providerStatus", "providerExp", "providerExpAt", "providerTrial", "providerMaxConn", "providerCreated"];
   app.post("/api/galaxy/devices/:mac/replace", authenticate, async (req, res) => {
     const from = loadDevice(req, res);
     if (!from) return;
@@ -1356,6 +1367,44 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
     if (isPrivateHost(host)) return res.status(403).json({ ok: false, error: "Adrès sa a pa otorize." });
     playHosts.set(device.mac, new Set()); // nouvo chanèl: rekòmanse lis host otorize yo
     await sendPlaylist(res, `${base}/live/${encodeURIComponent(pl.username)}/${encodeURIComponent(pl.password)}/${id}.m3u8`, device.mac, req.query.t);
+  });
+
+  /** Lis konplè fim oswa seri kliyan an (kategori + tit), pou editè «Fim & Seri» panel la. 10 minit nan memwa. */
+  const vodListCache = new Map();
+  app.get("/api/galaxy/devices/:mac/vod", authenticate, async (req, res) => {
+    const device = loadDevice(req, res);
+    if (!device) return;
+    const kind = req.query.kind === "series" ? "series" : "movies";
+    const pl = playlistsOf(device.mac).find((p) => plType(p) === "xtream");
+    if (!pl) return res.status(400).json({ ok: false, error: "TV sa a pa gen yon playlist Xtream: panel la pa ka wè fim ak seri li yo." });
+    const key = `${kind}|${pl.server}|${pl.username}|${pl.password}`;
+    let hit = vodListCache.get(key);
+    if (!hit || Date.now() - hit.at > 600_000 || req.query.fresh === "1") {
+      const cl = xtreamClient(pl);
+      if (cl.error) return res.status(400).json({ ok: false, error: cl.error });
+      try {
+        const [cats, list] = await Promise.all([
+          cl.get(kind === "movies" ? "get_vod_categories" : "get_series_categories", 30000),
+          cl.get(kind === "movies" ? "get_vod_streams" : "get_series", 90000),
+        ]);
+        const isUrl = (u) => /^https?:\/\//i.test(String(u || ""));
+        hit = { at: Date.now(), data: {
+          cats: (Array.isArray(cats) ? cats : []).map((c) => ({ id: String(c.category_id), name: String(c.category_name || "").slice(0, 200) })),
+          items: (Array.isArray(list) ? list : []).slice(0, 150000).map((v) => ({
+            id: Number(kind === "movies" ? v.stream_id : v.series_id), name: String(v.name || "").slice(0, 200), cat: String(v.category_id || ""),
+            icon: isUrl(kind === "movies" ? v.stream_icon : v.cover) ? String(kind === "movies" ? v.stream_icon : v.cover).slice(0, 400) : "",
+            year: String(v.year || v.releaseDate || v.release_date || "").slice(0, 4), rating: Number(v.rating) || 0,
+          })).filter((v) => Number.isInteger(v.id) && v.id > 0),
+        } };
+        vodListCache.set(key, hit);
+        if (vodListCache.size > 60) vodListCache.delete(vodListCache.keys().next().value);
+      } catch (e) {
+        return res.status(502).json({ ok: false, error: "Founisè a pa reponn pou lis " + (kind === "movies" ? "fim" : "seri") + " yo: " + String(e?.message || e).slice(0, 120) });
+      }
+    }
+    res.json({ ok: true, kind, ...hit.data,
+      hidden: device.hiddenVod?.[kind] || [], names: device.vodNames?.[kind] || {}, catNames: device.vodCatNames?.[kind] || {},
+      blocked: device.blockedCats?.[kind] || [] });
   });
 
   /** Lis chanèl kliyan an ak eta hide/show chak grenn. */
