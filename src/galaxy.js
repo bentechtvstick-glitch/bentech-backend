@@ -832,6 +832,7 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
     delete device.hideByName;
     touchWrite();
   }
+  const channelsAt = new Map(); // MAC → dènye fwa panel la konpare lis la ak founisè a
   async function storeChannels(mac, channels) {
     const list = (Array.isArray(channels) ? channels : []).slice(0, 80000).map((c) => ({
       id: Number(c.id), num: Number(c.num) || 0, name: String(c.name || "").slice(0, 200),
@@ -1363,9 +1364,18 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
     if (!device) return;
     // TV a poko voye lis li (li pa janm louvri, oswa ansyen vèsyon app la)? Panel la al chèche l li menm kay founisè a.
     // ?refresh=1: admin nan mande lis la ankò kay founisè a (si sèvè a bloke Render, n kenbe lis TV a te voye a)
-    if (!channelsOf(device.mac).length || req.query.refresh === "1") {
-      const pl = playlistsOf(device.mac)[0];
-      if (pl) await fetchLive(pl, req.query.refresh === "1").then((r) => { if (r.channels.length) return storeChannels(device.mac, r.channels); }).catch(() => {});
+    // Epi chak 10 minit poukont li: chanèl founisè a ajoute (oswa retire) pou kliyan an parèt nan panel la san peze anyen.
+    // (Avan, lis la te chanje sèlman lè TV a voye yon nouvo lis — sa ka pran plizyè èdtan — oswa lè w peze «Rechaje».)
+    const stale = Date.now() - (channelsAt.get(device.mac) || 0) > 600_000;
+    if (!channelsOf(device.mac).length || req.query.refresh === "1" || stale) {
+      const pl = playlistsOf(device.mac).find((p) => plType(p) === "xtream") || playlistsOf(device.mac)[0];
+      if (pl) await fetchLive(pl, req.query.refresh === "1").then((r) => {
+        channelsAt.set(device.mac, Date.now());
+        if (!r.channels.length) return;
+        // Kenbe sa TV a te voye pou chak chanèl ki la deja (lòd gwoup li, nimewo li); ajoute nouvo yo, retire sa ki pa la ankò
+        const old = new Map(channelsOf(device.mac).map((c) => [Number(c.id), c]));
+        return storeChannels(device.mac, r.channels.map((c) => old.get(Number(c.id)) || c));
+      }).catch(() => {});
     }
     const hidden = new Set((device.hiddenChannels || []).map(Number));
     const hiddenCats = new Set((device.hiddenCategories || []).map(String));
