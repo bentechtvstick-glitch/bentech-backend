@@ -881,9 +881,14 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
       <div class="card" id="vodCard" hidden>
         <div class="cardhead"><div><h2>🎬 Fim &amp; Seri</h2><p class="sub">Tout fim ak seri founisè a bay TV sa a. Etenn sa ou pa vle kliyan an wè, epi klike sou ✎ pou chanje yon non. Klike sou non yon kategori pou wè sa ki ladan l.</p></div></div>
         <div class="btns savebar"><span class="msg" id="vodMsg" style="margin-right:auto"></span><button class="btn small" id="vodReload" type="button">🔄 Rechaje</button><button class="btn primary" id="vodSave" type="button">Sove chanjman yo</button></div>
-        <div class="inline" style="gap:8px;margin:4px 0 8px"><button class="chip on" type="button" data-vk="movies">🎬 Fim</button><button class="chip" type="button" data-vk="series">📺 Seri</button>
-          <input type="text" id="vodSearch" placeholder="Chèche yon fim oswa yon seri…" style="max-width:320px;margin-left:8px"><span class="note" id="vodCount"></span></div>
-        <div class="chlist" id="vodList"></div>
+        <div class="inline" style="gap:8px;margin:4px 0 8px"><button class="chip on" type="button" data-vk="movies">🎬 Fim</button><button class="chip" type="button" data-vk="series">📺 Seri</button><span class="note" id="vodCount"></span></div>
+        <details id="vodTopBox" open style="margin-top:4px"><summary class="label" style="cursor:pointer">Gwoup ki kache sou TV a</summary>
+          <div class="chlist" id="vodTop"></div>
+        </details>
+        <details id="vodAllBox" style="margin-top:8px"><summary class="note" style="cursor:pointer">Wè tout lis la <span id="vodAllN"></span></summary>
+          <input type="text" id="vodSearch" placeholder="Chèche yon fim oswa yon seri…" style="max-width:320px;margin:6px 0">
+          <div class="chlist" id="vodList"></div>
+        </details>
       </div>
       <div class="card" id="adCard" hidden>
         <div class="cardhead"><div><h2>🔞 Kontni pou granmoun</h2><p class="sub">Panel la chèche fim ak seri ki pou granmoun (XXX, Adult, 18+…) sou TV sa a. Etenn sa ou vle kache.</p></div></div>
@@ -3023,25 +3028,33 @@ function vodItemRow(S, it) {
     `<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nm)}${S.names[it.id] ? ` <span class="note">(${esc(it.name)})</span>` : ""}</span>` +
     `<span class="note">${esc(it.year || "")}${it.rating ? " ★" + (+it.rating).toFixed(1) : ""}</span><button class="catx" type="button" data-vin="${it.id}" title="${esc(t("Chanje non"))}">✎</button></div>`;
 }
+function vodCatRow(S, c, withItems) {
+  const on = !S.blocked.has(vodKey(c.name)), list = S.byCat.get(c.id) || [], nm = S.catNames[vodKey(c.name)] || c.name, open = withItems && vodSt.open.has(c.id);
+  const lim = vodSt.more[c.id] || 200;
+  const body = open ? list.slice(0, lim).map((it) => vodItemRow(S, it)).join("") + (list.length > lim ? `<button class="btn small" type="button" data-vmore="${esc(c.id)}" style="margin:4px 0 6px 32px">${esc(t("Montre plis ({0})", list.length - lim))}</button>` : "") : "";
+  return `<div class="cat${on ? "" : " off"}"><label class="sw sm"><input type="checkbox" data-vch="${esc(c.id)}"${on ? " checked" : ""}><i></i></label>` +
+    `<span class="catn"${withItems ? ` data-vco="${esc(c.id)}"` : ""}>${withItems ? (open ? "▾ " : "▸ ") : ""}${esc(nm)}${S.catNames[vodKey(c.name)] ? ` <span class="note">(${esc(c.name)})</span>` : ""} <span class="note">${list.length}</span></span>` +
+    `<button class="catx" type="button" data-vcn="${esc(c.id)}" title="${esc(t("Chanje non"))}">✎</button></div>${body}`;
+}
 function renderVod() {
   const S = vodSt[vodSt.kind]; if (!S) return;
   const q = $("#vodSearch").value.trim().toLowerCase();
   const shownCats = S.cats.filter((c) => !S.blocked.has(vodKey(c.name))).length;
   $("#vodCount").textContent = t("{0} kategori ({1} parèt) · {2} tit ({3} kache)", S.cats.length, shownCats, S.items.length, S.hidden.size);
+  // Anlè: sa ki kache sou TV a (gwoup yo, epi tit ki kache youn pa youn), menm jan ak kat chanèl yo
+  const hidCats = S.cats.filter((c) => S.blocked.has(vodKey(c.name)));
+  const hidItems = S.items.filter((it) => S.hidden.has(it.id));
+  $("#vodTop").innerHTML = (hidCats.map((c) => vodCatRow(S, c, false)).join("") +
+    (hidItems.length ? `<div class="note" style="margin:8px 0 2px">${esc(t("Fim/seri ki kache youn pa youn ({0})", hidItems.length))}</div>` + hidItems.slice(0, 500).map((it) => vodItemRow(S, it)).join("") : "")) ||
+    `<div class="note">${esc(t("Pa gen anyen ki kache: tout fim ak seri yo parèt sou TV a. Louvri «Wè tout lis la» pou kache yon bagay."))}</div>`;
+  $("#vodAllN").textContent = `(${S.cats.length} · ${S.items.length})`;
   if (q) {
     const hits = S.items.filter((it) => it._q.includes(q) || (S.names[it.id] || "").toLowerCase().includes(q));
     $("#vodList").innerHTML = hits.length ? hits.slice(0, 300).map((it) => vodItemRow(S, it)).join("") + (hits.length > 300 ? `<div class="note">${esc(t("{0} lòt rezilta: chèche pi presi.", hits.length - 300))}</div>` : "")
       : `<div class="note">${esc(t("Pa jwenn anyen."))}</div>`;
     return;
   }
-  $("#vodList").innerHTML = S.cats.map((c) => {
-    const on = !S.blocked.has(vodKey(c.name)), list = S.byCat.get(c.id) || [], nm = S.catNames[vodKey(c.name)] || c.name, open = vodSt.open.has(c.id);
-    const lim = vodSt.more[c.id] || 200;
-    const body = open ? list.slice(0, lim).map((it) => vodItemRow(S, it)).join("") + (list.length > lim ? `<button class="btn small" type="button" data-vmore="${esc(c.id)}" style="margin:4px 0 6px 32px">${esc(t("Montre plis ({0})", list.length - lim))}</button>` : "") : "";
-    return `<div class="cat${on ? "" : " off"}"><label class="sw sm"><input type="checkbox" data-vch="${esc(c.id)}"${on ? " checked" : ""}><i></i></label>` +
-      `<span class="catn" data-vco="${esc(c.id)}">${open ? "▾" : "▸"} ${esc(nm)}${S.catNames[vodKey(c.name)] ? ` <span class="note">(${esc(c.name)})</span>` : ""} <span class="note">${list.length}</span></span>` +
-      `<button class="catx" type="button" data-vcn="${esc(c.id)}" title="${esc(t("Chanje non"))}">✎</button></div>${body}`;
-  }).join("") || `<div class="note">${esc(t("Founisè a pa bay okenn kategori."))}</div>`;
+  $("#vodList").innerHTML = S.cats.map((c) => vodCatRow(S, c, true)).join("") || `<div class="note">${esc(t("Founisè a pa bay okenn kategori."))}</div>`;
 }
 function vodDirty() { vodSt.dirty = true; setMsg($("#vodMsg"), "Chanjman yo poko sove.", false); $("#vodMsg").className = "msg"; }
 $("#vodCard").addEventListener("click", (e) => {
@@ -3061,7 +3074,7 @@ $("#vodCard").addEventListener("click", (e) => {
     const v = prompt(t("Nouvo non (kite l vid pou remete non founisè a):"), S.names[id] || it.name); if (v === null) return;
     const val = v.trim(); if (val && val !== it.name) S.names[id] = val; else delete S.names[id]; vodDirty(); const keep = $("#vodList").scrollTop; renderVod(); $("#vodList").scrollTop = keep; }
 });
-$("#vodList").addEventListener("change", (e) => {
+$("#vodCard").addEventListener("change", (e) => {
   const S = vodSt[vodSt.kind]; if (!S) return;
   const ch = e.target.closest("[data-vch]");
   if (ch) { const c = S.cats.find((x) => x.id === ch.dataset.vch); if (c) { ch.checked ? S.blocked.delete(vodKey(c.name)) : S.blocked.add(vodKey(c.name)); } }
