@@ -27,6 +27,10 @@ object PanelState {
 /** Dènye fwa avètisman ekspirasyon an te parèt (pou tout app la: pa repete l chak fwa ekran an chanje). */
 private var lastNoticeAt = 0L
 
+/** Dènye fwa app la te gade si founisè a ajoute chanèl (pou tout app la: yon sèl tcheke chak 30 minit). */
+private var lastChannelCheck = System.currentTimeMillis()
+private const val CHECK_EVERY_MS = 30 * 60 * 1000L
+
 /**
  * Montre sa panel BenTech la voye: ticker, chyron, banner, ads nan kwen,
  * pop-up, broadcast, epi bloke ekran an si admin nan bloke aparèy la.
@@ -62,6 +66,35 @@ class OverlayController(
         apply(PanelState.config)
         startPolling()
         startCommands()
+        startChannelCheck()
+    }
+
+    // Nouvo chanèl founisè a: chak 30 minit pandan app la louvri, gade si lis la chanje, epi mete l ajou an silans
+    // (videyo a pa kanpe). Avan, nouvo chanèl yo te parèt sèlman lè kliyan an louvri app la ankò apre 3 èdtan.
+    private var checkJob: Job? = null
+    private fun startChannelCheck() {
+        checkJob?.cancel()
+        checkJob = scope.launch {
+            while (isActive) {
+                val wait = CHECK_EVERY_MS - (System.currentTimeMillis() - lastChannelCheck)
+                kotlinx.coroutines.delay(wait.coerceAtLeast(60_000L))
+                if (System.currentTimeMillis() - lastChannelCheck < CHECK_EVERY_MS) continue
+                lastChannelCheck = System.currentTimeMillis()
+                val acc = prefs.account ?: continue
+                val e = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { com.galaxytvstick.app.data.ChannelCache.fetch(activity.applicationContext, acc) }.getOrNull()
+                } ?: continue
+                if (e.channels.isEmpty()) continue
+                val before = com.galaxytvstick.app.data.ChannelStore.rawChannels.map { it.streamId }.toSet()
+                val after = e.channels.map { it.streamId }.toSet()
+                if (before == after) continue // anyen pa chanje: pa manyen ekran an
+                com.galaxytvstick.app.data.ChannelStore.rawCategories = e.categories
+                com.galaxytvstick.app.data.ChannelStore.rawChannels = e.channels
+                com.galaxytvstick.app.data.ChannelStore.applyPanel(PanelState.config)
+                if (!activity.isFinishing && !activity.isDestroyed) onConfig(PanelState.config)
+                com.galaxytvstick.app.GalaxyApp.scope.launch { runCatching { api.uploadChannels(e.channels, e.categories) } }
+            }
+        }
     }
 
     private fun startPolling() {
@@ -179,6 +212,7 @@ class OverlayController(
     }
 
     fun stop() {
+        checkJob?.cancel()
         pollJob?.cancel()
         commandJob?.cancel()
         bannerJob?.cancel(); bannerKey = null
