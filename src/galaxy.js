@@ -1399,7 +1399,8 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
         vodListCache.set(key, hit);
         if (vodListCache.size > 60) vodListCache.delete(vodListCache.keys().next().value);
       } catch (e) {
-        return res.status(502).json({ ok: false, error: "Founisè a pa reponn pou lis " + (kind === "movies" ? "fim" : "seri") + " yo: " + String(e?.message || e).slice(0, 120) });
+        console.warn("[vod list]", device.mac, kind, String(e?.message || e).slice(0, 160));
+        return res.status(502).json({ ok: false, error: kind === "movies" ? "Founisè a pa reponn pou lis fim yo. Eseye ankò nan kèk minit." : "Founisè a pa reponn pou lis seri yo. Eseye ankò nan kèk minit." });
       }
     }
     res.json({ ok: true, kind, ...hit.data,
