@@ -1052,8 +1052,19 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
     const device = loadDevice(req, res);
     if (!device) return;
     const b = req.body || {};
+    const oldCity = String(device.city || "").trim();
     for (const k of ["deviceName", "customer", "channelProfile", "blocked", "limit", "city"]) {
       if (b[k] !== undefined) device[k] = b[k];
+    }
+    // Vil / ZIP TV a parèt tou nan paj Customers la: si kliyan an pa gen vil, oswa si se sèl TV li, oswa si vil li te menm ak ansyen vil TV a
+    if (b.city !== undefined && device.customer) {
+      const city = String(b.city || "").trim().slice(0, 30);
+      const cust = (data().customers || []).find((c) => same(c.name, device.customer) || c.id === device.customer);
+      if (cust && city) {
+        const tvs = (data().devices || []).filter((d) => d.customer && (same(d.customer, cust.name) || d.customer === cust.id)).length;
+        const cur = String(cust.city || "").trim();
+        if (!cur || tvs <= 1 || cur.toLowerCase() === oldCity.toLowerCase()) cust.city = city;
+      }
     }
     if (b.maxChannels !== undefined) device.maxChannels = Math.max(0, parseInt(b.maxChannels, 10) || 0);
     // Admin nan chanje sa ki kache alamen: chwa li a genyen (pa aplike transfè pa non ki t ap tann nan ankò)
