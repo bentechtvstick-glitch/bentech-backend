@@ -90,7 +90,7 @@ const plain = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g
 async function geocode(q) {
   const ll = q.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
   if (ll) return { name: q, country: "", lat: Number(ll[1]), lon: Number(ll[2]) };
-  const zip = q.match(/^\s*(\d{5})(?:-\d{4})?\s*$/);
+  const zip = q.match(/(?:^|[\s,])(\d{5})(?:-\d{4})?\s*$/) || q.match(/^\s*(\d{5})(?:-\d{4})?\s*$/);
   if (zip) {
     const z = await getJson(`https://api.zippopotam.us/us/${zip[1]}`).catch(() => null);
     const p = z?.places?.[0];
@@ -105,6 +105,15 @@ async function geocode(q) {
   const p = (want.length && list.find((r) => want.some((w) => [r.admin1, r.admin2, r.country, r.country_code].some((v) => plain(v) === w || (w.length > 3 && plain(v).includes(w)))))) || list[0];
   if (!p) throw new Error("Vil sa a pa jwenn");
   return { name: p.name, country: p.country_code || "", lat: p.latitude, lon: p.longitude };
+}
+
+/** ZIP sèl (egz: 33150) → «Miami, FL 33150» pou panel la montre non vil la tou. Lòt bagay rete jan yo ye. */
+export async function cityWithZip(v) {
+  const m = String(v ?? "").trim().match(/^(\d{5})(?:-\d{4})?$/);
+  if (!m) return v;
+  const z = await getJson(`https://api.zippopotam.us/us/${m[1]}`).catch(() => null);
+  const p = z?.places?.[0];
+  return p?.["place name"] ? `${p["place name"]}, ${p["state abbreviation"] || ""} ${m[1]}`.replace(/,\s+(\d)/, " $1") : v;
 }
 
 // Yon "kote" se swa yon non vil (tèks), swa { lat, lon, name } (egz: jwenn pa IP kliyan an)

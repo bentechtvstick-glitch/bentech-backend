@@ -14,6 +14,7 @@ import {
   DEVICE_PROTECTED_FIELDS,
 } from "./galaxy.js";
 import { mountGalaxyLive } from "./galaxy-live.js";
+import { cityWithZip } from "./graphics.js";
 import { mountAutoBackup } from "./autobackup.js";
 import { resellerScope } from "./reseller.js";
 import { accessControl, findAdminLogin, hashPassword, checkOwnerLogin, ownerAuth } from "./access.js";
@@ -347,7 +348,7 @@ const TV_COLLECTIONS = new Set(["tickers", "chyrons", "banners", "popups", "live
 
 function mountCollection(path, key, idField = "id", opts = {}) {
   const tvSync = () => { if (TV_COLLECTIONS.has(key)) syncTvs(); };
-  const { present = (x) => x, protectedFields = [], onDelete, keepIfEmpty = [], prepare = (x) => x } = opts;
+  const { present = (x) => x, protectedFields = [], onDelete, keepIfEmpty = [], prepare = (x) => x, prepareAsync = async (x) => x } = opts;
   const clean = (body) => {
     const item = { ...(body || {}) };
     for (const f of protectedFields) delete item[f];
@@ -383,7 +384,7 @@ function mountCollection(path, key, idField = "id", opts = {}) {
 
   // POST – create
   app.post(`/api/${path}`, guard, async (req, res) => {
-    let item; try { item = prepare(clean(req.body)); } catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
+    let item; try { item = await prepareAsync(prepare(clean(req.body))); } catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
     if (!item[idField]) item[idField] = nanoid(8);
     db.data[key].push(item);
     await db.write();
@@ -396,7 +397,7 @@ function mountCollection(path, key, idField = "id", opts = {}) {
   app.put(`/api/${path}/:id`, guard, async (req, res) => {
     const idx = db.data[key].findIndex((x) => String(x[idField]) === req.params.id);
     if (idx === -1) return res.status(404).json({ error: "Not found" });
-    let upd; try { upd = prepare(clean(req.body)); } catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
+    let upd; try { upd = await prepareAsync(prepare(clean(req.body))); } catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
     db.data[key][idx] = { ...db.data[key][idx], ...upd };
     await db.write();
     tvSync();
@@ -416,7 +417,10 @@ function mountCollection(path, key, idField = "id", opts = {}) {
   });
 }
 
-mountCollection("customers", "customers", "id");
+mountCollection("customers", "customers", "id", {
+  // ZIP code sèl → «MIAMI, FL 33150»: paj Customers la montre vil la ak ZIP la
+  prepareAsync: async (c) => { if (c.city !== undefined) c.city = String(await cityWithZip(c.city) || "").toUpperCase(); return c; },
+});
 mountCollection("devices", "devices", "deviceId", {
   // Pa janm voye Device Key nan lis jenerik la; kalkile Online/Offline an dirèk
   present: (d) => {

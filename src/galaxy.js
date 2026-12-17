@@ -14,7 +14,7 @@ import { mountGuide } from "./guide.js";
 import path from "node:path";
 import crypto from "node:crypto";
 import { deviceIndex } from "./perf.js";
-import { buildGraphics, fetchWeather, clientIp, ipPlace, onWeatherReady, TEXT_STYLES, TEXT_FONTS } from "./graphics.js";
+import { buildGraphics, cityWithZip, fetchWeather, clientIp, ipPlace, onWeatherReady, TEXT_STYLES, TEXT_FONTS } from "./graphics.js";
 
 const MAC_RE = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 const ONLINE_MS = 3 * 60 * 1000; // aparèy la "Online" si li pale ak sèvè a nan 3 dènye minit yo
@@ -1053,6 +1053,7 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
     if (!device) return;
     const b = req.body || {};
     const oldCity = String(device.city || "").trim();
+    if (typeof b.city === "string") b.city = await cityWithZip(b.city.trim());
     for (const k of ["deviceName", "customer", "channelProfile", "blocked", "limit", "city"]) {
       if (b[k] !== undefined) device[k] = b[k];
     }
