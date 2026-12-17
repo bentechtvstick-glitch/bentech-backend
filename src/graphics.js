@@ -75,6 +75,38 @@ const WX_WORLD = [
   { name: "Tokyo", lat: 35.6762, lon: 139.6503 }, { name: "Sydney", lat: -33.8688, lon: 151.2093 },
 ];
 
+/**
+ * Jwenn kote egzak la pou meteyo a, pi presi pase non vil la sèlman:
+ *  - ZIP code Ozetazini (egz: 33150): kote egzak katye a (Zippopotam), epi estasyon meteyo NWS ki pi pre a
+ *  - kowòdone (egz: 25.86, -80.19)
+ *  - «Vil, Eta/Peyi» (egz: Miami Gardens, FL · Jacmel, Haiti): chwazi bon vil la nan lis la, pa premye «Miami» ki parèt
+ */
+const US_STATES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", FL: "Florida", GA: "Georgia",
+  HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan",
+  MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York",
+  NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota",
+  TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", DC: "District of Columbia", PR: "Puerto Rico" };
+const plain = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+async function geocode(q) {
+  const ll = q.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
+  if (ll) return { name: q, country: "", lat: Number(ll[1]), lon: Number(ll[2]) };
+  const zip = q.match(/^\s*(\d{5})(?:-\d{4})?\s*$/);
+  if (zip) {
+    const z = await getJson(`https://api.zippopotam.us/us/${zip[1]}`).catch(() => null);
+    const p = z?.places?.[0];
+    if (p && Number.isFinite(Number(p.latitude))) return { name: p["place name"] || zip[1], country: "US", lat: Number(p.latitude), lon: Number(p.longitude) };
+    throw new Error("ZIP code sa a pa jwenn");
+  }
+  const [name, ...rest] = q.split(",").map((x) => x.trim()).filter(Boolean);
+  const hint = plain(rest.join(" "));
+  const g = await getJson(`${GEO_URL}?name=${encodeURIComponent(name || q)}&count=${hint ? 20 : 1}&language=en&format=json`);
+  const list = g?.results || [];
+  const want = hint ? [hint, plain(US_STATES[hint.toUpperCase()] || "")].filter(Boolean) : [];
+  const p = (want.length && list.find((r) => want.some((w) => [r.admin1, r.admin2, r.country, r.country_code].some((v) => plain(v) === w || (w.length > 3 && plain(v).includes(w)))))) || list[0];
+  if (!p) throw new Error("Vil sa a pa jwenn");
+  return { name: p.name, country: p.country_code || "", lat: p.latitude, lon: p.longitude };
+}
+
 // Yon "kote" se swa yon non vil (tèks), swa { lat, lon, name } (egz: jwenn pa IP kliyan an)
 const placeKey = (place) => (typeof place === "string" ? "c:" + str(place).toLowerCase() : `g:${Number(place.lat).toFixed(2)},${Number(place.lon).toFixed(2)}`);
 
@@ -84,12 +116,7 @@ export async function fetchWeather(place) {
   const key = placeKey(place);
   const hit = weatherCache.get(key);
   let at = typeof place === "string" ? hit?.place : { name: place.name || "", country: place.country || "", lat: place.lat, lon: place.lon };
-  if (!at) {
-    const g = await getJson(`${GEO_URL}?name=${encodeURIComponent(str(place))}&count=1&language=en&format=json`);
-    const p = g?.results?.[0];
-    if (!p) throw new Error("Vil sa a pa jwenn");
-    at = { name: p.name, country: p.country_code || "", lat: p.latitude, lon: p.longitude };
-  }
+  if (!at) at = await geocode(str(place));
   // Modèl meteyo (Open-Meteo) + lapli nan 30 dènye minit yo (pa tranch 15 minit)
   const f = await getJson(`${API_URL}?latitude=${at.lat}&longitude=${at.lon}&current=temperature_2m,weather_code,is_day,precipitation,rain,showers&minutely_15=precipitation,rain&past_minutely_15=2&forecast_minutely_15=1&daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=1&timezone=auto&models=best_match`);
   const cur = f?.current;
