@@ -2744,7 +2744,7 @@ function guideReport(g) {
   if (g.building) return `<div class="note">⏳ ${esc(t("Ap chaje gid founisè yo… Sa ka pran 1 a 5 minit. Ou ka rete sou paj la, l ap mete l ajou poukont li."))}</div>`;
   if (!src.length) return `<div class="note">⚠ ${esc(t("Pa gen okenn gid: pa gen yon TV ki gen yon playlist Xtream nan panel la, oswa founisè yo pa bay gid."))}</div>`;
   return src.map((x) => x.error
-    ? `<div style="padding:4px 0">⚠ <b>${esc(x.provider)}</b> <span class="note">${esc(x.error)}</span></div>`
+    ? `<div style="padding:4px 0">⚠ <b>${esc(x.provider)}</b> <span class="note">${esc(String(x.error).split(": ").map((p) => t(p)).join(": "))}</span></div>`
     : `<div style="padding:4px 0">✅ <b>${esc(x.provider)}</b> <span class="note">${esc(t("{0} pwogram · {1} chanèl", x.programmes, x.channels))}</span></div>`).join("") +
     `<div class="note" style="margin-top:6px">${esc(t("Kounye a tape non yon match, yon chanèl oswa yon emisyon anlè a, epi peze Chèche."))}</div>`;
 }
