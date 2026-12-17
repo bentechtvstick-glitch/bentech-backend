@@ -836,6 +836,41 @@ export function mountGalaxy(app, db, { authenticate, auditLog, syncTvs = () => {
     touchWrite();
   }
   const channelsAt = new Map(); // MAC → dènye fwa panel la konpare lis la ak founisè a
+  // ------------------------------------------------------------ Founisè a ajoute oswa retire chanèl: panel la ak TV yo swiv touswit
+  // Chak 5 minit, panel la mande lis chanèl chak kont founisè (yon sèl fwa pa kont, menm si plizyè TV pataje l).
+  // Si lis la chanje, li mete lis chak TV sa yo ajou, epi l di TV ki limen yo rechaje chanèl yo an silans (videyo a pa kanpe).
+  const provSig = new Map(); let provBusy = false;
+  const idsSig = (list) => { const ids = list.map((c) => Number(c.id)).sort((x, y) => x - y); let h = 0; for (const n of ids) h = (h * 31 + n) | 0; return ids.length + ":" + h; };
+  async function watchProviders() {
+    if (provBusy) return; provBusy = true;
+    try {
+      const groups = new Map();
+      for (const d of data().devices || []) {
+        if (!d.mac || d.blocked) continue;
+        const pl = playlistsOf(d.mac).find((p) => plType(p) === "xtream"); if (!pl) continue;
+        const key = `${String(pl.server || "").replace(/\/+$/, "").toLowerCase()}|${pl.username}|${pl.password}`;
+        (groups.get(key) || groups.set(key, { pl, macs: [] }).get(key)).macs.push(d.mac);
+      }
+      for (const [key, g] of groups) {
+        const r = await fetchLive(g.pl, true).catch(() => null);
+        if (!r || !r.channels.length) continue;
+        const sig = idsSig(r.channels), prev = provSig.get(key);
+        provSig.set(key, sig);
+        for (const mac of g.macs) {
+          // Premye tou (apre yon redemaraj): konpare ak lis panel la te genyen, men pa deranje TV yo
+          if (prev === undefined ? idsSig(channelsOf(mac)) === sig : prev === sig) continue;
+          const old = new Map(channelsOf(mac).map((c) => [Number(c.id), c]));
+          await storeChannels(mac, r.channels.map((c) => old.get(Number(c.id)) || c));
+          channelsAt.set(mac, Date.now());
+          if (prev !== undefined && liveState.online?.(mac)) liveState.send?.(mac, "reload");
+        }
+        if (prev !== undefined && prev !== sig) console.log(`[provider watch] channel list changed for ${g.macs.length} TV(s): ${prev} → ${sig}`);
+      }
+    } catch (e) { console.warn("[provider watch]", e?.message || e); }
+    finally { provBusy = false; }
+  }
+  setTimeout(() => watchProviders(), 90_000).unref?.();
+  setInterval(() => watchProviders(), 5 * 60_000).unref?.();
   async function storeChannels(mac, channels) {
     const list = (Array.isArray(channels) ? channels : []).slice(0, 80000).map((c) => ({
       id: Number(c.id), num: Number(c.num) || 0, name: String(c.name || "").slice(0, 200),

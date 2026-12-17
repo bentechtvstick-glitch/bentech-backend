@@ -87,6 +87,12 @@ export function mountGalaxyLive(app, db, { authenticate, auditLog }) {
   const isStale = (L) => !!L && WATCH_SCREENS.includes(L.screen) && Date.now() - (L.updatedAt || 0) > STALE_MS;
   /** Vrèman ap gade: online, sou yon chanèl, san erè, TV a pa etenn, epi nouvèl la fre. */
   liveState.online = isOnline;
+  /** Voye yon kòmand bay yon TV depi lòt pati panel la (egz: «reload» lè founisè a ajoute chanèl). */
+  liveState.send = (mac, type) => {
+    const q = pendingFor(mac);
+    if (!q.some((c) => c.type === type)) q.push({ id: Math.random().toString(36).slice(2, 10), type, createdAt: Date.now() });
+    return flush(mac);
+  };
   const isWatching = (mac) => {
     const L = live.get(mac);
     return !!L && isOnline(mac) && !!L.channel && WATCH_SCREENS.includes(L.screen) && !L.error && !isStale(L);
