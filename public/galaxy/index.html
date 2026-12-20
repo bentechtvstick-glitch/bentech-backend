@@ -339,6 +339,11 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 @container gxpane (max-width:520px){.gx-score{grid-template-columns:1fr}}
 #gxLayer,#gxFull{position:absolute;inset:0;pointer-events:none}
 .gxbox-off>:not(.gxhead){opacity:.55}
+.gxfold{margin-left:auto;align-self:center;min-width:34px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
+.gxfold:hover{background:rgba(255,255,255,.06)}.gxfold i{font-style:normal;display:inline-block;transition:transform .15s}
+.anibox.gxcol>:not(.gxhead){display:none!important}.anibox.gxcol .gxfold i{transform:rotate(-90deg)}
+.anibox.gxcol .gxhead p.note{display:none}
+.gxfoldall{display:flex;gap:8px;justify-content:flex-end;margin-bottom:-4px}
 .cysafe{position:absolute;inset:27px 48px;border:1px dashed rgba(255,255,255,.14);border-radius:4px;pointer-events:none}
 .cyfake-ticker{position:absolute;left:0;right:0;bottom:0;height:40px;background:rgba(0,0,0,.55)}
 /* Chyron an li menm (menm desen ak app TV a) */
@@ -945,6 +950,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
       </div>
       <div class="gx-cols">
         <div class="gx-list">
+          <div class="gxfoldall"><button class="btn small" type="button" data-gxfoldall="0">▾ Ouvri tout</button><button class="btn small" type="button" data-gxfoldall="1">▸ Kache tout</button></div>
           <div class="anibox"><div class="gxhead"><label class="sw"><input type="checkbox" data-g="bug.on" id="g_bug_on"><i></i></label><div class="grow"><label for="g_bug_on"><b>Logo bug</b></label><p class="note" style="margin:2px 0 0">Ti logo chèn ou an nan yon kwen ekran an, toutan.</p></div></div>
             <div class="field"><label for="g_bug_imageUrl">URL logo (PNG transparan)</label><input type="url" id="g_bug_imageUrl" data-g="bug.imageUrl" maxlength="500" placeholder="https://…/logo.png"><div class="inline" style="margin-top:6px"><button class="btn small" type="button" data-upload="g_bug_imageUrl">📤 Chwazi yon imaj</button><span class="note" data-upmsg="g_bug_imageUrl"></span></div></div>
             <div class="row2"><div class="field"><label for="g_bug_text">Oswa tèks (si pa gen logo)</label><input type="text" id="g_bug_text" data-g="bug.text" maxlength="24" placeholder="GALAXY TV"></div><div class="field"><label for="g_bug_position">Pozisyon</label><select id="g_bug_position" data-g="bug.position"><option value="top-left">Anlè agoch</option><option value="top-center">Anlè nan mitan</option><option value="top-right">Anlè adwat</option><option value="bottom-left">Anba agoch</option><option value="bottom-center">Anba nan mitan</option><option value="bottom-right">Anba adwat</option></select></div></div>
@@ -4535,6 +4541,24 @@ function gxRead() { const g = {}; gxEls().forEach((el) => { const [k, f] = el.da
 function gxFill(g) { gxEls().forEach((el) => { const [k, f] = el.dataset.g.split("."); const v = g?.[k]?.[f] ?? GX_DEF[k][f]; if (el.type === "checkbox") el.checked = !!v; else el.value = v; }); gxLabels(); gxWbList(); gxLbLabels(); gxSoLabels(); }
 function gxLabels() { const wxs = $('[data-g="weather.scope"]').value; $("#gxWxScopeNote").hidden = wxs !== "client"; const wxm = ["haiti", "haiti_arr", "world", "list"].includes(wxs), wxr = $('[data-g="weather.rotate"]').checked; $("#gxWxRotBox").hidden = !wxm; $("#gxWxListBox").hidden = wxs !== "list" || !wxr; $("#gxWxEveryBox").hidden = !wxm || !wxr; const wxf = $('[data-g="weather.mode"]').value === "flash"; $("#gxWxModeBox").hidden = !wxm || !wxr; $("#gxWxFlashBox").hidden = $("#gxWxFlashNote").hidden = !wxm || !wxr || !wxf; $('label[for="g_weather_every"]').textContent = t(wxf ? "Yon lòt vil parèt chak" : "Chanje vil chak"); $$('main[data-pane="gfx"] [data-gv]').forEach((b) => { const el = $(`[data-g="${b.dataset.gv}"]`); b.textContent = el.value; });
   $$('main[data-pane="gfx"] .anibox').forEach((box) => { const on = box.querySelector('.gxhead input[type="checkbox"]'); if (on) box.classList.toggle("gxbox-off", !on.checked); }); }
+// Chak seksyon TV Graphics: yon bouton pou ouvri l oswa kache l (navigatè a sonje chwa a)
+(() => {
+  const KEY = "gxFold", boxes = () => $$('main[data-pane="gfx"] .gx-list > .anibox');
+  let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+  const idOf = (box, i) => box.querySelector('.gxhead input[type="checkbox"]')?.id || "s" + i;
+  const set = (box, i, col) => { box.classList.toggle("gxcol", col); const b = box.querySelector(".gxfold"); if (b) { b.title = t(col ? "Ouvri" : "Kache"); b.setAttribute("aria-expanded", String(!col)); } st[idOf(box, i)] = col ? 1 : 0; };
+  boxes().forEach((box, i) => {
+    const head = box.querySelector(":scope > .gxhead"); if (!head) return;
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "gxfold"; btn.innerHTML = "<i>▾</i>";
+    btn.addEventListener("click", () => { set(box, i, !box.classList.contains("gxcol")); save(); });
+    head.appendChild(btn);
+    const k = idOf(box, i); set(box, i, k in st ? !!st[k] : true); // pa defo: tout seksyon yo fèmen
+  });
+  // Lè w limen yon seksyon, li ouvri poukont li
+  document.addEventListener("change", (e) => { const c = e.target.closest('main[data-pane="gfx"] .gxhead input[type="checkbox"]'); if (!c || !c.checked) return; const box = c.closest(".anibox"); const i = boxes().indexOf(box); if (i >= 0) { set(box, i, false); save(); } });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-gxfoldall]"); if (!b) return; const col = b.dataset.gxfoldall === "1"; boxes().forEach((box, i) => set(box, i, col)); save(); });
+})();
 /** Menm règ ak sèvè a (src/graphics.js), pou preview a montre egzakteman sa TV a ap resevwa. */
 function gxNormalize(g) {
   const url = (u) => (/^https?:\/\//i.test(u || "") ? u : null), n = (v, d, lo, hi) => Math.min(hi, Math.max(lo, v === "" || v == null || !isFinite(+v) ? d : +v)), out = {};
