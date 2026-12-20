@@ -3175,6 +3175,7 @@ async function loadChannels() {
       const changed = (chs && chSig(chs) !== chSig(hit.chs)) || (profiles && JSON.stringify(profiles) !== JSON.stringify(hit.profiles));
       if (chs) hit.chs = chPrep(chs); if (profiles) hit.profiles = profiles;
       const dirty = $("#chMsg").className === "msg" && $("#chMsg").textContent.trim(); // chanjman ki poko sove: pa efase yo
+      if (chState.edit) { chState.fromCache = false; return; } // w ap modifye yon non: pa rechaje lis la anba men w
       if (changed && !dirty) { chState.fromCache = false; loadChannelsFrom(hit.chs, hit.profiles, dev, hit.health); }
       else chRerender();
       chState.fromCache = false;
@@ -3465,7 +3466,13 @@ $("#chNumMode").addEventListener("change", async () => {
   try { settings = await api("PUT", "/settings", { chNumMode: $("#chNumMode").value }); toast(t("Nimewo chanèl yo chanje sou tout TV yo")); } catch (err) { toast(err.message); }
   if (chState) chRerender();
 });
-function chRerender() { const keep = $("#chList").scrollTop; renderChList(); $("#chList").scrollTop = keep; }
+function chRerender() {
+  // Si w ap ekri nan yon bwat edit, kenbe sa w deja tape a ak kote kurso a ye (yon mizajou an silans pa dwe fèmen l)
+  const a = document.activeElement, ed = a && (a.classList.contains("chedit") || a.classList.contains("chnumedit")) && a.closest("#chList,#chTop") ? a : null;
+  const snap = ed && { box: ed.closest("#chTop") ? "#chTop" : "#chList", cls: ed.classList.contains("chedit") ? "chedit" : "chnumedit", v: ed.value, s: ed.selectionStart, e: ed.selectionEnd };
+  const keep = $("#chList").scrollTop; renderChList(); $("#chList").scrollTop = keep;
+  if (snap) { const n = $(`${snap.box} .${snap.cls}`) || $(`#chList .${snap.cls}`) || $(`#chTop .${snap.cls}`); if (n) { n.value = snap.v; n.focus({ preventScroll: true }); try { n.setSelectionRange(snap.s, snap.e); } catch {} } }
+}
 function chCommitEdit(el) {
   if (!chState || !chState.edit) return;
   const v = el.value.trim(); const isCat = el.dataset.editCat !== undefined; const id = isCat ? el.dataset.editCat : el.dataset.editCh; const map = isCat ? chState.catN : chState.chN;
@@ -3508,7 +3515,7 @@ for (const box of [$("#chList"), $("#chTop")]) box.addEventListener("click", asy
     catch (err) { setMsg($("#chMsg"), err.message); }
     return; }
   const pen = e.target.closest("[data-pen-cat],[data-pen-ch]");
-  if (pen && chState) { chState.edit = pen.dataset.penCat !== undefined ? "c:" + pen.dataset.penCat : "h:" + pen.dataset.penCh; chRerender(); const i = $("#chList .chedit"); if (i) { i.focus(); i.select(); } return; }
+  if (pen && chState) { chState.edit = pen.dataset.penCat !== undefined ? "c:" + pen.dataset.penCat : "h:" + pen.dataset.penCh; chRerender(); const i = (pen.closest("#chTop") && $("#chTop .chedit")) || $("#chList .chedit") || $("#chTop .chedit"); if (i) { i.focus(); i.select(); } return; }
   const fb = e.target.closest("[data-full]");
   if (fb && chState) { (chState.full ??= new Set()).add(fb.dataset.full); chRerender(); return; }
   const o = e.target.closest("[data-open]"); if (!o || !chState) return;
@@ -4547,7 +4554,7 @@ function gxLabels() { const wxs = $('[data-g="weather.scope"]').value; $("#gxWxS
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
   const idOf = (box, i) => box.querySelector('.gxhead input[type="checkbox"]')?.id || "s" + i;
-  const set = (box, i, col) => { box.classList.toggle("gxcol", col); const b = box.querySelector(".gxfold"); if (b) { b.title = t(col ? "Ouvri" : "Kache"); b.setAttribute("aria-expanded", String(!col)); } st[idOf(box, i)] = col ? 1 : 0; };
+  const set = (box, i, col) => { box.classList.toggle("gxcol", col); const b = box.querySelector(".gxfold"); if (b) { b.title = t(col ? "Ouvri seksyon an" : "Kache seksyon an"); b.setAttribute("aria-expanded", String(!col)); } st[idOf(box, i)] = col ? 1 : 0; };
   boxes().forEach((box, i) => {
     const head = box.querySelector(":scope > .gxhead"); if (!head) return;
     const btn = document.createElement("button"); btn.type = "button"; btn.className = "gxfold"; btn.innerHTML = "<i>▾</i>";
