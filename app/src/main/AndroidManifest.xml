@@ -10,6 +10,9 @@
     <!-- Si TV a bay pèmisyon sa a, app la ka relouvri poukont li apre yon mizajou an silans (Android 10+) -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- "Louvri app la lè aparèy la limen": yon ti sèvis tande lè TV a soti nan standby -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Mache sou Fire Stick / Android TV, men tou sou aparèy san ekran touch -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -111,8 +114,18 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".AutoStartService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Opens the TV app when the device wakes from standby, if the user enabled auto start" />
+        </service>
 
         <activity
             android:name=".ui.SearchActivity"

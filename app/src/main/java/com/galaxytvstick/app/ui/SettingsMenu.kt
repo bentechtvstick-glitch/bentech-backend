@@ -31,6 +31,20 @@ class SettingsMenu(
         @Volatile var providerPlan: String = ""
     }
 
+    /** Limen/etenn "Louvri app la lè aparèy la limen"; sou Android 10+ mande pèmisyon an si l manke. */
+    private fun toggleAutoStart() {
+        prefs.autoStart = !prefs.autoStart
+        com.galaxytvstick.app.AutoStartService.sync(a)
+        if (prefs.autoStart && com.galaxytvstick.app.AutoStartService.needsOverlay(a)) {
+            val opened = runCatching {
+                a.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + a.packageName)))
+            }.isSuccess
+            if (opened) android.widget.Toast.makeText(a, a.getString(R.string.autostart_perm_toast, a.getString(R.string.app_name)), android.widget.Toast.LENGTH_LONG).show()
+            else info(R.string.autostart_perm_title, a.getString(R.string.autostart_perm_msg, a.getString(R.string.app_name)))
+        }
+        show()
+    }
+
     private fun onOff(on: Boolean) = a.getString(if (on) R.string.switch_on else R.string.switch_off)
 
     private fun info(title: Int, message: String) {
@@ -126,7 +140,7 @@ class SettingsMenu(
             },
             a.getString(R.string.set_captions, captionName(prefs.captions)) to { chooseCaptions() },
             a.getString(if (prefs.parentalOn) R.string.set_parental_on else R.string.set_parental_off) to { parentalControl() },
-            a.getString(R.string.set_autostart, onOff(prefs.autoStart)) to { prefs.autoStart = !prefs.autoStart; show() },
+            a.getString(R.string.set_autostart, onOff(prefs.autoStart)) to { toggleAutoStart() },
             a.getString(R.string.set_afr, onOff(prefs.afr)) to { prefs.afr = !prefs.afr; show() },
             a.getString(R.string.set_last_channel, onOff(prefs.startLastChannel)) to { prefs.startLastChannel = !prefs.startLastChannel; show() },
             a.getString(R.string.set_update, version) to { Updater.checkNow(a, cfg.update) },

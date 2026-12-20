@@ -26,6 +26,8 @@ class GalaxyApp : Application(), coil.ImageLoaderFactory {
     companion object {
         /** Travay an aryè plan ki dwe kontinye menm lè yon ekran fèmen. */
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+        /** Konbyen ekran app la ki vizib kounye a (0 = app la pa sou TV a). */
+        @Volatile var visible = 0
     }
 
     override fun onCreate() {
@@ -56,8 +58,13 @@ class GalaxyApp : Application(), coil.ImageLoaderFactory {
             private var started = 0
             private val ui = android.os.Handler(android.os.Looper.getMainLooper())
             private val bg = Runnable { if (started == 0) com.galaxytvstick.app.ui.Updater.installIfReady(this@GalaxyApp) }
-            override fun onActivityStarted(a: android.app.Activity) { started++; ui.removeCallbacks(bg) }
-            override fun onActivityStopped(a: android.app.Activity) { started = (started - 1).coerceAtLeast(0); if (started == 0) ui.postDelayed(bg, 4000) }
+            private var fgsOk = false
+            override fun onActivityStarted(a: android.app.Activity) {
+                started++; visible = started; ui.removeCallbacks(bg)
+                // App la sou ekran an: bon moman pou limen sèvis "louvri lè TV a limen" an (Android pa kite l limen an aryè-plan)
+                if (!fgsOk) { fgsOk = true; AutoStartService.sync(this@GalaxyApp) }
+            }
+            override fun onActivityStopped(a: android.app.Activity) { started = (started - 1).coerceAtLeast(0); visible = started; if (started == 0) ui.postDelayed(bg, 4000) }
             override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
             override fun onActivityResumed(a: android.app.Activity) {}
             override fun onActivityPaused(a: android.app.Activity) {}

@@ -245,4 +245,7 @@
     <string name="mg_continue">Seguir viendo</string>
     <string name="mg_new_movies">Películas nuevas</string>
     <string name="mg_new_series">Series nuevas</string>
+    <string name="autostart_perm_title">Permiso para abrirse sola</string>
+    <string name="autostart_perm_msg">Para abrirse sola al encender la TV, el dispositivo necesita el permiso «Mostrar sobre otras apps». Vaya a Ajustes → Apps → Acceso especial → Mostrar sobre otras apps → %1$s → Permitir. Si el dispositivo no tiene ese ajuste, la app se abre solo si el dispositivo lo permite.</string>
+    <string name="autostart_perm_toast">Active «Mostrar sobre otras apps» para %1$s y pulse Atrás.</string>
 </resources>

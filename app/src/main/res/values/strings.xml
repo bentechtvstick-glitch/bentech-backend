@@ -268,4 +268,7 @@
     <string name="mg_continue">Kontinye gade</string>
     <string name="mg_new_movies">Nouvo fim</string>
     <string name="mg_new_series">Nouvo seri</string>
+    <string name="autostart_perm_title">Pèmisyon pou louvri poukont li</string>
+    <string name="autostart_perm_msg">Pou app la ka louvri poukont li lè TV a limen, aparèy sa a mande pèmisyon «Afiche anlè lòt app yo» (Display over other apps). Ale nan Settings → Apps → Special app access → Display over other apps → %1$s → Allow. Si aparèy la pa gen reglaj sa a, app la ap louvri sèlman si aparèy la kite l.</string>
+    <string name="autostart_perm_toast">Limen «Allow display over other apps» pou %1$s, epi peze Back.</string>
 </resources>

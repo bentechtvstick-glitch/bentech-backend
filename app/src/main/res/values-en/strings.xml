@@ -245,4 +245,7 @@
     <string name="mg_continue">Continue watching</string>
     <string name="mg_new_movies">New movies</string>
     <string name="mg_new_series">New series</string>
+    <string name="autostart_perm_title">Permission to start on its own</string>
+    <string name="autostart_perm_msg">To open by itself when the TV turns on, this device needs the «Display over other apps» permission. Go to Settings → Apps → Special app access → Display over other apps → %1$s → Allow. If the device has no such setting, the app opens only if the device allows it.</string>
+    <string name="autostart_perm_toast">Turn on «Allow display over other apps» for %1$s, then press Back.</string>
 </resources>
