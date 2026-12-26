@@ -175,7 +175,9 @@ data class RemoteCommand(
     val id: String, val type: String, val text: String, val channelId: Int,
     /** Pou "adbreak": spot pou jwe yo. */
     val ads: List<Ad> = emptyList(),
-    val skipAfterSec: Int = 0
+    val skipAfterSec: Int = 0,
+    /** Pou "message": imaj oswa GIF panel la voye ak mesaj la (opsyonèl). */
+    val imageUrl: String? = null
 )
 
 /** Erè kòd aktivasyon: [code] = not_found, revoked, used, no_playlist, too_many. */
@@ -819,7 +821,8 @@ class PanelApi(private val prefs: Prefs) {
             RemoteCommand(
                 it.optString("id"), it.optString("type"), it.optString("text"), it.optInt("channelId", 0),
                 ads = it.optJSONArray("ads").objects().map { a -> parseAd(a, "break") }.filter { a -> a.url.isNotBlank() },
-                skipAfterSec = it.optInt("skipAfterSec", 0).coerceIn(0, 120)
+                skipAfterSec = it.optInt("skipAfterSec", 0).coerceIn(0, 120),
+                imageUrl = it.optString("imageUrl").trim().takeIf { u -> u.startsWith("http") }
             )
         }
     }

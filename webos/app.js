@@ -8,7 +8,7 @@
   "use strict";
 
   var PANEL = "https://panel.galaxytvstick.net/api";
-  var VERSION = "1.1.3";
+  var VERSION = "1.1.4";
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ Idantite TV a (yon sèl fwa, sove sou TV a)
@@ -159,7 +159,7 @@
     else if (t === "reload") { state.plSig = ""; fetchConfig(); }
     else if (t === "restart") { setTimeout(function () { location.reload(); }, 300); }
     else if (t === "logout") { state.plSig = ""; state.live = null; stopVideo(); show("act"); fetchConfig(); }
-    else if (t === "message" && c.text) GxGfx.message("Message", c.text);
+    else if (t === "message" && (c.text || c.imageUrl)) GxGfx.message("Message", c.text || "", c.imageUrl);
     else if (t === "channel" && c.channelId) playById(c.channelId);
   }
 

@@ -183,7 +183,7 @@ class OverlayController(
         // Tout aksyon panel la (chanèl, pakè, reglaj, redemaraj, dekoneksyon) fèt an silans:
         // kliyan an pa wè okenn mesaj "customer service…" sou ekran an.
         when (cmd.type) {
-            "message" -> showDialog(activity.getString(R.string.remote_message_title), cmd.text, null) {}
+            "message" -> showDialog(activity.getString(R.string.remote_message_title), cmd.text, cmd.imageUrl) {}
             "refresh" -> startPolling() // chèche config la kounye a
             "reload" -> reloadSilently() // rechaje chanèl yo an aryè plan: videyo a pa kanpe
             "snipe" -> v.gfx.showSnipeNow() // "Montre snipe la kounye a" nan panel la
@@ -447,6 +447,7 @@ class OverlayController(
         if (imageUrl != null) {
             val img = android.widget.ImageView(activity).apply {
                 adjustViewBounds = true
+                maxHeight = (activity.resources.displayMetrics.heightPixels * 0.55f).toInt()
                 setPadding(40, 20, 40, 0)
                 load(imageUrl)
             }

@@ -606,6 +606,6 @@
     },
     key: function (k) { return msgKey(k) || adKey(k); },
     inBreak: function () { return inBreak; },
-    message: function (title, text) { popup(title, text, null, null, cfg.popupStyle); }
+    message: function (title, text, imageUrl) { popup(title, text, /^https?:\/\//i.test(imageUrl || "") ? imageUrl : null, null, cfg.popupStyle); }
   };
 })();
