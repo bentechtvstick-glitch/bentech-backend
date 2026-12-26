@@ -311,7 +311,9 @@ export function mountGalaxyLive(app, db, { authenticate, auditLog }) {
     const cmd = { id: Math.random().toString(36).slice(2, 10), type, createdAt: Date.now() };
     if (type === "message") {
       cmd.text = String(b.text || "").trim().slice(0, 500);
-      if (!cmd.text) return res.status(400).json({ ok: false, error: "Mesaj la vid" });
+      const img = String(b.imageUrl || "").trim().slice(0, 500);
+      if (img) { if (!/^https?:\/\//i.test(img)) return res.status(400).json({ ok: false, error: "Lyen imaj la dwe kòmanse ak http:// oswa https://" }); cmd.imageUrl = img; }
+      if (!cmd.text && !cmd.imageUrl) return res.status(400).json({ ok: false, error: "Mesaj la vid" });
     }
     if (type === "play") {
       cmd.channelId = Number(b.channelId);

@@ -792,6 +792,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
               <div class="inline"><select id="rcChannel" class="grow"></select><button class="btn purple" id="rcPlay" type="button">Mete chanèl sa a</button></div></div>
             <div class="field"><label for="rcText">Voye yon mesaj sou ekran an</label>
               <div class="inline"><input type="text" id="rcText" data-emoji class="grow" placeholder="Egz: N ap ranje pwoblèm nan, rete tann 2 minit"><button class="btn purple" id="rcMsg" type="button">Voye</button></div></div>
+            <div class="field"><label for="rcImg">Imaj oswa GIF ak mesaj la (opsyonèl)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="url" id="rcImg" maxlength="500" placeholder="https://…/imaj.png" style="flex:1;min-width:200px"><button class="btn small" type="button" data-upload="rcImg">📤 Chwazi yon imaj</button><button class="btn small" type="button" data-clear="rcImg">✕</button></div><span class="note" data-upmsg="rcImg"></span><img id="rcImgPv" alt="" hidden style="display:block;max-width:220px;max-height:130px;margin-top:8px;border-radius:8px"></div>
             <div class="remote">
               <button class="btn green" data-cmd="refresh" type="button">Aplike chanjman yo</button>
               <button class="btn" data-cmd="reload" type="button">Rechaje chanèl yo</button>
@@ -1939,7 +1940,16 @@ async function sendCmd(body) {
   } catch (err) { setMsg($("#rcMsgOut"), err.message); }
 }
 $("#rcPlay").addEventListener("click", () => sendCmd({ type: "play", channelId: +$("#rcChannel").value }));
-$("#rcMsg").addEventListener("click", () => { const v = $("#rcText").value.trim(); if (!v) return setMsg($("#rcMsgOut"), "Ekri mesaj la an premye."); sendCmd({ type: "message", text: v }); $("#rcText").value = ""; });
+$("#rcMsg").addEventListener("click", () => {
+  const v = $("#rcText").value.trim(), img = $("#rcImg").value.trim();
+  if (!v && !img) return setMsg($("#rcMsgOut"), "Ekri mesaj la oswa chwazi yon imaj an premye.");
+  sendCmd(img ? { type: "message", text: v, imageUrl: img } : { type: "message", text: v });
+  $("#rcText").value = ""; $("#rcImg").value = ""; rcImgPv();
+});
+// Ti apèsi imaj la anba bwat la
+function rcImgPv() { const u = $("#rcImg").value.trim(), im = $("#rcImgPv"); im.hidden = !/^https?:\/\//i.test(u); if (!im.hidden) im.src = u; else im.removeAttribute("src"); }
+for (const ev of ["input", "change"]) $("#rcImg").addEventListener(ev, rcImgPv);
+$("#rcImgPv").addEventListener("error", () => { $("#rcImgPv").hidden = true; });
 const CMD_LABEL = { refresh: "Aplike chanjman yo", reload: "Rechaje chanèl yo", restart: "Redemare app la", logout: "Dekonekte playlist la" };
 $$("[data-cmd]").forEach((b) => b.addEventListener("click", () => {
   const type = b.dataset.cmd;
