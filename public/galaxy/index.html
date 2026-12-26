@@ -4059,7 +4059,7 @@ function attachEmojiButtons(root = document) {
 attachEmojiButtons();
 // Etikèt rapid (🔴 LIVE, ⚡ BREAKING NEWS…)
 $("#tkTags").innerHTML = SYM.tags.map((x) => `<button type="button" class="chip" data-tag="${esc(x)}">${esc(x)}</button>`).join("");
-$("#tkLabelTags").innerHTML = SYM.tags.slice(0, 12).map((x) => `<button type="button" class="chip" data-ltag="${esc(x)}">${esc(x)}</button>`).join("");
+$("#tkLabelTags").innerHTML = [...SYM.tags.slice(0, 12), ...SYM.tags.filter((x) => /^(🎄|🎅|🎆|🥂|🇭🇹 BÒN)/u.test(x))].map((x) => `<button type="button" class="chip" data-ltag="${esc(x)}">${esc(x)}</button>`).join("");
 $("#tkTags").addEventListener("click", (e) => { const b = e.target.closest("[data-tag]"); if (b) insertAt($("#tickerText"), b.dataset.tag + " "); });
 $("#tkLabelTags").addEventListener("click", (e) => { const b = e.target.closest("[data-ltag]"); if (b) { $("#tkLabel").value = b.dataset.ltag; $("#tkLabelOn").checked = true; updateTkLabels(); renderTkPreview(); scheduleTkSave(); } });
 // Animasyon: lejann efè yo ak "runner" pare yo
