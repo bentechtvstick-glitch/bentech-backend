@@ -645,3 +645,11 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .sg-warn div+div{margin-top:4px}
 .tk-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}.tk-row{display:flex;gap:6px;align-items:center}.tk-row input{flex:1}.tk-row .n{width:22px;text-align:center;opacity:.6;font-size:12px}
 .bp-build{margin-left:10px;font-size:11px;opacity:.55;font-weight:400}
+/* Safari ki pa konn aspect-ratio (macOS ansyen): bay kare yo ak preview a yon wotè */
+@supports not (aspect-ratio:1/1){
+  .wl-media{height:0;padding-top:56.25%}.wl-media>*{position:absolute;top:0;left:0;right:0;bottom:0;margin:auto}.wl-media.wl-idle,.wl-media.wl-text{height:auto;padding-top:0;min-height:120px}
+  .wl-media .wl-ic{top:auto;left:auto;right:6px;bottom:4px;margin:0}
+  .sg-pv{height:0;padding-top:56.25%}.sg-pv.portrait{height:520px;padding-top:0;width:292px}
+  .screen,.cystage,.posgrid{min-height:200px}
+  .sg-pvmedia,.sg-pvmedia>*,.sg-pvidle{top:0;left:0;right:0;bottom:0}
+}

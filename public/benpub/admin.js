@@ -545,7 +545,8 @@ function sgPvFollow(force) {
     const on = sg.screens.filter((x) => x.online).length;
     $("#wallCount").textContent = t("{0} ekran · {1} sou entènèt", sg.screens.length, on);
     box.innerHTML = sg.screens.length ? sg.screens.map((s) => {
-      const all = [...(s.items || []), ...(sg.posts || []), ...((bc.data && bc.data.items) || [])];
+      const lead = s.follow && sg.screens.find((x) => x.id === s.follow);
+      const all = [...(s.items || []), ...((lead && lead.items) || []), ...((s.zone && s.zone.items) || []), ...(sg.posts || []), ...((bc.data && bc.data.items) || [])];
       const it = s.online && s.nowPlaying ? all.find((x) => sgLabel(x) === s.nowPlaying) : null;
       return `<button type="button" class="wl${s.online ? "" : " off"}" data-wl="${esc(s.id)}">${s.online ? thumbOf(it || { type: "web" }) : `<div class="wl-media wl-idle">${esc(t("Pa konekte"))}</div>`}
         <div class="wl-cap"><span class="dot${s.online ? " ok" : ""}"></span><b>${esc(s.name || s.id)}</b><small>${esc(s.online ? (s.nowPlaying || t("sou entènèt")) : t("dènye fwa: {0}", sgAgo(s.lastSeen)))}</small></div></button>`;
