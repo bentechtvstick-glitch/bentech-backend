@@ -344,6 +344,9 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .anibox.gxcol>:not(.gxhead){display:none!important}.anibox.gxcol .gxfold i{transform:rotate(-90deg)}
 .anibox.gxcol .gxhead p.note{display:none}
 .gxfoldall{display:flex;gap:8px;justify-content:flex-end;margin-bottom:-4px}
+.tkfoldhead{display:flex!important;align-items:center;gap:10px}
+.card.tkcol>:not(.tkfoldhead){display:none!important}.card.tkcol .gxfold i{transform:rotate(-90deg)}.card.tkcol .tkfoldhead p.note{display:none}
+.tksub.tkcol~*{display:none!important}.tksub.tkcol .gxfold i{transform:rotate(-90deg)}
 .cysafe{position:absolute;inset:27px 48px;border:1px dashed rgba(255,255,255,.14);border-radius:4px;pointer-events:none}
 .cyfake-ticker{position:absolute;left:0;right:0;bottom:0;height:40px;background:rgba(0,0,0,.55)}
 /* Chyron an li menm (menm desen ak app TV a) */
@@ -1146,6 +1149,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
         <div class="kpi" style="flex-direction:row;align-items:center;gap:12px;padding:10px 16px"><label class="sw"><input type="checkbox" id="tkActive" aria-label="Estati ticker"><i></i></label><b id="tkActiveT"></b></div></div>
       <div class="gx-cols">
         <div class="gx-list tk-list">
+          <div class="gxfoldall"><button class="btn small" type="button" data-tkfoldall="0">▾ Ouvri tout</button><button class="btn small" type="button" data-tkfoldall="1">▸ Kache tout</button></div>
       <div class="cols">
         <div class="card"><h2>Mesaj ticker yo</h2>
           <div class="list" id="tickerList"></div>
@@ -4576,6 +4580,25 @@ function gxLabels() { const wxs = $('[data-g="weather.scope"]').value; $("#gxWxS
   // Lè w limen yon seksyon, li ouvri poukont li
   document.addEventListener("change", (e) => { const c = e.target.closest('main[data-pane="gfx"] .gxhead input[type="checkbox"]'); if (!c || !c.checked) return; const box = c.closest(".anibox"); const i = boxes().indexOf(box); if (i >= 0) { set(box, i, false); save(); } });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-gxfoldall]"); if (!b) return; const col = b.dataset.gxfoldall === "1"; boxes().forEach((box, i) => set(box, i, col)); save(); });
+})();
+// Paj Ticker: chak seksyon gen yon bouton pou ouvri l oswa kache l (navigatè a sonje chwa a)
+(() => {
+  const KEY = "tkFold", pane = $('main[data-pane="tk"]'); if (!pane) return;
+  let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+  const items = [];
+  const add = (box, head, key, defCol, cls) => {
+    head.classList.add("tkfoldhead");
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "gxfold"; btn.innerHTML = "<i>▾</i>";
+    const set = (col) => { (cls || box).classList.toggle("tkcol", col); btn.title = t(col ? "Ouvri seksyon an" : "Kache seksyon an"); btn.setAttribute("aria-expanded", String(!col)); st[key] = col ? 1 : 0; };
+    btn.addEventListener("click", () => { set(!(cls || box).classList.contains("tkcol")); save(); });
+    head.appendChild(btn); items.push(set); set(key in st ? !!st[key] : defCol);
+  };
+  [...pane.querySelectorAll(".card")].filter((c) => !c.classList.contains("gx-prevcard")).forEach((card, i) => {
+    const head = card.querySelector(":scope > .cardhead") || card.querySelector(":scope > h2"); if (!head) return;
+    add(card, head, "c" + i + ":" + (head.textContent || "").trim().slice(0, 20), i > 0);
+  });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-tkfoldall]"); if (!b) return; const col = b.dataset.tkfoldall === "1"; items.forEach((f) => f(col)); save(); });
 })();
 /** Menm règ ak sèvè a (src/graphics.js), pou preview a montre egzakteman sa TV a ap resevwa. */
 function gxNormalize(g) {
