@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BenPub</title><link rel="icon" href="logo.png">
+<style>
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;cursor:none}
+#rot{position:absolute;left:50%;top:50%;width:100vw;height:100vh;transform:translate(-50%,-50%);overflow:hidden;container-type:inline-size}
+#rot.portrait{width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
+.media,.media>.l{position:absolute;inset:0}
+.l{opacity:0;transition:opacity .6s}.l.on{opacity:1}
+.l.slide{transform:translateX(100%);transition:transform .65s ease-out,opacity 0s}.l.slide.on{transform:none}.l.none{transition:none}
+.l img.main,.l video,.l iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0;background:transparent}
+.l iframe{background:#fff}.l .ytb{background:#000}
+.foto .blur{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(40px) brightness(.45)}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:4% 6% 5%;background:linear-gradient(transparent,rgba(0,0,0,.75));font-weight:800;font-size:3.6cqw;line-height:1.1}
+.kb{animation:kb var(--kb,20s) ease-out forwards}@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.12)}}
+.txt{display:flex;align-items:center;overflow:hidden}.txt .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.txt .wash{position:absolute;inset:0;background:radial-gradient(circle at 75% 35%,rgba(255,255,255,.18),transparent 55%),radial-gradient(circle at 15% 90%,rgba(0,0,0,.35),transparent 60%)}
+.txt.has .wash{background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 60%)}
+.card{position:relative;margin-left:6%;width:46%;max-width:900px;background:rgba(255,255,255,.94);color:#15161a;border-radius:1.2cqw;padding:3.4cqw;box-shadow:inset 0 .9cqw 0 var(--c,#c8102e),0 2cqw 5cqw rgba(0,0,0,.35)}
+.card h2{margin:0 0 1.6cqw;font-size:4.6cqw;line-height:1.03;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.card p{margin:0;font-size:2.3cqw;line-height:1.32;white-space:pre-line;overflow-wrap:anywhere}.card .lk{margin-top:2cqw;font-size:1.5cqw;font-weight:600;color:#4a4c53}
+.card small{display:block;margin-top:2.4cqw;padding-top:1.4cqw;border-top:1px solid #dcd8ce;font-size:1.1cqw;color:#6b6d74}.card small b{color:#15161a}
+#rot.portrait .card{width:auto;margin:0 5%}
+#rot.hastk .cap{bottom:7.5%}#rot.hastk .tag{bottom:17%}
+.tag{position:absolute;bottom:10%;left:2%;background:rgba(0,0,0,.6);color:#f5c542;font-size:1.3cqw;padding:.3cqw .9cqw;border-radius:.8cqw}
+#logo{position:absolute;top:3%;left:4%;height:11%;filter:drop-shadow(0 2px 10px rgba(0,0,0,.6));z-index:3}
+#corner{position:absolute;top:3%;right:4%;text-align:right;font-size:1.6cqw;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.6);z-index:3;line-height:1.35}
+#corner b{font-weight:700;font-size:1.7cqw}
+#tk{position:absolute;left:0;right:0;bottom:0;height:7.5%;display:flex;align-items:center;overflow:hidden;z-index:3}
+#tk div{white-space:nowrap;padding-left:100%;font-weight:800;font-size:3.6cqw;text-shadow:0 1px 3px rgba(0,0,0,.5);animation:tk var(--tks,25s) linear infinite}
+@keyframes tk{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+#prog{position:absolute;left:0;right:0;bottom:0;height:.45cqw;background:rgba(255,255,255,.15);z-index:4}#prog i{display:block;height:100%;width:0;background:#f2b705}
+#prog i.run{animation:fill linear forwards}@keyframes fill{to{width:100%}}
+#cover{position:absolute;inset:0;z-index:6;background:#050508;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:5%}
+#cover img{width:32%;max-width:520px;margin-bottom:3%}#cover h1{margin:0;font-size:2.6cqw}#cover .code{font-size:9cqw;font-weight:800;letter-spacing:.18em;color:#f5c542;margin:1% 0}
+#cover p{color:#b8bccb;font-size:1.7cqw;margin:.6% 0;white-space:pre-line}
+#fs{position:fixed;right:20px;bottom:20px;z-index:9;font:600 16px system-ui;padding:12px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.7);color:#fff;cursor:pointer;opacity:0;transition:opacity .3s}
+body.awake{cursor:auto}body.awake #fs{opacity:1}
+</style></head><body>
+<div id="rot">
+  <div class="media" id="media"></div>
+  <img id="logo" src="logo.png" alt="BenPub">
+  <div id="corner"></div>
+  <div id="prog"><i></i></div>
+  <div id="tk" hidden><div></div></div>
+  <div id="cover"><img src="logo.png" alt=""><h1 id="cvT">N ap konekte…</h1><div class="code" id="cvC"></div><p id="cvN"></p></div>
+</div>
+<button id="fs" type="button">⛶ Plen ekran</button>
+<script>
+(() => {
+"use strict";
+const API = "/api";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const L = (navigator.language || "ht").slice(0, 2);
+const TX = {
+  ht: { connect: "N ap konekte…", pair: "Antre kòd sa a nan panel la", where: "Panel → BenPub (Ekran) → Nouvo TV ki ap tann", idle: "Ekran sa a poko gen anyen pou l montre.", blocked: "Ekran sa a sispann.\nKontakte BenPub.", off: "Pa gen entènèt. N ap eseye ankò…", full: "⛶ Plen ekran", by: "Anons pa", days: ["Dimanch","Lendi","Madi","Mèkredi","Jedi","Vandredi","Samdi"], mon: ["janvye","fevriye","mas","avril","me","jen","jiyè","out","septanm","oktòb","novanm","desanm"] },
+  en: { connect: "Connecting…", pair: "Enter this code in the panel", where: "Panel → BenPub (Screens) → New TVs waiting", idle: "This screen has nothing to show yet.", blocked: "This screen is suspended.\nContact BenPub.", off: "No internet. Retrying…", full: "⛶ Full screen", by: "Posted by", days: ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], mon: ["January","February","March","April","May","June","July","August","September","October","November","December"] },
+  fr: { connect: "Connexion…", pair: "Saisissez ce code dans le panneau", where: "Panneau → BenPub (Écrans) → Nouvelles TV en attente", idle: "Cet écran n’a encore rien à afficher.", blocked: "Cet écran est suspendu.\nContactez BenPub.", off: "Pas d’internet. Nouvel essai…", full: "⛶ Plein écran", by: "Annonce de", days: ["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"], mon: ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"] },
+  es: { connect: "Conectando…", pair: "Escriba este código en el panel", where: "Panel → BenPub (Pantallas) → TV nuevas esperando", idle: "Esta pantalla aún no tiene nada que mostrar.", blocked: "Esta pantalla está suspendida.\nContacte a BenPub.", off: "Sin internet. Reintentando…", full: "⛶ Pantalla completa", by: "Anuncio de", days: ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"], mon: ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"] },
+}[L] || null;
+const T = TX || { connect: "N ap konekte…", pair: "Antre kòd sa a nan panel la", where: "Panel → BenPub (Ekran) → Nouvo TV ki ap tann", idle: "Ekran sa a poko gen anyen pou l montre.", blocked: "Ekran sa a sispann.\nKontakte BenPub.", off: "Pa gen entènèt. N ap eseye ankò…", full: "⛶ Plen ekran", by: "Anons pa", days: ["Dimanch","Lendi","Madi","Mèkredi","Jedi","Vandredi","Samdi"], mon: ["janvye","fevriye","mas","avril","me","jen","jiyè","out","septanm","oktòb","novanm","desanm"] };
+$("#fs").textContent = T.full;
+
+// Memwa (navigatè a ka refize l: lè sa a nou kenbe l nan memwa pou sesyon an)
+const mem = {};
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return mem[k] ?? null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { mem[k] = v; } }, del: (k) => { try { localStorage.removeItem(k); } catch { delete mem[k]; } } };
+if (!store.get("bp_dev")) store.set("bp_dev", "web-" + Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+let cfg = null, cur = null, timer = null, own = 0, comm = 0, since = 0;
+try { const c = store.get("bp_cfg"); if (c) cfg = JSON.parse(c); } catch {}
+
+function cover(title, code, note) { $("#cvT").textContent = title; $("#cvC").textContent = code || ""; $("#cvC").hidden = !code; $("#cvN").textContent = note || ""; $("#cover").hidden = false; }
+const label = (it) => (it.title || "").trim() || (it.business || "").trim() || String(it.url || "").split("/").pop().slice(0, 60);
+const active = (it, d) => {
+  if (it.on === false) return false;
+  if ((it.days || []).length && !it.days.includes(d.getDay())) return false;
+  const p = (n) => String(n).padStart(2, "0"), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  if (it.startDate && today < it.startDate) return false; if (it.endDate && today > it.endDate) return false;
+  if (!it.from && !it.to) return true;
+  const now = `${p(d.getHours())}:${p(d.getMinutes())}`, f = it.from || "00:00", t = it.to || "23:59";
+  return f <= t ? now >= f && now <= t : now >= f || now <= t;
+};
+function pick() {
+  if (!cfg) return null; const d = new Date();
+  const o = (cfg.items || []).filter((x) => active(x, d)), c = ((cfg.community && cfg.community.items) || []).filter((x) => active(x, d)).map((x) => ({ ...x, community: true }));
+  const every = (cfg.community && cfg.community.every) || 3;
+  if (c.length && (!o.length || since >= every)) { since = 0; return c[comm++ % c.length]; }
+  if (o.length) { since++; return o[own++ % o.length]; }
+  return null;
+}
+const ytId = (u) => (String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || [])[1] || "";
+
+function progress(sec) { const i = $("#prog i"); i.classList.remove("run"); void i.offsetWidth; if (sec > 0 && cfg && cfg.progress !== false) { i.style.animationDuration = sec + "s"; i.classList.add("run"); } }
+function next() {
+  clearTimeout(timer);
+  if (!cfg) return; if (cfg.blocked) return cover(T.blocked);
+  const it = pick(); cur = it;
+  if (!it) { $("#media").innerHTML = ""; cover(cfg.business || cfg.name || "BenPub", "", T.idle); progress(0); timer = setTimeout(next, 30000); return; }
+  $("#cover").hidden = true;
+  const fx = cfg.transition || "fade";
+  const el = document.createElement("div"); el.className = "l" + (fx === "slide" ? " slide" : fx === "none" ? " none" : "");
+  const dur = Math.max(3, +it.durationSec || 10);
+  let h = "";
+  if (it.type === "image") h = `<div class="foto"><img class="blur" src="${esc(it.url)}" alt=""><img class="main${fx === "zoom" ? " kb" : ""}" style="--kb:${dur + 8}s" src="${esc(it.url)}" alt="">${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ""}</div>`;
+  else if (it.type === "video") h = `<video src="${esc(it.url)}" autoplay playsinline ${it.mute === false ? "" : "muted"}></video>`;
+  else if (it.type === "youtube") h = `<iframe class="ytb" src="https://www.youtube.com/embed/${ytId(it.url)}?autoplay=1&mute=${it.mute === false ? 0 : 1}&controls=0&loop=1&playlist=${ytId(it.url)}&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>`;
+  else if (it.type === "text") { const c = it.color || "#12355b", bar = c.toLowerCase() === "#ffffff" ? "#c8102e" : c, by = it.business || cfg.business || "";
+    h = `<div class="txt${it.bg ? " has" : ""}" style="position:absolute;inset:0;background:${esc(c)};--c:${esc(bar)}">${it.bg ? `<img class="bg kb" style="--kb:${dur + 8}s" src="${esc(it.bg)}" alt="">` : ""}<div class="wash"></div><div class="card"><h2>${esc(it.title || "")}</h2>${it.text ? `<p>${esc(it.text)}</p>` : ""}${it.lk ? `<div class="lk">${esc(it.lk)}</div>` : ""}${by ? `<small>${esc(T.by)} <b>${esc(by)}</b></small>` : ""}</div></div>`; }
+  else h = `<iframe src="${esc(it.url)}"></iframe>`;
+  if (it.community) h += `<span class="tag">${esc(it.business || "")}</span>`;
+  el.innerHTML = h;
+  const m = $("#media"); const old = [...m.children];
+  m.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
+  setTimeout(() => old.forEach((o) => o.remove()), 900);
+  const v = el.querySelector("video");
+  if (v) {
+    v.onended = () => cur === it && next(); v.onerror = () => cur === it && (timer = setTimeout(next, 1500));
+    v.onloadedmetadata = () => { if (isFinite(v.duration) && v.duration > 0) progress(v.duration); };
+    v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+    timer = setTimeout(() => cur === it && next(), /\.m3u8/i.test(it.url) ? dur * 1000 : 3600_000); progress(0);
+  } else { progress(dur); timer = setTimeout(next, dur * 1000); }
+}
+function apply(c) {
+  const old = cfg; cfg = c; store.set("bp_cfg", JSON.stringify(c));
+  $("#rot").classList.toggle("portrait", c.orientation === "portrait");
+  $("#logo").hidden = c.logo === false;
+  const tk = c.ticker && c.ticker.text;
+  $("#tk").hidden = !tk; if (tk) { $("#tk").style.background = c.ticker.color || "#d4a017"; const d = $("#tk div"); if (d.textContent !== c.ticker.text) d.textContent = c.ticker.text; d.style.setProperty("--tks", Math.max(8, 60 - (c.ticker.speed || 5) * 5) + "s"); }
+  $("#rot").classList.toggle("hastk", !!tk); $("#prog").style.bottom = tk ? "7.5%" : "0"; $("#prog").hidden = c.progress === false;
+  clock();
+  const still = cur && [...(c.items || []), ...((c.community && c.community.items) || [])].some((x) => x.id === cur.id && x.url === cur.url);
+  if (!still || !$("#cover").hidden || !old) next();
+}
+function clock() {
+  const c = cfg; if (!c) return; const n = new Date();
+  const date = c.date !== false ? `${T.days[n.getDay()]} ${n.getDate()} ${T.mon[n.getMonth()]}` : "";
+  const tm = c.clock !== false ? n.toLocaleTimeString("fr", { hour: "2-digit", minute: "2-digit" }) : "";
+  const w = c.weather ? `${c.weather.icon || ""} ${/US/i.test(navigator.language) || L === "en" ? c.weather.tempF + "°F" : c.weather.tempC + "°C"}` : "";
+  $("#corner").innerHTML = [date || tm ? `<b>${esc([date, tm].filter(Boolean).join(" · "))}</b>` : "", w ? esc(w) : ""].filter(Boolean).join("<br>");
+}
+setInterval(clock, 15000);
+
+async function hello() {
+  const r = await fetch(API + "/signage/hello", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: store.get("bp_dev"), id: store.get("bp_id") || "", model: "Web · " + (navigator.userAgent.match(/(Tizen|Web0S|webOS|SMART-TV|SmartTV|Android|Windows|Macintosh|iPhone|iPad|Linux)/i) || ["Navigatè"])[0], appVersion: "web" }) });
+  if (!r.ok) throw new Error("hello " + r.status);
+  const j = await r.json(); store.set("bp_id", j.id); store.set("bp_key", j.key); return j;
+}
+async function poll() {
+  try {
+    if (!store.get("bp_id") || !store.get("bp_key")) await hello();
+    const q = new URLSearchParams({ k: store.get("bp_key"), sig: (cfg && cfg.sig) || "", now: cur ? label(cur) : "", v: "web" });
+    const r = await fetch(`${API}/signage/screens/${encodeURIComponent(store.get("bp_id"))}/config?${q}`, { cache: "no-store" });
+    if (r.status === 404) { store.del("bp_id"); store.del("bp_key"); store.del("bp_cfg"); cfg = null; return setTimeout(poll, 1000); }
+    const j = await r.json();
+    if (!j.claimed) { cfg = null; $("#media").innerHTML = ""; cover(T.pair, String(j.code || "").replace(/(\d{3})(\d{3})/, "$1 $2"), T.where); }
+    else if (!j.same) apply(j);
+  } catch { if (!cfg) cover(T.off); }
+  setTimeout(poll, 20000);
+}
+if (cfg) apply(cfg); else cover(T.connect);
+poll();
+
+// Kenbe ekran an limen (navigatè ki konnen Wake Lock), epi bouton plen ekran an parèt lè w deplase souri a
+let lock = null; const wl = async () => { try { lock = await navigator.wakeLock?.request("screen"); } catch {} };
+wl(); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && wl());
+let sl; const wake = () => { document.body.classList.add("awake"); clearTimeout(sl); sl = setTimeout(() => document.body.classList.remove("awake"), 3500); };
+addEventListener("pointermove", wake); addEventListener("pointerdown", wake); addEventListener("keydown", (e) => { wake(); if (e.key === "ArrowRight") next(); });
+$("#fs").addEventListener("click", () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}); });
+})();
+</script>
+</body></html>

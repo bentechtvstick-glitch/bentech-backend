@@ -68,7 +68,7 @@ app.use((req, res, next) => {
 
 // Nenpòt chanjman admin nan fè nan panel la (kliyan, pakè, grafik, reglaj…): TV ki konekte yo mete yo ajou touswit.
 // (Demann TV yo li menm voye — /api/devices/… — ak tès yo pa konte.)
-const NO_SYNC = /^\/api\/(signage\/|devices\/|auth\/|galaxy\/xtream\/test|galaxy\/devices\/[^/]+\/(playlists\/[^/]+\/test|commands)|galaxy\/backup|galaxy\/alerts|galaxy\/ai|galaxy\/notes|galaxy\/watch|galaxy\/notify|galaxy\/bills|galaxy\/owner-account|galaxy\/storage|galaxy\/media)/;
+const NO_SYNC = /^\/api\/(signage\/|benpub\/|devices\/|auth\/|galaxy\/xtream\/test|galaxy\/devices\/[^/]+\/(playlists\/[^/]+\/test|commands)|galaxy\/backup|galaxy\/alerts|galaxy\/ai|galaxy\/notes|galaxy\/watch|galaxy\/notify|galaxy\/bills|galaxy\/owner-account|galaxy\/storage|galaxy\/media)/;
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "OPTIONS" && req.path.startsWith("/api/") && !NO_SYNC.test(req.path)) {
     res.on("finish", () => { if (res.statusCode < 400) syncTvs(); });
@@ -475,7 +475,7 @@ mountCollection("chyrons", "chyrons", "id"); // Chyron / Lower third (plizyè, c
 mountGalaxy(app, db, { authenticate, auditLog, syncTvs: () => syncTvs() }); // playlist/aparèy chanje → TV yo mete yo ajou touswit
 // Galaxy TV Stick: sa TV yo ap gade an dirèk, kòmand a distans, ak paj panel /galaxy
 const galaxyLive = mountGalaxyLive(app, db, { authenticate, auditLog });
-mountSignage(app, db, { authenticate, auditLog }); // BenPub: ekran piblisite (tankou Bulletin)
+mountSignage(app, db, { authenticate, auditLog, mediaDir: MEDIA_DIR }); // BenPub: ekran piblisite (tankou Bulletin)
 syncTvs = galaxyLive.broadcastSync; // TV yo mete yo ajou touswit lè panel la chanje yon bagay
 // Kopi done otomatik chak jou (7 dènye yo) + lis/telechajman nan paj Sistèm nan
 mountAutoBackup(app, db, { authenticate, auditLog });

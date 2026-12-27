@@ -3,6 +3,10 @@
 // ak ticker, lè, meteyo, orè pa jou ak lè, epi "anons kominote" ki pase sou ekran plizyè biznis.
 // Panel la jere tout ekran yo. TV a pa bezwen MAC ni playlist IPTV: li parèt ak yon kòd 6 chif, ou antre kòd la nan panel la.
 import crypto from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import express from "express";
+import fs from "node:fs";
 import { fetchWeather } from "./graphics.js";
 
 const ONLINE_MS = 75_000;   // TV a tcheke panel la chak 20 s
@@ -66,13 +70,19 @@ function cleanScreen(s, b) {
   return s;
 }
 
-export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
+export function mountSignage(app, db, { authenticate, auditLog = () => {}, mediaDir = "media" }) {
   const D = () => {
     db.data.signage ||= { screens: [], posts: [] };
-    db.data.signage.screens ||= []; db.data.signage.posts ||= [];
+    db.data.signage.screens ||= []; db.data.signage.posts ||= []; db.data.signage.accounts ||= [];
+    db.data.signage.secret ||= crypto.randomBytes(32).toString("hex");
     return db.data.signage;
   };
   const save = () => db.write().catch(() => {});
+  // Paj web BenPub yo: /benpub/tv (lektè pou nenpòt Smart TV oswa òdinatè) ak /benpub/ (kont biznis)
+  const pub = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "benpub");
+  app.get("/benpub", (req, res) => res.redirect(302, "/benpub/"));
+  app.get("/benpub/tv", (req, res) => res.sendFile(path.join(pub, "tv.html")));
+  app.use("/benpub", express.static(pub, { maxAge: "10m" }));
   const byId = (id) => D().screens.find((s) => s.id === id);
   const online = (s) => Date.now() - (s.lastSeen || 0) < ONLINE_MS;
   const newCode = () => { let c; do c = String(crypto.randomInt(100000, 1000000)); while (D().screens.some((s) => s.code === c)); return c; };
@@ -92,7 +102,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
 
   /** Sa TV a resevwa: atik ekran an + anons kominote yo, ak yon "sig" pou l konnen lè gen chanjman. */
   const configFor = (s) => {
-    const posts = s.community?.on ? D().posts.filter((p) => p.on !== false && (!p.screens?.length || p.screens.includes(s.id))) : [];
+    const posts = s.community?.on ? D().posts.filter((p) => p.on !== false && (p.status || "approved") === "approved" && (!p.screens?.length || p.screens.includes(s.id))) : [];
     const body = {
       id: s.id, name: s.name || "", business: s.business || "",
       orientation: s.orientation || "landscape",
@@ -220,8 +230,127 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
     D().posts = (Array.isArray(req.body?.posts) ? req.body.posts : []).slice(0, 300).map((p) => {
       const it = cleanItem(p); if (!it) return null;
       it.screens = Array.isArray(p.screens) ? p.screens.filter((x) => ids.has(x)) : [];
+      it.status = ["pending", "approved", "rejected"].includes(p.status) ? p.status : "approved";
+      if (p.by) it.by = str(p.by, 20);
+      if (p.postedAt) it.postedAt = +p.postedAt || 0;
       return it;
     }).filter(Boolean);
     save(); res.json({ ok: true, posts: D().posts });
+  });
+
+  // ======================= Kont biznis (tankou bulletin.io) =======================
+  // Chak biznis gen yon kòd (egz: BP-4821) ak yon PIN 6 chif. Li konekte sou /benpub/ (telefòn li),
+  // li chanje sa ki sou ekran pa l yo sèlman, epi li voye anons kominote ke ou apwouve anvan yo pase.
+  const hashPin = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString("hex");
+  const newPin = () => String(crypto.randomInt(100000, 1000000));
+  const newAcctCode = () => { let c; do c = "BP-" + crypto.randomInt(1000, 10000); while (D().accounts.some((a) => a.code === c)); return c; };
+  const sign = (o) => { const b = Buffer.from(JSON.stringify(o)).toString("base64url"); return b + "." + crypto.createHmac("sha256", D().secret).update(b).digest("base64url"); };
+  const unsign = (t) => {
+    const [b, sig] = String(t || "").split("."); if (!b || !sig) return null;
+    const ok = crypto.createHmac("sha256", D().secret).update(b).digest("base64url");
+    if (ok.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(ok), Buffer.from(sig))) return null;
+    try { const o = JSON.parse(Buffer.from(b, "base64url").toString()); return o.exp > Date.now() ? o : null; } catch { return null; }
+  };
+  const acct = (a) => ({ id: a.id, code: a.code, name: a.name, screens: a.screens || [], canPost: a.canPost !== false, createdAt: a.createdAt || 0, lastLogin: a.lastLogin || 0 });
+
+  // --- Panel la (ou) ---
+  app.get("/api/signage/accounts", authenticate, (req, res) => res.json({ ok: true, accounts: D().accounts.map(acct) }));
+  app.post("/api/signage/accounts", authenticate, (req, res) => {
+    const b = req.body || {}; const name = str(b.name, 60);
+    if (!name) return res.status(400).json({ ok: false, error: "Ekri non biznis la." });
+    const ids = new Set(D().screens.map((x) => x.id));
+    const pin = newPin(), salt = rid(16);
+    const a = { id: "A" + rid(7), code: newAcctCode(), name, salt, pinHash: hashPin(pin, salt), screens: (Array.isArray(b.screens) ? b.screens : []).filter((x) => ids.has(x)), canPost: b.canPost !== false, ver: 1, createdAt: Date.now() };
+    D().accounts.push(a); save(); auditLog("benpub-account", `${a.code} ${a.name}`, req.user?.sub || "admin");
+    res.status(201).json({ ok: true, account: acct(a), pin });
+  });
+  app.patch("/api/signage/accounts/:id", authenticate, (req, res) => {
+    const a = D().accounts.find((x) => x.id === req.params.id); if (!a) return res.status(404).json({ ok: false, error: "Kont sa a pa egziste" });
+    const b = req.body || {}; const ids = new Set(D().screens.map((x) => x.id));
+    if (b.name !== undefined) a.name = str(b.name, 60) || a.name;
+    if (b.screens !== undefined) a.screens = (Array.isArray(b.screens) ? b.screens : []).filter((x) => ids.has(x));
+    if (b.canPost !== undefined) a.canPost = !!b.canPost;
+    save(); res.json({ ok: true, account: acct(a) });
+  });
+  /** Nouvo PIN (egz: biznis la bliye l). Ansyen koneksyon yo fèmen. */
+  app.post("/api/signage/accounts/:id/pin", authenticate, (req, res) => {
+    const a = D().accounts.find((x) => x.id === req.params.id); if (!a) return res.status(404).json({ ok: false, error: "Kont sa a pa egziste" });
+    const pin = newPin(); a.salt = rid(16); a.pinHash = hashPin(pin, a.salt); a.ver = (a.ver || 1) + 1;
+    save(); res.json({ ok: true, pin });
+  });
+  app.delete("/api/signage/accounts/:id", authenticate, (req, res) => {
+    const i = D().accounts.findIndex((x) => x.id === req.params.id); if (i < 0) return res.status(404).json({ ok: false, error: "Kont sa a pa egziste" });
+    D().accounts.splice(i, 1); save(); res.json({ ok: true });
+  });
+  /** Apwouve / refize yon anons kominote yon biznis voye. */
+  app.post("/api/signage/posts/:id/status", authenticate, (req, res) => {
+    const p = D().posts.find((x) => x.id === req.params.id); if (!p) return res.status(404).json({ ok: false, error: "Anons sa a pa egziste" });
+    p.status = req.body?.status === "rejected" ? "rejected" : "approved"; save(); res.json({ ok: true, post: p });
+  });
+
+  // --- Biznis la (sou telefòn li) ---
+  const tries = new Map(); // IP → [kantite, depi]
+  app.post("/api/benpub/login", (req, res) => {
+    const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+    const t = tries.get(ip) || [0, Date.now()]; if (Date.now() - t[1] > 15 * 60_000) { t[0] = 0; t[1] = Date.now(); }
+    if (t[0] >= 10) return res.status(429).json({ ok: false, error: "Twòp eseyaj. Eseye ankò nan 15 minit." });
+    const code = String(req.body?.code || "").trim().toUpperCase().replace(/^BP-?/, "BP-"), pin = String(req.body?.pin || "").replace(/\D/g, "");
+    const a = D().accounts.find((x) => x.code === code);
+    if (!a || !pin || hashPin(pin, a.salt) !== a.pinHash) { t[0]++; tries.set(ip, t); return res.status(401).json({ ok: false, error: "Kòd la oswa PIN nan pa bon." }); }
+    tries.delete(ip); a.lastLogin = Date.now(); save();
+    res.json({ ok: true, token: sign({ a: a.id, v: a.ver || 1, exp: Date.now() + 60 * 24 * 3600_000 }), name: a.name });
+  });
+  const biz = (req, res, next) => {
+    const o = unsign(String(req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
+    const a = o && D().accounts.find((x) => x.id === o.a && (x.ver || 1) === o.v);
+    if (!a) return res.status(401).json({ ok: false, error: "Konekte ankò." });
+    req.acct = a; next();
+  };
+  const bizScreen = (s) => ({ id: s.id, name: s.name, business: s.business, online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "",
+    orientation: s.orientation || "landscape", items: s.items || [], ticker: s.ticker || { on: false, text: "", color: "#d4a017" }, transition: s.transition || "fade" });
+  app.get("/api/benpub/me", biz, (req, res) => {
+    const a = req.acct;
+    res.json({ ok: true, name: a.name, code: a.code, canPost: a.canPost !== false,
+      screens: D().screens.filter((s) => s.claimed && (a.screens || []).includes(s.id)).map(bizScreen),
+      posts: D().posts.filter((p) => p.by === a.id) });
+  });
+  app.patch("/api/benpub/screens/:id", biz, (req, res) => {
+    const s = byId(req.params.id);
+    if (!s || !(req.acct.screens || []).includes(s.id)) return res.status(403).json({ ok: false, error: "Ou pa ka chanje ekran sa a." });
+    const b = req.body || {}, allowed = {};
+    if (b.items !== undefined) allowed.items = b.items;
+    if (b.ticker !== undefined) allowed.ticker = { ...(s.ticker || {}), ...b.ticker };
+    if (b.transition !== undefined) allowed.transition = b.transition;
+    cleanScreen(s, allowed); s.updatedAt = Date.now(); s.updatedBy = req.acct.code;
+    save(); res.json({ ok: true, screen: bizScreen(s) });
+  });
+  /** Biznis la voye yon anons kominote: li tann apwobasyon ou anvan l pase sou lòt ekran yo. */
+  app.post("/api/benpub/posts", biz, (req, res) => {
+    const a = req.acct; if (a.canPost === false) return res.status(403).json({ ok: false, error: "Kont ou pa ka voye anons kominote." });
+    if (D().posts.filter((p) => p.by === a.id && p.status === "pending").length >= 10) return res.status(429).json({ ok: false, error: "Ou gen 10 anons k ap tann deja." });
+    const it = cleanItem({ ...(req.body || {}), business: a.name }); if (!it) return res.status(400).json({ ok: false, error: "Anons lan pa konplè." });
+    Object.assign(it, { status: "pending", by: a.id, postedAt: Date.now(), screens: [] });
+    D().posts.push(it); save(); auditLog("benpub-post", `${a.code} → ${it.title || it.url}`, a.code);
+    res.status(201).json({ ok: true, post: it });
+  });
+  app.delete("/api/benpub/posts/:id", biz, (req, res) => {
+    const i = D().posts.findIndex((p) => p.id === req.params.id && p.by === req.acct.id); if (i < 0) return res.status(404).json({ ok: false, error: "Anons sa a pa egziste" });
+    D().posts.splice(i, 1); save(); res.json({ ok: true });
+  });
+  /** Foto oswa videyo biznis la voye depi telefòn li (maks 60 MB). */
+  const TYPES_UP = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
+  app.post("/api/benpub/media", biz, (req, res) => {
+    const ext = TYPES_UP[String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase()];
+    if (!ext) return res.status(400).json({ ok: false, error: "Chwazi yon foto (JPG, PNG) oswa yon videyo (MP4, MOV)." });
+    const MAX = 60 * 1024 * 1024; if (Number(req.headers["content-length"] || 0) > MAX) return res.status(413).json({ ok: false, error: "Fichye a twò gwo (maks 60 MB)." });
+    try { fs.mkdirSync(mediaDir, { recursive: true }); } catch {}
+    const name = `bp-${Date.now().toString(36)}-${rid(8)}.${ext}`, file = path.join(mediaDir, name), out = fs.createWriteStream(file);
+    let size = 0, failed = false; const src = req.raw && typeof req.raw.pipe === "function" ? req.raw : req;
+    src.on("data", (c) => { size += c.length; if (size > MAX && !failed) { failed = true; src.unpipe(out); out.destroy(); fs.rm(file, () => {}); res.status(413).json({ ok: false, error: "Fichye a twò gwo (maks 60 MB)." }); } });
+    src.pipe(out);
+    out.on("finish", () => { if (failed) return; if (size < 100) { fs.rm(file, () => {}); return res.status(400).json({ ok: false, error: "Fichye a vid." }); }
+      const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0];
+      res.json({ ok: true, url: `${proto}://${req.headers.host}/media/${name}`, size }); });
+    out.on("error", () => { if (!failed) { failed = true; res.status(500).json({ ok: false, error: "Pa ka sove fichye a." }); } });
   });
 }
