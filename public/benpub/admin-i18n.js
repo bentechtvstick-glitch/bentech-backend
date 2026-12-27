@@ -752,6 +752,15 @@ window.BENPUB_I18N = {
   "Lyen yon imaj oswa yon videyo": ["Link to an image or a video", "Lien d’une image ou d’une vidéo", "Enlace de una imagen o un video"],
   "Ajoute imaj, videyo oswa anons tèks pou dezyèm zòn nan.": ["Add images, videos or text announcements for the second zone.", "Ajoutez des images, vidéos ou annonces texte pour la deuxième zone.", "Agregue imágenes, videos o anuncios de texto para la segunda zona."],
   "Dezyèm zòn nan aksepte imaj, videyo ak anons tèks sèlman.": ["The second zone accepts images, videos and text announcements only.", "La deuxième zone accepte seulement images, vidéos et annonces texte.", "La segunda zona solo acepta imágenes, videos y anuncios de texto."],
+  "Li etenn: limen l epi klike Sove.": ["It's off: turn it on and click Save.", "Désactivée : activez-la puis Enregistrer.", "Está apagado: actívelo y pulse Guardar."],
+  "Pa gen anons nan lis la: ajoute omwen youn.": ["The list is empty: add at least one item.", "La liste est vide : ajoutez au moins un élément.", "La lista está vacía: agregue al menos uno."],
+  "Dat «Fini» an dwe apre dat «Kòmanse» a.": ["The «Ends» date must be after the «Starts» date.", "La date de fin doit être après la date de début.", "La fecha de fin debe ser posterior a la de inicio."],
+  "Dat «Fini» an pase deja: chanje l oswa efase l.": ["The «Ends» date has already passed: change it or clear it.", "La date de fin est déjà passée : changez-la ou effacez-la.", "La fecha de fin ya pasó: cámbiela o bórrela."],
+  "L ap kòmanse nan dat «Kòmanse» a.": ["It will start at the «Starts» date.", "Elle commencera à la date de début.", "Empezará en la fecha de inicio."],
+  "Pwograme": ["Scheduled", "Programmée", "Programado"],
+  "✓ Sove — l ap kòmanse nan dat «Kòmanse» a.": ["✓ Saved — it will start at the «Starts» date.", "✓ Enregistré — elle commencera à la date de début.", "✓ Guardado — empezará en la fecha de inicio."],
+  "Kite dat yo vid pou l pase touswit, jiskaske w kanpe l.": ["Leave the dates empty to show it right away, until you stop it.", "Laissez les dates vides pour l’afficher tout de suite, jusqu’à l’arrêt.", "Deje las fechas vacías para mostrarlo ya, hasta que lo detenga."],
+  "Efase dat la": ["Clear the date", "Effacer la date", "Borrar la fecha"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

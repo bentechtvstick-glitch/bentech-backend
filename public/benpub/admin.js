@@ -496,18 +496,25 @@ function sgPvFollow(force) {
     if (bc.dirty) return;
     try { const r = await api("GET", "/signage/broadcast"); bc.data = r.broadcast; const b = r.broadcast || {};
       bc.items = (b.items || []).map((x) => ({ ...x })); $("#bcOn").checked = !!b.on; $("#bcMode").value = b.mode || "mix";
-      $("#bcStart").value = dtl(b.start); $("#bcEnd").value = dtl(b.end); bcState(r.active); bcRender(); } catch (e) { toast(e.message); }
+      $("#bcStart").value = dtl(b.start); $("#bcEnd").value = dtl(b.end); bcState(r.active, r.why); bcRender(); } catch (e) { toast(e.message); }
   }
-  const bcState = (active) => { $("#bcState").innerHTML = active ? `<span class="sg-sub active">${esc(t("Ap pase kounye a"))}</span>` : `<span class="sg-sub none">${esc(t("Pa aktif"))}</span>`; };
+  const BC_WHY = { off: "Li etenn: limen l epi klike Sove.", empty: "Pa gen anons nan lis la: ajoute omwen youn.", badRange: "Dat «Fini» an dwe apre dat «Kòmanse» a.",
+    ended: "Dat «Fini» an pase deja: chanje l oswa efase l.", later: "L ap kòmanse nan dat «Kòmanse» a." };
+  const bcState = (active, why) => { $("#bcState").innerHTML = active ? `<span class="sg-sub active">${esc(t("Ap pase kounye a"))}</span>` : `<span class="sg-sub ${why === "later" ? "trial" : "none"}">${esc(t(why === "later" ? "Pwograme" : "Pa aktif"))}</span>${why && BC_WHY[why] ? ` <span class="note">${esc(t(BC_WHY[why]))}</span>` : ""}`; };
   $("#bcAddUrl").addEventListener("click", () => { const u = $("#bcUrl").value.trim(); if (!/^https?:\/\//i.test(u)) return toast(t("Kole yon lyen ki kòmanse ak http:// oswa https://, oswa chwazi yon fichye.")); bc.items.push(sgNewItem(u)); $("#bcUrl").value = ""; bc.dirty = true; bcRender(); });
   $("#bcAddText").addEventListener("click", () => { bc.items.push({ ...sgNewItem(""), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", bg: "", durationSec: 12 }); bc.dirty = true; bcRender(); });
   $("#bcSave").addEventListener("click", async () => {
     const toIso = (v) => (v ? new Date(v).toISOString() : "");
+    const st = $("#bcStart").value ? new Date($("#bcStart").value).getTime() : 0, en = $("#bcEnd").value ? new Date($("#bcEnd").value).getTime() : 0;
+    if ($("#bcOn").checked && !bc.items.length) return setMsg($("#bcMsg"), "Pa gen anons nan lis la: ajoute omwen youn.");
+    if (en && st && en <= st) return setMsg($("#bcMsg"), "Dat «Fini» an dwe apre dat «Kòmanse» a.");
+    if ($("#bcOn").checked && en && en < Date.now()) return setMsg($("#bcMsg"), "Dat «Fini» an pase deja: chanje l oswa efase l.");
     try { const r = await api("PUT", "/signage/broadcast", { on: $("#bcOn").checked, mode: $("#bcMode").value, items: bc.items, start: toIso($("#bcStart").value), end: toIso($("#bcEnd").value) });
-      bc.dirty = false; bc.data = r.broadcast; bcState(r.active); setMsg($("#bcMsg"), r.active ? "✓ Sove — tout ekran yo ap montre l nan mwens pase 30 segonn." : "✓ Sove.", true); } catch (e) { setMsg($("#bcMsg"), e.message); }
+      bc.dirty = false; bc.data = r.broadcast; bcState(r.active, r.why); setMsg($("#bcMsg"), r.active ? "✓ Sove — tout ekran yo ap montre l nan mwens pase 30 segonn." : r.why === "later" ? "✓ Sove — l ap kòmanse nan dat «Kòmanse» a." : "✓ Sove.", true); } catch (e) { setMsg($("#bcMsg"), e.message); }
   });
   $("#bcStop").addEventListener("click", async () => { $("#bcOn").checked = false; $("#bcSave").click(); });
   ["#bcOn", "#bcMode", "#bcStart", "#bcEnd"].forEach((x) => $(x).addEventListener("change", () => (bc.dirty = true)));
+  $("#bcBox").addEventListener("click", (e) => { const c = e.target.closest("[data-bcclr]"); if (!c) return; $("#" + c.dataset.bcclr).value = ""; bc.dirty = true; });
   $("#bcBox").addEventListener("input", (e) => { if (e.target.closest("[data-sgi]")) bc.dirty = true; });
 
   // --- Chanje tout ekran yo an menm tan ---

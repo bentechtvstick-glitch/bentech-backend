@@ -320,7 +320,10 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   });
 
   // ======================= Anons pou tout ekran yo =======================
-  app.get("/api/signage/broadcast", authenticate, (req, res) => res.json({ ok: true, broadcast: D().broadcast || null, active: !!bcActive() }));
+  /** Poukisa anons lan pa pase (pou panel la ka di l klè). */
+  const bcWhy = () => { const b = D().broadcast; if (!b?.on) return "off"; if (!(b.items || []).length) return "empty"; const n = Date.now();
+    if (b.end && b.start && b.end <= b.start) return "badRange"; if (b.end && n > b.end) return "ended"; if (b.start && n < b.start) return "later"; return ""; };
+  app.get("/api/signage/broadcast", authenticate, (req, res) => res.json({ ok: true, broadcast: D().broadcast || null, active: !!bcActive(), why: bcWhy() }));
   app.put("/api/signage/broadcast", authenticate, (req, res) => {
     const b = req.body || {}, ids = new Set(D().screens.map((x) => x.id));
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 20).map(cleanItem).filter(Boolean);
@@ -329,7 +332,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       start: Number.isFinite(start) ? start : 0, end: Number.isFinite(end) ? end : 0,
       screens: (Array.isArray(b.screens) ? b.screens : []).filter((x) => ids.has(x)), updatedAt: Date.now() };
     save(); auditLog("signage-broadcast", `${D().broadcast.on ? "ON" : "OFF"} ${D().broadcast.mode} ${items.length} atik`, req.user?.sub || "admin");
-    res.json({ ok: true, broadcast: D().broadcast, active: !!bcActive() });
+    res.json({ ok: true, broadcast: D().broadcast, active: !!bcActive(), why: bcWhy() });
   });
 
   // ======================= Kont biznis (tankou bulletin.io) =======================
