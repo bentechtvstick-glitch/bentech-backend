@@ -376,6 +376,13 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .sg-sw{display:inline-flex;gap:5px;margin-right:6px}.sg-sw button{width:26px;height:26px;border-radius:7px;border:2px solid var(--line2);cursor:pointer;padding:0}.sg-sw button.on{outline:2px solid #fff;outline-offset:2px}
 .sg-pvmedia.fx-fade{animation:sgfade .6s ease}.sg-pvmedia.fx-slide{animation:sgslide .6s ease}.sg-pvmedia.fx-zoom>:not(.sg-pvtag){animation:sgkb var(--kb,10s) linear forwards}
 @keyframes sgfade{from{opacity:0}to{opacity:1}}@keyframes sgslide{from{transform:translateX(100%)}to{transform:none}}@keyframes sgkb{from{transform:scale(1)}to{transform:scale(1.1)}}
+.sg-ed{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto;padding-top:0;padding-bottom:0;gap:0;overscroll-behavior:contain}
+.sg-ed>.cardhead{position:sticky;top:0;z-index:4;background:var(--surface);padding:18px 0 12px;margin:0;flex-wrap:wrap;gap:8px}
+.sgsec{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:12px}.sgsec-h{display:flex;align-items:center;gap:10px}.sgsec-h h3{margin:0;font-size:15px}
+.sgsec.tkcol>:not(.tkfoldhead){display:none!important}.sgsec.tkcol .gxfold i{transform:rotate(-90deg)}.sgsec-h>.gxfold{margin-left:auto}
+.sg-edfoot{position:sticky;bottom:0;z-index:4;background:var(--surface);border-top:1px solid var(--line);padding:12px 0 14px;display:flex;flex-direction:column;gap:6px}
+.sg-cols{align-items:start}.sg-left .cardhead{flex-wrap:wrap;row-gap:6px}.sg-left .cardhead .note{white-space:nowrap}.sg-left .sg-pvcard{position:sticky;top:84px;z-index:2}
+@media (max-width:1100px){.sg-ed{position:static;max-height:none;overflow:visible}.sg-left .sg-pvcard{position:static}}
 .sg-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
 .sg-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
 .sg-row:hover,.sg-row.on{border-color:var(--blue2)}.sg-row .dot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}.sg-row .dot.ok{background:#22c55e;box-shadow:0 0 8px #22c55e}
@@ -1297,6 +1304,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
     <!-- BenPub: ekran piblisite pou biznis (tankou Bulletin) -->
     <main data-pane="sg" hidden>
       <div class="pagehead"><div><h1 style="display:flex;align-items:center;gap:14px"><img src="benpub.png" alt="BenPub" style="height:54px"> Ekran piblisite</h1><p>TV nan biznis yo: imaj, videyo, paj web ak YouTube an woulo, ak ticker, lè, meteyo, orè ak anons kominote.</p></div><span class="msg" id="sgMsg"></span></div>
+      <div class="gxfoldall" style="margin-bottom:10px"><button class="btn small" type="button" data-tkfoldall="0">▾ Ouvri tout</button><button class="btn small" type="button" data-tkfoldall="1">▸ Kache tout</button></div>
       <div class="cols sg-cols">
         <div class="sg-left">
         <div class="card sg-pvcard" id="sgPvCard" hidden>
@@ -1337,12 +1345,15 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
           </div>
         </div>
         </div>
-        <div class="card" id="sgEd" hidden>
+        <div class="card sg-ed" id="sgEd" hidden>
           <div class="cardhead"><h2 id="sgEdTitle">Ekran</h2><span id="sgEdState"></span></div>
+          <div class="sgsec"><div class="sgsec-h"><h3>Enfòmasyon ekran an</h3></div>
           <div class="row2"><div class="field"><label for="sgName">Non ekran an</label><input type="text" id="sgName" maxlength="60"></div>
             <div class="field"><label for="sgBiz">Biznis</label><input type="text" id="sgBiz" maxlength="60"></div></div>
           <div class="row2"><div class="field"><label for="sgCity">Vil oswa ZIP code (pou meteyo)</label><input type="text" id="sgCity" maxlength="40" placeholder="Egz: 33150 oswa Miami Gardens, FL"></div>
             <div class="field"><label for="sgOrient">Pozisyon TV a</label><select id="sgOrient"><option value="landscape">Orizontal (nòmal)</option><option value="portrait">Vètikal (TV a kanpe)</option></select></div></div>
+          </div>
+          <div class="sgsec"><div class="sgsec-h"><h3>Aparans</h3></div>
           <div class="row2"><div class="field"><label for="sgTrans">Efè ant chak atik (slideshow)</label><select id="sgTrans"><option value="fade">Fondi (fade)</option><option value="slide">Glise (slide)</option><option value="zoom">Zoom dousman (Ken Burns)</option><option value="none">Okenn</option></select></div><div></div></div>
           <div class="sg-toggles">
             <label class="inline"><span class="sw"><input type="checkbox" id="sgClock"><i></i></span> Lè</label>
@@ -1352,9 +1363,12 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
             <label class="inline"><span class="sw"><input type="checkbox" id="sgProg"><i></i></span> Ba pwogrè</label>
             <label class="inline"><span class="sw"><input type="checkbox" id="sgComm"><i></i></span> Anons kominote, 1 chak <input type="number" id="sgEvery" min="1" max="20" value="3" style="width:64px"> atik</label>
           </div>
+          </div>
+          <div class="sgsec"><div class="sgsec-h"><h3>Ticker</h3></div>
           <div class="field"><label class="inline"><span class="sw"><input type="checkbox" id="sgTkOn"><i></i></span> Ticker anba ekran an</label>
             <div style="display:flex;gap:8px"><input type="text" id="sgTk" maxlength="500" data-emoji placeholder="Egz: 🍔 Spesyal jodi a: 2 burger pou $10 • Louvri 7 jou sou 7" style="flex:1"><input type="color" id="sgTkColor" value="#d4a017" title="Koulè bann nan" style="width:48px;padding:2px"></div></div>
-          <h3 style="margin-top:6px">Sa ekran an montre</h3>
+          </div>
+          <div class="sgsec"><div class="sgsec-h"><h3>Sa ekran an montre</h3></div>
           <div class="sg-additem">
             <input type="url" id="sgUrl" maxlength="600" placeholder="Lyen imaj, videyo, paj web oswa YouTube" style="flex:1;min-width:220px">
             <button class="btn small" type="button" data-upload="sgUrl">📤 Chwazi yon fichye</button>
@@ -1363,11 +1377,14 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
           </div>
           <span class="note" data-upmsg="sgUrl"></span>
           <div id="sgItems" class="sg-items"></div>
-          <div class="btns" style="justify-content:space-between;margin-top:14px">
+          </div>
+          <div class="sg-edfoot">
+          <div class="btns" style="justify-content:space-between">
             <div class="inline"><button class="btn danger small" type="button" id="sgDel">Efase ekran an</button><button class="btn small" type="button" id="sgCopy">Kopye lis la sou lòt ekran…</button></div>
             <button class="btn primary" type="button" id="sgSave">Sove</button>
           </div>
           <span class="msg" id="sgEdMsg"></span>
+          </div>
         </div>
       </div>
       <div class="card" style="margin-top:20px">
@@ -4742,7 +4759,7 @@ function gxLabels() { const wxs = $('[data-g="weather.scope"]').value; $("#gxWxS
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-gxfoldall]"); if (!b) return; const col = b.dataset.gxfoldall === "1"; boxes().forEach((box, i) => set(box, i, col)); save(); });
 })();
 // Paj Ticker ak Media Ads: chak seksyon gen yon bouton pou ouvri l oswa kache l (navigatè a sonje chwa a)
-for (const [paneName, KEY] of [["tk", "tkFold"], ["ads", "adFold"], ["cy", "cyFold"]]) {
+for (const [paneName, KEY] of [["tk", "tkFold"], ["ads", "adFold"], ["cy", "cyFold"], ["sg", "sgFold"]]) {
   const pane = $(`main[data-pane="${paneName}"]`); if (!pane) continue;
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
@@ -4755,7 +4772,11 @@ for (const [paneName, KEY] of [["tk", "tkFold"], ["ads", "adFold"], ["cy", "cyFo
     const chips = head.querySelector(":scope > .chips"); if (chips) { head.insertBefore(btn, chips); chips.style.flexBasis = "100%"; } else head.appendChild(btn);
     items.push(set); set(key in st ? !!st[key] : defCol);
   };
-  if (paneName === "cy") {
+  if (paneName === "sg") {
+    // BenPub: seksyon editè a (bò dwat) + kat yo (Preview, Ekran yo, Anons kominote)
+    pane.querySelectorAll("#sgEd .sgsec").forEach((sec, i) => { const head = sec.querySelector(":scope > .sgsec-h"); if (head) add(sec, head, "s" + i, false); });
+    pane.querySelectorAll(".card:not(#sgEd)").forEach((card, i) => { const head = card.querySelector(":scope > .cardhead"); if (head) add(card, head, "c" + i, false); });
+  } else   if (paneName === "cy") {
     // Chyron: 3 seksyon fòm nan (1 Kontni, 2 Pozisyon, 3 Aparans) + lis chyron yo
     pane.querySelectorAll(".cy-form > .cysec").forEach((sec, i) => { const head = sec.querySelector(":scope > .cysec-h"); if (head) add(sec, head, "s" + i, i > 0); });
     pane.querySelectorAll(".card:not(.cy-form):not(.cy-prevcard)").forEach((card, i) => { const head = card.querySelector(":scope > .cardhead"); if (head) add(card, head, "c" + i, false); });
