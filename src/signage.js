@@ -6,7 +6,8 @@ import crypto from "node:crypto";
 import { fetchWeather } from "./graphics.js";
 
 const ONLINE_MS = 75_000;   // TV a tcheke panel la chak 20 s
-const TYPES = ["image", "video", "web", "youtube"];
+const TYPES = ["image", "video", "web", "youtube", "text"];
+const TRANSITIONS = ["fade", "slide", "zoom", "none"];
 const DAYS = [0, 1, 2, 3, 4, 5, 6]; // 0 = dimanch
 
 const str = (v, n = 200) => String(v ?? "").trim().slice(0, n);
@@ -19,7 +20,9 @@ const rid = (n = 8) => crypto.randomBytes(n).toString("base64url").slice(0, n);
 /** Yon atik (imaj, videyo, paj web, YouTube) ak orè li. */
 function cleanItem(x) {
   const url = str(x?.url, 600);
-  if (!isUrl(url)) return null;
+  const isText = x?.type === "text"; // anons tèks: tit + mesaj (+ foto dèyè), pa bezwen lyen
+  if (!isText && !isUrl(url)) return null;
+  if (isText && !str(x?.title) && !str(x?.text)) return null;
   let type = TYPES.includes(x?.type) ? x.type : guessType(url);
   const days = Array.isArray(x?.days) ? [...new Set(x.days.map(Number).filter((d) => DAYS.includes(d)))].sort() : [];
   return {
@@ -33,6 +36,7 @@ function cleanItem(x) {
     from: hhmm(x?.from), to: hhmm(x?.to), // vid = tout jounen an
     startDate: ymd(x?.startDate), endDate: ymd(x?.endDate),
     mute: x?.mute !== false,    // videyo / YouTube san son pa defo (yon biznis pa vle bri)
+    ...(isText ? { url: "", text: str(x?.text, 400), color: /^#[0-9a-f]{6}$/i.test(x?.color || "") ? x.color : "#e11d48", bg: isUrl(x?.bg) ? str(x.bg, 600) : "" } : {}),
   };
 }
 export function guessType(url) {
@@ -53,6 +57,7 @@ function cleanScreen(s, b) {
   if (b.ticker !== undefined) s.ticker = { on: !!b.ticker?.on, text: str(b.ticker?.text, 500), speed: num(b.ticker?.speed, 5, 1, 10), color: /^#[0-9a-f]{6}$/i.test(b.ticker?.color || "") ? b.ticker.color : "#d4a017" };
   if (b.community !== undefined) s.community = { on: !!b.community?.on, every: num(b.community?.every, 3, 1, 20) };
   if (b.logo !== undefined) s.logo = b.logo !== false;
+  if (b.transition !== undefined) s.transition = TRANSITIONS.includes(b.transition) ? b.transition : "fade";
   if (b.items !== undefined) s.items = (Array.isArray(b.items) ? b.items : []).slice(0, 200).map(cleanItem).filter(Boolean);
   if (b.blocked !== undefined) s.blocked = !!b.blocked;
   return s;
@@ -88,7 +93,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
     const body = {
       id: s.id, name: s.name || "", business: s.business || "",
       orientation: s.orientation || "landscape",
-      clock: s.clock !== false, logo: s.logo !== false,
+      clock: s.clock !== false, logo: s.logo !== false, transition: s.transition || "fade",
       weather: s.weather && s.city ? weatherFor(s.city) : null,
       ticker: s.ticker?.on && s.ticker.text ? s.ticker : null,
       items: (s.items || []).filter((i) => i.on !== false),
@@ -132,7 +137,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
   // ---------------- Panel la ----------------
   const present = (s) => ({
     id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape",
-    clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
+    clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
     items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", ip: s.ip || "",
     online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "", createdAt: s.createdAt || 0,
   });
