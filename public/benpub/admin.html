@@ -8,6 +8,18 @@
 .bp-wrap{padding:24px 26px 60px;max-width:1600px;margin:0 auto}
 .bp-login{max-width:460px;margin:12vh auto;text-align:center}.bp-login img{width:60%;margin-bottom:20px}
 .sg-ed{top:84px}
+.bp-views{display:inline-flex;margin:0 0 18px}.bp-views button.on{background:var(--blue2);color:#fff}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:10px}
+.wl{display:flex;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--field);color:inherit;cursor:pointer;text-align:left;font:inherit}
+.wl:hover{border-color:var(--blue2)}.wl.off{opacity:.6}
+.wl-media{position:relative;aspect-ratio:16/9;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:28px}.wl-media video{width:100%;height:100%;object-fit:cover}
+.wl-idle{font-size:14px;color:var(--dim)}.wl-ic{position:absolute;right:6px;bottom:4px;font-size:16px}
+.wl-text>div{background:rgba(255,255,255,.94);color:#111;border-radius:6px;padding:6px 8px;max-width:80%;display:flex;flex-direction:column}.wl-text b{font-size:13px}.wl-text small{font-size:10px;color:#444}
+.wl-cap{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:8px 10px;align-items:center}.wl-cap small{grid-column:2;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wl-cap .dot{width:9px;height:9px;border-radius:50%;background:#64748b}.wl-cap .dot.ok{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.bk-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.bk-row>input[type=checkbox]{width:18px;height:18px}
+table.rep{width:100%;border-collapse:collapse;font-size:14px}table.rep th,table.rep td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.rep th{color:var(--dim);font-weight:600}
+.rep-bar{display:inline-block;width:70px;height:7px;background:rgba(255,255,255,.1);border-radius:4px;margin-right:6px;vertical-align:middle;overflow:hidden}.rep-bar i{display:block;height:100%;background:#22c55e}
+table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.rep .dot.ok{background:#22c55e}
 .sg-pform{display:grid;grid-template-columns:1fr;gap:8px;padding:10px 12px 14px;margin:0 0 6px;border-radius:10px;background:rgba(0,0,0,.18)}.sg-pform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
 </style></head><body>
 <header class="bp-top"><img src="/benpub/logo.png" alt="BenPub"><b>BenPub · Admin</b>
@@ -18,6 +30,8 @@
     <!-- BenPub: ekran piblisite pou biznis (tankou Bulletin) -->
     <main data-pane="sg">
       <div class="pagehead"><div><h1 style="display:flex;align-items:center;gap:14px"><img src="/benpub/logo.png" alt="BenPub" style="height:54px"> Ekran piblisite</h1><p>TV nan biznis yo: imaj, videyo, paj web ak YouTube an woulo, ak ticker, lè, meteyo, orè ak anons kominote.</p></div><span class="msg" id="sgMsg"></span></div>
+      <div class="seg bp-views" id="bpViews" role="tablist"><button type="button" data-v="one">📺 Ekran pa ekran</button><button type="button" data-v="all">🖥 Tout ekran yo</button><button type="button" data-v="rep">📊 Rapò</button></div>
+      <div id="bpViewOne">
       <div class="gxfoldall" style="margin-bottom:10px"><button class="btn small" type="button" data-tkfoldall="0">▾ Ouvri tout</button><button class="btn small" type="button" data-tkfoldall="1">▸ Kache tout</button></div>
       <div class="cols sg-cols">
         <div class="sg-left">
@@ -129,6 +143,44 @@
           <div id="sgPlans"></div>
           <div class="inline" style="margin-top:8px"><button class="btn small" type="button" id="sgPlanAdd">+ Ajoute yon plan</button><label class="inline note">Esè gratis <input type="number" id="sgTrialDays" min="0" max="90" style="width:70px"> jou</label><span style="flex:1"></span><button class="btn primary small" type="button" id="sgPlansSave">Sove plan yo</button></div>
         </details>
+      </div>
+      </div>
+      <div id="bpViewAll" hidden>
+        <div class="card"><div class="cardhead"><h2>🖥 Tout ekran yo an dirèk</h2><span class="note" id="wallCount"></span></div>
+          <p class="note">Chak kare montre sa TV a ap pase kounye a (mete l ajou chak 5 segonn). Klike yon ekran pou w louvri l.</p>
+          <div id="wall" class="wall"></div></div>
+        <div class="cols" style="margin-top:20px">
+          <div class="card" id="bcBox"><div class="cardhead"><h2>📢 Anons pou tout ekran yo</h2><span id="bcState"></span></div>
+            <p class="note">Egz: yon anons Nwèl, yon pwomosyon, oswa yon mesaj ijan. Li parèt sou tout ekran kliyan yo an menm tan.</p>
+            <label class="inline"><span class="sw"><input type="checkbox" id="bcOn"><i></i></span> Limen</label>
+            <div class="row2"><div class="field"><label for="bcMode">Kijan li pase</label><select id="bcMode"><option value="mix">Melanje ak sa chak ekran genyen deja</option><option value="takeover">Se sèl li ki pase (li ranplase tout lòt bagay)</option></select></div><div></div></div>
+            <div class="row2"><div class="field"><label for="bcStart">Kòmanse (si w vle)</label><input type="datetime-local" id="bcStart"></div><div class="field"><label for="bcEnd">Fini (si w vle)</label><input type="datetime-local" id="bcEnd"></div></div>
+            <div class="sg-additem"><input type="url" id="bcUrl" maxlength="600" placeholder="Lyen imaj, videyo, paj web oswa YouTube" style="flex:1;min-width:200px"><button class="btn small" type="button" data-upload="bcUrl">📤 Chwazi yon fichye</button><button class="btn primary small" type="button" id="bcAddUrl">+ Ajoute</button><button class="btn small" type="button" id="bcAddText">📝 + Anons tèks</button></div>
+            <span class="note" data-upmsg="bcUrl"></span>
+            <div id="bcItems" class="sg-items"></div>
+            <div class="btns" style="justify-content:space-between;margin-top:12px"><button class="btn small" type="button" id="bcStop">⏹ Kanpe l</button><button class="btn primary" type="button" id="bcSave">Sove</button></div>
+            <span class="msg" id="bcMsg"></span></div>
+          <div class="card" id="bkBox"><div class="cardhead"><h2>⚙️ Chanje tout ekran yo an menm tan</h2></div>
+            <p class="note">Tcheke sa w vle chanje sèlman. Rès reglaj chak ekran yo pa chanje.</p>
+            <div class="bk-row"><input type="checkbox" id="bkTkU" data-use><b>Ticker</b><label class="inline"><span class="sw"><input type="checkbox" id="bkTkOn" checked><i></i></span></label><input type="text" id="bkTk" maxlength="500" placeholder="Tèks ticker a" style="flex:1;min-width:160px"><input type="color" id="bkTkColor" value="#d4a017" style="width:44px;padding:2px"></div>
+            <div class="bk-row"><input type="checkbox" id="bkTrU" data-use><b>Efè ant chak atik (slideshow)</b><select id="bkTr" style="width:auto"><option value="fade">Fondi (fade)</option><option value="slide">Glise (slide)</option><option value="zoom">Zoom dousman (Ken Burns)</option><option value="none">Okenn</option></select></div>
+            <div class="bk-row"><input type="checkbox" id="bkClU" data-use><b>Lè</b><span class="sw"><input type="checkbox" id="bkCl" checked><i></i></span></div>
+            <div class="bk-row"><input type="checkbox" id="bkDaU" data-use><b>Jou ak dat</b><span class="sw"><input type="checkbox" id="bkDa" checked><i></i></span></div>
+            <div class="bk-row"><input type="checkbox" id="bkWxU" data-use><b>Meteyo</b><span class="sw"><input type="checkbox" id="bkWx" checked><i></i></span></div>
+            <div class="bk-row"><input type="checkbox" id="bkLoU" data-use><b>Logo BenPub</b><span class="sw"><input type="checkbox" id="bkLo" checked><i></i></span></div>
+            <div class="bk-row"><input type="checkbox" id="bkPrU" data-use><b>Ba pwogrè</b><span class="sw"><input type="checkbox" id="bkPr" checked><i></i></span></div>
+            <div class="bk-row"><input type="checkbox" id="bkCoU" data-use><b>Anons kominote</b><span class="sw"><input type="checkbox" id="bkCo" checked><i></i></span><span class="note">1 chak</span><input type="number" id="bkEvery" min="1" max="20" value="3" style="width:64px"><span class="note">atik</span></div>
+            <div class="btns"><button class="btn primary" type="button" id="bkApply">Aplike sou tout ekran yo</button></div>
+            <span class="msg" id="bkMsg"></span></div>
+        </div>
+      </div>
+      <div id="bpViewRep" hidden>
+        <div class="card"><div class="cardhead"><h2>📊 Rapò ekran yo</h2><div class="inline"><select id="repDays" style="width:auto"><option value="1">Jodi a</option><option value="7" selected>7 dènye jou</option><option value="30">30 dènye jou</option><option value="60">60 dènye jou</option></select><button class="btn small" type="button" id="repCsv">⬇ CSV</button></div></div>
+          <p class="note">Konbyen tan chak ekran te sou entènèt, ak sa ki pase plis sou li. Panel la konte depi jodi a.</p>
+          <div id="repScreens" style="overflow-x:auto"></div></div>
+        <div class="card" style="margin-top:20px"><div class="cardhead"><h2>🤝 Anons kominote</h2></div>
+          <p class="note">Konbyen fwa anons chak biznis pase sou ekran lòt biznis yo. Itil pou montre yon kliyan sa l peye a.</p>
+          <div id="repComm" style="overflow-x:auto"></div></div>
       </div>
     </main>
 </div>

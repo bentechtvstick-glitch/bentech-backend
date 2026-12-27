@@ -109,6 +109,13 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   };
 
   /** Sa TV a resevwa: atik ekran an + anons kominote yo, ak yon "sig" pou l konnen lè gen chanjman. */
+  // Anons pou tout ekran yo (panel → «Tout ekran yo»): «takeover» = se sèl li ki pase; «mix» = li ajoute nan lis chak ekran
+  const bcActive = () => { const b = D().broadcast; if (!b?.on || !(b.items || []).length) return null; const n = Date.now(); if (b.start && n < b.start) return null; if (b.end && n > b.end) return null; return b; };
+  const broadcastFor = (s) => {
+    const b = bcActive(); if (!b || (b.screens?.length && !b.screens.includes(s.id))) return {};
+    const items = b.items.filter((i) => i.on !== false).map((i) => ({ ...i, broadcast: true }));
+    return b.mode === "takeover" ? { items, community: null, broadcast: b.id } : { items: [...items, ...(s.items || []).filter((i) => i.on !== false)], broadcast: b.id };
+  };
   const configFor = (s) => {
     const posts = s.community?.on ? D().posts.filter((p) => p.on !== false && (p.status || "approved") === "approved" && (!p.screens?.length || p.screens.includes(s.id))) : [];
     const body = {
@@ -119,6 +126,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       ticker: s.ticker?.on && s.ticker.text ? s.ticker : null,
       items: (s.items || []).filter((i) => i.on !== false),
       community: posts.length ? { every: s.community.every || 3, items: posts } : null,
+      ...broadcastFor(s),
       blocked: !!s.blocked,
       update: s.updReq || 0, // panel la peze «Voye mizajou»
     };
@@ -149,6 +157,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const s = byId(req.params.id);
     if (!s || s.key !== String(req.query.k || req.headers["x-screen-key"] || "")) return res.status(404).json({ ok: false, error: "unknown" });
     s.lastSeen = Date.now(); s.ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+    if (s.claimed) track(s, req.query.now ? str(req.query.now, 120) : "");
     if (req.query.now) s.nowPlaying = str(req.query.now, 120);
     if (req.query.v) s.appVersion = str(req.query.v, 20);
     if (req.query.upd !== undefined) s.updState = str(req.query.upd, 80);
@@ -260,6 +269,58 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       return it;
     }).filter(Boolean);
     save(); res.json({ ok: true, posts: D().posts });
+  });
+
+  // ======================= Rapò: konbyen tan chak ekran sou entènèt, konbyen fwa chak anons pase =======================
+  // TV a mande panel la chak ~20 s: chak demann = 1/3 minit sou entènèt. Lè non sa k ap pase a chanje = 1 fwa li pase.
+  const dayKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
+  const track = (s, now) => {
+    const st = (D().stats ||= {}), k = dayKey(), d = ((st[s.id] ||= {})[k] ||= { polls: 0, plays: {} });
+    const gap = Date.now() - (s.lastPollAt || 0); s.lastPollAt = Date.now();
+    if (gap > 5000) d.polls++;                                 // pa konte 2 fwa si TV a mande 2 fwa an menm tan
+    if (now && now !== s.lastCounted) { d.plays[now] = (d.plays[now] || 0) + 1; s.lastCounted = now; }
+    if (Math.random() < 0.01) { const old = dayKey(Date.now() - 62 * 86400_000); for (const id of Object.keys(st)) for (const day of Object.keys(st[id])) if (day < old) delete st[id][day]; }
+  };
+  /** Rapò pou X dènye jou yo: minit sou entènèt, % tan, atik ki pase plis yo. */
+  app.get("/api/signage/report", authenticate, (req, res) => {
+    const days = num(req.query.days, 7, 1, 60), st = D().stats || {}, from = dayKey(Date.now() - (days - 1) * 86400_000);
+    const posts = new Map(D().posts.map((p) => [p.title || p.business || String(p.url || "").split("/").pop().slice(0, 60), p]));
+    const screens = D().screens.filter((x) => x.claimed).map((sc) => {
+      let polls = 0; const plays = {};
+      for (const [day, d] of Object.entries(st[sc.id] || {})) if (day >= from) { polls += d.polls || 0; for (const [l, n] of Object.entries(d.plays || {})) plays[l] = (plays[l] || 0) + n; }
+      const mins = Math.round(polls / 3), total = days * 1440;
+      return { id: sc.id, name: sc.name, business: sc.business, online: online(sc), mins, pct: Math.min(100, Math.round((mins / total) * 1000) / 10),
+        plays: Object.entries(plays).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([label, n]) => ({ label, n, community: posts.has(label), by: posts.get(label)?.business || "" })) };
+    });
+    // Anons kominote: total sou tout ekran yo (pou montre biznis yo konbyen fwa anons yo pase)
+    const comm = {};
+    for (const sc of screens) for (const p of sc.plays) if (p.community) { const c = (comm[p.label] ||= { label: p.label, by: p.by, n: 0, screens: 0 }); c.n += p.n; c.screens++; }
+    res.json({ ok: true, days, screens, community: Object.values(comm).sort((a, b) => b.n - a.n) });
+  });
+
+  // ======================= Chanje tout ekran yo an menm tan =======================
+  const BULK = ["transition", "clock", "weather", "logo", "date", "progress", "ticker", "community", "orientation"];
+  app.post("/api/signage/bulk", authenticate, (req, res) => {
+    const set = req.body?.set || {}, ids = Array.isArray(req.body?.ids) ? req.body.ids : null, body = {};
+    for (const k of BULK) if (set[k] !== undefined) body[k] = set[k];
+    if (!Object.keys(body).length) return res.status(400).json({ ok: false, error: "Chwazi omwen yon bagay pou chanje." });
+    const list = D().screens.filter((x) => x.claimed && (!ids || ids.includes(x.id)));
+    for (const sc of list) { const b = { ...body }; if (b.ticker) b.ticker = { ...(sc.ticker || {}), ...b.ticker }; cleanScreen(sc, b); sc.updatedAt = Date.now(); }
+    save(); auditLog("signage-bulk", `${Object.keys(body).join(",")} → ${list.length} ekran`, req.user?.sub || "admin");
+    res.json({ ok: true, changed: list.length });
+  });
+
+  // ======================= Anons pou tout ekran yo =======================
+  app.get("/api/signage/broadcast", authenticate, (req, res) => res.json({ ok: true, broadcast: D().broadcast || null, active: !!bcActive() }));
+  app.put("/api/signage/broadcast", authenticate, (req, res) => {
+    const b = req.body || {}, ids = new Set(D().screens.map((x) => x.id));
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 20).map(cleanItem).filter(Boolean);
+    const start = b.start ? Date.parse(b.start) : 0, end = b.end ? Date.parse(b.end) : 0;
+    D().broadcast = { id: rid(), on: !!b.on && items.length > 0, mode: b.mode === "takeover" ? "takeover" : "mix", items,
+      start: Number.isFinite(start) ? start : 0, end: Number.isFinite(end) ? end : 0,
+      screens: (Array.isArray(b.screens) ? b.screens : []).filter((x) => ids.has(x)), updatedAt: Date.now() };
+    save(); auditLog("signage-broadcast", `${D().broadcast.on ? "ON" : "OFF"} ${D().broadcast.mode} ${items.length} atik`, req.user?.sub || "admin");
+    res.json({ ok: true, broadcast: D().broadcast, active: !!bcActive() });
   });
 
   // ======================= Kont biznis (tankou bulletin.io) =======================

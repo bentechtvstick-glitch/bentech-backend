@@ -151,8 +151,12 @@ function sgItemHtml(it, i, kind) {
 function sgRenderItems() { if (typeof sgPv !== "undefined" && sgPv.mode === "pv" && !sgPv.cur && !$("#sgPvCard").hidden) setTimeout(sgPvNext, 50);
   $("#sgItems").innerHTML = sg.items.length ? sg.items.map((it, i) => sgItemHtml(it, i, "i")).join("") : `<p class="note">${esc(t("Ekran sa a poko gen anyen. Ajoute yon imaj, yon videyo, yon paj web oswa yon lyen YouTube."))}</p>`; }
 function sgRenderPosts() { $("#sgPosts").innerHTML = sg.posts.length ? sg.posts.map((it, i) => sgItemHtml(it, i, "p")).join("") : `<p class="note">${esc(t("Poko gen anons kominote."))}</p>`; }
-const sgList = (k) => (k === "p" ? sg.posts : sg.items);
-const sgDirty = (k) => { if (k === "p") sg.pDirty = true; else sg.dirty = true; };
+const sgList = (k) => (k === "p" ? sg.posts : k === "b" ? bc.items : sg.items);
+const sgDirty = (k) => { if (k === "p") sg.pDirty = true; else if (k === "b") bc.dirty = true; else sg.dirty = true; };
+const sgRerender = (k) => (k === "p" ? sgRenderPosts() : k === "b" ? bcRender() : sgRenderItems());
+// ---- «Tout ekran yo»: anons pou tout ekran yo (broadcast) ----
+let bc = { items: [], dirty: false, data: null };
+function bcRender() { const box = $("#bcItems"); if (box) box.innerHTML = bc.items.length ? bc.items.map((it, i) => sgItemHtml(it, i, "b")).join("") : `<p class="note">${esc(t("Ajoute anons ki pou parèt sou tout ekran yo."))}</p>`; }
 function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).slice(2, 10), type: sgGuess(url), url, title: "", durationSec: sgGuess(url) === "youtube" ? 60 : sgGuess(url) === "web" ? 30 : 10, on: true, days: [], from: "", to: "", startDate: "", endDate: "", mute: true, ...extra }; }
 {
   const pane = $('main[data-pane="sg"]');
@@ -165,8 +169,8 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     const d = e.target.closest("[data-sgday]");
     if (d) { const n = +d.dataset.sgday; it.days = (it.days || []).includes(n) ? it.days.filter((x) => x !== n) : [...(it.days || []), n].sort(); d.classList.toggle("on"); sgDirty(k); return; }
     const mv = e.target.closest("[data-sgmv]");
-    if (mv) { const j = i + +mv.dataset.sgmv; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; sgDirty(k); return k === "p" ? sgRenderPosts() : sgRenderItems(); }
-    if (e.target.closest("[data-sgrm]")) { L.splice(i, 1); sgDirty(k); return k === "p" ? sgRenderPosts() : sgRenderItems(); }
+    if (mv) { const j = i + +mv.dataset.sgmv; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; sgDirty(k); return sgRerender(k); }
+    if (e.target.closest("[data-sgrm]")) { L.splice(i, 1); sgDirty(k); return sgRerender(k); }
   });
   const onEdit = (e) => {
     const f = e.target.dataset.f, box = e.target.closest("[data-sgi]");
@@ -183,10 +187,10 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   pane.addEventListener("input", onEdit); pane.addEventListener("change", onEdit);
   const addFrom = (inp, k, extra) => {
     const u = $(inp).value.trim(); if (!/^https?:\/\//i.test(u)) return toast(t("Kole yon lyen ki kòmanse ak http:// oswa https://, oswa chwazi yon fichye."));
-    sgList(k).push(sgNewItem(u, extra)); $(inp).value = ""; sgDirty(k); if (k === "p") sgRenderPosts(); else sgRenderItems();
+    sgList(k).push(sgNewItem(u, extra)); $(inp).value = ""; sgDirty(k); sgRerender(k);
   };
   $("#sgAddItem").addEventListener("click", () => addFrom("#sgUrl", "i"));
-  const addText = (k, extra) => { sgList(k).push({ ...sgNewItem("", extra), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", bg: "", durationSec: 12 }); sgDirty(k); if (k === "p") sgRenderPosts(); else sgRenderItems(); };
+  const addText = (k, extra) => { sgList(k).push({ ...sgNewItem("", extra), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", bg: "", durationSec: 12 }); sgDirty(k); sgRerender(k); };
   $("#sgAddText").addEventListener("click", () => addText("i"));
   $("#sgAddPostText").addEventListener("click", () => addText("p", { business: $("#sgPBiz").value.trim() }));
   $("#sgAddPost").addEventListener("click", () => addFrom("#sgPUrl", "p", { business: $("#sgPBiz").value.trim() }));
@@ -421,6 +425,95 @@ function sgPvFollow(force) {
   }, 1000);
   // Swiv TV a: mande panel la chak 5 s
   setInterval(() => { if (sgPv.mode === "tv" && !$("#sgPvCard").hidden && !$('main[data-pane="sg"]').hidden && document.visibilityState === "visible") loadSg(); }, 5000);
+}
+
+// ======================= Vi: «Ekran pa ekran» / «Tout ekran yo» / «Rapò» =======================
+{
+  const views = { one: "#bpViewOne", all: "#bpViewAll", rep: "#bpViewRep" };
+  let view = ls.get("bpView") || "one";
+  const show = (v) => { view = views[v] ? v : "one"; ls.set("bpView", view); for (const [k, sel] of Object.entries(views)) $(sel).hidden = k !== view; $$("#bpViews [data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === view)); if (view === "all") { wallRender(); bcLoad(); } if (view === "rep") repLoad(); };
+  $("#bpViews").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) show(b.dataset.v); });
+
+  // --- Mi ekran: tout ekran yo an dirèk ---
+  const thumbOf = (it) => {
+    if (!it) return `<div class="wl-media wl-idle">—</div>`;
+    if (it.type === "image") return `<div class="wl-media" style="background-image:url('${esc(it.url)}')"></div>`;
+    if (it.type === "youtube" && sgYt(it.url)) return `<div class="wl-media" style="background-image:url('https://img.youtube.com/vi/${sgYt(it.url)}/mqdefault.jpg')"><span class="wl-ic">▶️</span></div>`;
+    if (it.type === "video") return `<div class="wl-media"><video src="${esc(it.url)}#t=2" muted preload="metadata" playsinline></video><span class="wl-ic">🎬</span></div>`;
+    if (it.type === "text") return `<div class="wl-media wl-text" style="background:${it.bg ? `url('${esc(it.bg)}') center/cover` : esc(it.color || "#12355b")}"><div><b>${esc(it.title || "")}</b><small>${esc((it.text || "").slice(0, 60))}</small></div></div>`;
+    return `<div class="wl-media wl-idle">🌐</div>`;
+  };
+  function wallRender() {
+    const box = $("#wall"); if (!box) return;
+    const on = sg.screens.filter((x) => x.online).length;
+    $("#wallCount").textContent = t("{0} ekran · {1} sou entènèt", sg.screens.length, on);
+    box.innerHTML = sg.screens.length ? sg.screens.map((s) => {
+      const all = [...(s.items || []), ...(sg.posts || []), ...((bc.data && bc.data.items) || [])];
+      const it = s.online && s.nowPlaying ? all.find((x) => sgLabel(x) === s.nowPlaying) : null;
+      return `<button type="button" class="wl${s.online ? "" : " off"}" data-wl="${esc(s.id)}">${s.online ? thumbOf(it || { type: "web" }) : `<div class="wl-media wl-idle">${esc(t("Pa konekte"))}</div>`}
+        <div class="wl-cap"><span class="dot${s.online ? " ok" : ""}"></span><b>${esc(s.name || s.id)}</b><small>${esc(s.online ? (s.nowPlaying || t("sou entènèt")) : t("dènye fwa: {0}", sgAgo(s.lastSeen)))}</small></div></button>`;
+    }).join("") : `<p class="note">${esc(t("Poko gen ekran."))}</p>`;
+  }
+  $("#wall").addEventListener("click", (e) => { const b = e.target.closest("[data-wl]"); if (!b) return; show("one"); sgOpen(b.dataset.wl); });
+  setInterval(() => { if (view === "all" && document.visibilityState === "visible") loadSg().then(wallRender); }, 5000);
+
+  // --- Anons pou tout ekran yo ---
+  const dtl = (ms) => { if (!ms) return ""; const d = new Date(ms), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+  async function bcLoad() {
+    if (bc.dirty) return;
+    try { const r = await api("GET", "/signage/broadcast"); bc.data = r.broadcast; const b = r.broadcast || {};
+      bc.items = (b.items || []).map((x) => ({ ...x })); $("#bcOn").checked = !!b.on; $("#bcMode").value = b.mode || "mix";
+      $("#bcStart").value = dtl(b.start); $("#bcEnd").value = dtl(b.end); bcState(r.active); bcRender(); } catch (e) { toast(e.message); }
+  }
+  const bcState = (active) => { $("#bcState").innerHTML = active ? `<span class="sg-sub active">${esc(t("Ap pase kounye a"))}</span>` : `<span class="sg-sub none">${esc(t("Pa aktif"))}</span>`; };
+  $("#bcAddUrl").addEventListener("click", () => { const u = $("#bcUrl").value.trim(); if (!/^https?:\/\//i.test(u)) return toast(t("Kole yon lyen ki kòmanse ak http:// oswa https://, oswa chwazi yon fichye.")); bc.items.push(sgNewItem(u)); $("#bcUrl").value = ""; bc.dirty = true; bcRender(); });
+  $("#bcAddText").addEventListener("click", () => { bc.items.push({ ...sgNewItem(""), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", bg: "", durationSec: 12 }); bc.dirty = true; bcRender(); });
+  $("#bcSave").addEventListener("click", async () => {
+    const toIso = (v) => (v ? new Date(v).toISOString() : "");
+    try { const r = await api("PUT", "/signage/broadcast", { on: $("#bcOn").checked, mode: $("#bcMode").value, items: bc.items, start: toIso($("#bcStart").value), end: toIso($("#bcEnd").value) });
+      bc.dirty = false; bc.data = r.broadcast; bcState(r.active); setMsg($("#bcMsg"), r.active ? "✓ Sove — tout ekran yo ap montre l nan mwens pase 30 segonn." : "✓ Sove.", true); } catch (e) { setMsg($("#bcMsg"), e.message); }
+  });
+  $("#bcStop").addEventListener("click", async () => { $("#bcOn").checked = false; $("#bcSave").click(); });
+  ["#bcOn", "#bcMode", "#bcStart", "#bcEnd"].forEach((x) => $(x).addEventListener("change", () => (bc.dirty = true)));
+  $("#bcBox").addEventListener("input", (e) => { if (e.target.closest("[data-sgi]")) bc.dirty = true; });
+
+  // --- Chanje tout ekran yo an menm tan ---
+  $("#bkApply").addEventListener("click", async () => {
+    const set = {}, use = (id) => $("#" + id).checked;
+    if (use("bkTkU")) set.ticker = { on: $("#bkTkOn").checked, text: $("#bkTk").value.trim(), color: $("#bkTkColor").value };
+    if (use("bkTrU")) set.transition = $("#bkTr").value;
+    for (const [u, k, id] of [["bkClU", "clock", "bkCl"], ["bkWxU", "weather", "bkWx"], ["bkLoU", "logo", "bkLo"], ["bkDaU", "date", "bkDa"], ["bkPrU", "progress", "bkPr"]]) if (use(u)) set[k] = $("#" + id).checked;
+    if (use("bkCoU")) set.community = { on: $("#bkCo").checked, every: parseInt($("#bkEvery").value, 10) || 3 };
+    if (!Object.keys(set).length) return toast(t("Chwazi omwen yon bagay pou chanje."));
+    if (!confirm(t("Chanje sa yo sou tout {0} ekran yo?", sg.screens.length))) return;
+    try { const r = await api("POST", "/signage/bulk", { set }); setMsg($("#bkMsg"), t("✓ Chanje sou {0} ekran.", r.changed), true); loadSg(); } catch (e) { setMsg($("#bkMsg"), e.message); }
+  });
+  $("#bkBox").addEventListener("change", (e) => { const row = e.target.closest(".bk-row"); if (row && !e.target.matches("[data-use]")) { const u = row.querySelector("[data-use]"); if (u) u.checked = true; } });
+  $("#bkBox").addEventListener("input", (e) => { const row = e.target.closest(".bk-row"); if (row && !e.target.matches("[data-use]")) { const u = row.querySelector("[data-use]"); if (u) u.checked = true; } });
+
+  // --- Rapò ---
+  let rep = null;
+  async function repLoad() {
+    try { rep = await api("GET", "/signage/report?days=" + $("#repDays").value); repRender(); } catch (e) { toast(e.message); }
+  }
+  const hm = (m) => (m >= 60 ? t("{0} è {1} min", Math.floor(m / 60), m % 60) : t("{0} min", m));
+  function repRender() {
+    if (!rep) return;
+    $("#repScreens").innerHTML = `<table class="rep"><thead><tr><th>${esc(t("Ekran"))}</th><th>${esc(t("Biznis"))}</th><th>${esc(t("Sou entènèt"))}</th><th>%</th><th>${esc(t("Sa ki pase plis"))}</th></tr></thead><tbody>` +
+      rep.screens.map((s) => `<tr><td><span class="dot${s.online ? " ok" : ""}" style="display:inline-block;margin-right:6px"></span>${esc(s.name || s.id)}</td><td>${esc(s.business || "")}</td><td>${esc(hm(s.mins))}</td>
+        <td><div class="rep-bar"><i style="width:${s.pct}%"></i></div>${s.pct}%</td><td>${s.plays.slice(0, 5).map((p) => `${esc(p.label)} <b>×${p.n}</b>`).join(" · ") || "—"}</td></tr>`).join("") + "</tbody></table>";
+    $("#repComm").innerHTML = rep.community.length ? `<table class="rep"><thead><tr><th>${esc(t("Anons"))}</th><th>${esc(t("Biznis"))}</th><th>${esc(t("Fwa li pase"))}</th><th>${esc(t("Sou konbyen ekran"))}</th></tr></thead><tbody>` +
+      rep.community.map((c) => `<tr><td>${esc(c.label)}</td><td>${esc(c.by)}</td><td><b>${c.n}</b></td><td>${c.screens}</td></tr>`).join("") + "</tbody></table>" : `<p class="note">${esc(t("Pa gen anons kominote ki pase nan peryòd sa a."))}</p>`;
+  }
+  $("#repDays").addEventListener("change", repLoad);
+  $("#repCsv").addEventListener("click", () => {
+    if (!rep) return; const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = [["Screen", "Business", "Online minutes", "Online %", "Item", "Plays"]];
+    for (const s of rep.screens) { if (!s.plays.length) rows.push([s.name, s.business, s.mins, s.pct, "", ""]); for (const p of s.plays) rows.push([s.name, s.business, s.mins, s.pct, p.label, p.n]); }
+    const blob = new Blob([rows.map((r) => r.map(q).join(",")).join("\n")], { type: "text/csv" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `benpub-rapo-${rep.days}j.csv` }); document.body.appendChild(a); a.click(); a.remove();
+  });
+  show(view);
 }
 
 // Chak seksyon gen yon bouton pou ouvri l oswa kache l (navigatè a sonje chwa a)
