@@ -113,7 +113,12 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
           </div>
           <div class="sgsec"><div class="sgsec-h"><h3>Ticker</h3></div>
           <div class="field"><label class="inline"><span class="sw"><input type="checkbox" id="sgTkOn"><i></i></span> Ticker anba ekran an</label>
-            <div style="display:flex;gap:8px"><input type="text" id="sgTk" maxlength="500" placeholder="Egz: 🍔 Spesyal jodi a: 2 burger pou $10 • Louvri 7 jou sou 7" style="flex:1"><input type="color" id="sgTkColor" value="#d4a017" title="Koulè bann nan" style="width:48px;padding:2px"></div></div>
+            <input type="hidden" id="sgTk">
+            <p class="note">Chak mesaj pase youn apre lòt, ak yon «•» ant yo. Klike sou yon mesaj pou w chanje l.</p>
+            <div id="sgTkList" class="tk-list"></div>
+            <div class="inline" style="flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn small" type="button" id="sgTkAdd">+ Ajoute yon mesaj</button>
+              <label class="inline" style="gap:6px">Vitès <select id="sgTkSpeed" style="width:auto"><option value="3">Dousman</option><option value="5">Nòmal</option><option value="8">Vit</option></select></label>
+              <label class="inline" style="gap:6px">Koulè <input type="color" id="sgTkColor" value="#d4a017" title="Koulè bann nan" style="width:48px;padding:2px"></label></div></div>
           </div>
           <div class="sgsec"><div class="sgsec-h"><h3>Sa ekran an montre</h3></div>
           <div class="field"><label for="sgFollow">🔗 Montre menm bagay ak yon lòt ekran</label><select id="sgFollow"><option value="">— Non, ekran sa a gen pwòp lis li —</option></select>

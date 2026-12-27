@@ -120,6 +120,18 @@ function sgFollowNote() {
   const f = $("#sgFollow").value, n = $("#sgFollowNote");
   n.hidden = !f; if (f) n.textContent = t("Ekran sa a ap montre menm bagay ak «{0}». Pou chanje sa l montre, chanje «{0}». Lis ki anba a pa itilize toutotan l ap swiv.", sgName(f));
 }
+// ---- Ticker: plizyè mesaj, chak youn ka chanje / efase / deplase ----
+let tkMsgs = [];
+const TK_SEP = "   •   ";
+const tkSplit = (t) => String(t || "").split(/\s*•\s*/).map((x) => x.trim()).filter(Boolean);
+const tkSync = () => { $("#sgTk").value = tkMsgs.map((x) => x.trim()).filter(Boolean).join(TK_SEP); };
+function tkRender() {
+  const box = $("#sgTkList"); if (!box) return;
+  if (!tkMsgs.length) tkMsgs = [""];
+  box.innerHTML = tkMsgs.map((m, i) => `<div class="tk-row"><span class="n">${i + 1}</span><input type="text" maxlength="200" data-tki="${i}" value="${esc(m)}" placeholder="${esc(t("Egz: 🍔 Spesyal jodi a: 2 burger pou $10"))}">
+    <button class="btn small" type="button" data-tkup="${i}" title="${esc(t("Monte"))}"${i ? "" : " disabled"}>↑</button><button class="btn small" type="button" data-tkdn="${i}" title="${esc(t("Desann"))}"${i < tkMsgs.length - 1 ? "" : " disabled"}>↓</button><button class="btn small" type="button" data-tkdel="${i}" title="${esc(t("Efase"))}">✕</button></div>`).join("");
+  tkSync();
+}
 function sgOpen(id, keep) {
   const s = sg.screens.find((x) => x.id === id); if (!s) return;
   sg.cur = id; sg.dirty = false; $("#sgEd").hidden = false;
@@ -128,6 +140,8 @@ function sgOpen(id, keep) {
   $("#sgClock").checked = s.clock !== false; $("#sgWx").checked = !!s.weather; $("#sgLogo").checked = s.logo !== false; $("#sgDate").checked = s.date !== false; $("#sgProg").checked = s.progress !== false;
   $("#sgComm").checked = s.community?.on !== false; $("#sgEvery").value = s.community?.every || 3;
   $("#sgTkOn").checked = !!s.ticker?.on; $("#sgTk").value = s.ticker?.text || ""; $("#sgTkColor").value = s.ticker?.color || "#d4a017";
+  { const sp = +(s.ticker?.speed || 5); $("#sgTkSpeed").value = sp <= 3 ? "3" : sp >= 8 ? "8" : "5"; }
+  tkMsgs = tkSplit(s.ticker?.text || ""); tkRender();
   sg.zone = { side: "right", width: 30, effect: "up", ...(s.zone || {}), items: ((s.zone && s.zone.items) || []).map((x) => ({ ...x })) };
   sgFollowFill(s);   $("#sgSplit").checked = s.layout === "split"; $("#sgZSide").value = sg.zone.side; $("#sgZEff").value = sg.zone.effect; $("#sgZW").value = sg.zone.width; $("#sgZWv").textContent = sg.zone.width + "%"; sgRenderZone();
   sg.items = (s.items || []).map((x) => ({ ...x })); sgRenderItems(); sgRenderList();
@@ -245,6 +259,14 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
       ["#sgCode", "#sgNewName", "#sgNewBiz", "#sgNewCity"].forEach((x) => ($(x).value = "")); $("#sgNewCopy").value = ""; $("#sgNewAcc").value = ""; await sgAfterClaim(r); } catch (e) { toast(e.message); }
   });
   $("#sgFollow").addEventListener("change", () => { sg.dirty = true; sgFollowNote(); });
+  $("#sgTkList").addEventListener("input", (e) => { const i = e.target.dataset.tki; if (i === undefined) return; tkMsgs[+i] = e.target.value; tkSync(); sg.dirty = true; });
+  $("#sgTkList").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if (d.tkdel !== undefined) tkMsgs.splice(+d.tkdel, 1);
+    else if (d.tkup !== undefined) { const i = +d.tkup; [tkMsgs[i - 1], tkMsgs[i]] = [tkMsgs[i], tkMsgs[i - 1]]; }
+    else if (d.tkdn !== undefined) { const i = +d.tkdn; [tkMsgs[i + 1], tkMsgs[i]] = [tkMsgs[i], tkMsgs[i + 1]]; }
+    else return; sg.dirty = true; tkRender(); });
+  $("#sgTkAdd").addEventListener("click", () => { tkMsgs.push(""); tkRender(); sg.dirty = true; const ins = $$("#sgTkList input"); ins[ins.length - 1]?.focus(); });
+  $("#sgTkSpeed").addEventListener("change", () => (sg.dirty = true));
   $("#sgSplit").addEventListener("change", () => { sg.dirty = true; sgZWarn(); });
   // ---- Tout ekran yo montre menm bagay ----
   const flRender = () => {
@@ -269,7 +291,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     const body = { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, transition: $("#sgTrans").value,
       clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked, date: $("#sgDate").checked, progress: $("#sgProg").checked,
       community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3 },
-      ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), color: $("#sgTkColor").value }, items: sg.items,
+      ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), speed: +$("#sgTkSpeed").value, color: $("#sgTkColor").value }, items: sg.items,
       follow: $("#sgFollow").value,       layout: $("#sgSplit").checked ? "split" : "full", zone: { side: $("#sgZSide").value, width: +$("#sgZW").value, effect: $("#sgZEff").value, items: sg.zone.items } };
     try { setMsg($("#sgEdMsg"), "Ap sove…", true); const r = await api("PATCH", "/signage/screens/" + encodeURIComponent(sg.cur), body);
       const i = sg.screens.findIndex((x) => x.id === sg.cur); if (i >= 0) sg.screens[i] = r.screen; sg.dirty = false;

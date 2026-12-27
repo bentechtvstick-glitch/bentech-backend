@@ -781,6 +781,13 @@ window.BENPUB_I18N = {
   "Sou navigatè TV a, rechaje paj la si ekran an pa divize apre 30 segonn.": ["On the TV browser, reload the page if the screen isn't split after 30 seconds.", "Sur le navigateur de la TV, rechargez la page si l’écran n’est pas partagé après 30 secondes.", "En el navegador de la TV, recargue la página si no se divide después de 30 segundos."],
   "Pa bliye klike Sove.": ["Don't forget to click Save.", "N’oubliez pas d’enregistrer.", "No olvide pulsar Guardar."],
   "Ekran sa a ap swiv yon lòt ekran: se ekran divize ekran prensipal la k ap parèt, pa sa a.": ["This screen follows another screen: the main screen's split setting is used, not this one.", "Cet écran suit un autre écran : c’est le partage de l’écran principal qui s’affiche.", "Esta pantalla sigue a otra: se usa la división de la pantalla principal, no esta."],
+  "Chak mesaj pase youn apre lòt, ak yon «•» ant yo. Klike sou yon mesaj pou w chanje l.": ["Messages scroll one after another, with a «•» between them. Click a message to change it.", "Les messages défilent l’un après l’autre, séparés par «•». Cliquez sur un message pour le modifier.", "Los mensajes pasan uno tras otro, con un «•» entre ellos. Haga clic en un mensaje para cambiarlo."],
+  "+ Ajoute yon mesaj": ["+ Add a message", "+ Ajouter un message", "+ Agregar un mensaje"],
+  "Vitès": ["Speed", "Vitesse", "Velocidad"],
+  "Dousman": ["Slow", "Lent", "Lento"],
+  "Nòmal": ["Normal", "Normal", "Normal"],
+  "Vit": ["Fast", "Rapide", "Rápido"],
+  "Egz: 🍔 Spesyal jodi a: 2 burger pou $10": ["E.g. 🍔 Today's special: 2 burgers for $10", "Ex. : 🍔 Spécial du jour : 2 burgers pour 10 $", "Ej.: 🍔 Especial de hoy: 2 hamburguesas por $10"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();
