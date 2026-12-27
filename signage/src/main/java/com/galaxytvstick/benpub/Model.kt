@@ -9,6 +9,7 @@ data class Item(
     val id: String, val type: String, val url: String, val title: String, val business: String,
     val durationSec: Int, val days: Set<Int>, val from: String, val to: String,
     val startDate: String, val endDate: String, val mute: Boolean, val community: Boolean = false,
+    val text: String = "", val color: Int = 0xFFE11D48.toInt(), val bg: String = "",
 ) {
     /** Èske atik la dwe pase kounye a (jou, lè, dat)? Lè TV a se lè lokal biznis la. */
     fun activeAt(c: Calendar): Boolean {
@@ -27,13 +28,16 @@ data class Item(
 
     companion object {
         fun parse(o: JSONObject, community: Boolean = false): Item? {
-            val url = o.optString("url"); if (!url.startsWith("http")) return null
+            val url = o.optString("url"); val type = o.optString("type", "image")
+            if (type != "text" && !url.startsWith("http")) return null
             val d = o.optJSONArray("days") ?: JSONArray()
             return Item(
-                o.optString("id"), o.optString("type", "image"), url, o.optString("title"), o.optString("business"),
+                o.optString("id"), type, url, o.optString("title"), o.optString("business"),
                 o.optInt("durationSec", 10).coerceIn(3, 3600), (0 until d.length()).map { d.optInt(it) }.toSet(),
                 o.optString("from"), o.optString("to"), o.optString("startDate"), o.optString("endDate"),
                 o.optBoolean("mute", true), community,
+                o.optString("text"), runCatching { android.graphics.Color.parseColor(o.optString("color", "#e11d48")) }.getOrDefault(0xFFE11D48.toInt()),
+                o.optString("bg").takeIf { it.startsWith("http") } ?: "",
             )
         }
     }
@@ -43,7 +47,7 @@ data class Ticker(val text: String, val speed: Int, val color: Int)
 data class Weather(val city: String, val tempC: Int, val tempF: Int, val icon: String)
 
 data class ScreenConfig(
-    val sig: String, val name: String, val business: String, val portrait: Boolean,
+    val sig: String, val name: String, val business: String, val portrait: Boolean, val transition: String,
     val clock: Boolean, val logo: Boolean, val weather: Weather?, val ticker: Ticker?,
     val items: List<Item>, val community: List<Item>, val every: Int, val blocked: Boolean,
 ) {
@@ -54,7 +58,7 @@ data class ScreenConfig(
             val tk = o.optJSONObject("ticker")
             val wx = o.optJSONObject("weather")
             return ScreenConfig(
-                o.optString("sig"), o.optString("name"), o.optString("business"), o.optString("orientation") == "portrait",
+                o.optString("sig"), o.optString("name"), o.optString("business"), o.optString("orientation") == "portrait", o.optString("transition", "fade"),
                 o.optBoolean("clock", true), o.optBoolean("logo", true),
                 wx?.let { Weather(it.optString("city"), it.optInt("tempC"), it.optInt("tempF"), it.optString("icon")) },
                 tk?.takeIf { it.optString("text").isNotBlank() }?.let {

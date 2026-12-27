@@ -9,4 +9,5 @@
     <string name="perm">Pour que BenPub s’ouvre seul quand la TV s’allume : appuyez sur OK pour autoriser «Afficher par-dessus les autres applis».</string>
     <string name="exit_again">Appuyez encore sur Retour pour fermer BenPub</string>
     <string name="update">Une nouvelle version de BenPub est disponible. Installation…</string>
+    <string name="posted_by">Annonce de %1$s</string>
 </resources>

@@ -10,4 +10,5 @@
     <string name="perm">Pou BenPub louvri poukont li lè TV a limen: peze OK pou bay pèmisyon «Display over other apps».</string>
     <string name="exit_again">Peze Back ankò pou fèmen BenPub</string>
     <string name="update">Yon nouvo vèsyon BenPub disponib. N ap enstale l…</string>
+    <string name="posted_by">Anons pa %1$s</string>
 </resources>

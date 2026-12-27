@@ -9,4 +9,5 @@
     <string name="perm">Para que BenPub se abra sola al encender la TV: pulse OK para permitir «Mostrar sobre otras apps».</string>
     <string name="exit_again">Pulse Atrás otra vez para cerrar BenPub</string>
     <string name="update">Hay una nueva versión de BenPub. Instalando…</string>
+    <string name="posted_by">Anuncio de %1$s</string>
 </resources>

@@ -84,6 +84,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var videoBox: AspectRatioFrameLayout
     private lateinit var texture: TextureView
     private var web: WebView? = null
+    // Anons tèks: foto dèyè + kat blan ak tit, mesaj, "Anons pa …"
+    private lateinit var textBox: FrameLayout
+    private lateinit var textBg: ImageView
+    private lateinit var cardStripe: View
+    private lateinit var cardTitle: TextView
+    private lateinit var cardBody: TextView
+    private lateinit var cardBy: TextView
     private lateinit var clockTv: TextView
     private lateinit var wxTv: TextView
     private lateinit var logoIv: ImageView
@@ -149,6 +156,26 @@ class MainActivity : AppCompatActivity() {
         texture = TextureView(this)
         videoBox.addView(texture, FrameLayout.LayoutParams(MP, MP))
         stage.addView(videoBox, FrameLayout.LayoutParams(MP, MP, Gravity.CENTER))
+
+        textBox = FrameLayout(this).apply { setBackgroundColor(0xFF1F2937.toInt()); visibility = View.GONE }
+        textBg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        textBox.addView(textBg, FrameLayout.LayoutParams(MP, MP))
+        textBox.addView(View(this).apply { setBackgroundColor(0x59000000) }, FrameLayout.LayoutParams(MP, MP))
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xF2FFFFFF.toInt()); cornerRadius = 18 * dp }
+            clipToOutline = true; elevation = 16 * dp
+        }
+        cardStripe = View(this)
+        card.addView(cardStripe, LinearLayout.LayoutParams(MP, (8 * dp).toInt()))
+        val inner = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((30 * dp).toInt(), (22 * dp).toInt(), (30 * dp).toInt(), (22 * dp).toInt()) }
+        cardTitle = TextView(this).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f); setTextColor(0xFF111111.toInt()); typeface = Typeface.DEFAULT_BOLD }
+        cardBody = TextView(this).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); setTextColor(0xFF222222.toInt()); setLineSpacing(0f, 1.2f); setPadding(0, (10 * dp).toInt(), 0, 0) }
+        cardBy = TextView(this).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setTextColor(0xFF555555.toInt()); setPadding(0, (18 * dp).toInt(), 0, 0) }
+        inner.addView(cardTitle); inner.addView(cardBody); inner.addView(cardBy)
+        card.addView(inner)
+        textBox.addView(card, FrameLayout.LayoutParams((560 * dp).toInt(), WC, Gravity.CENTER))
+        stage.addView(textBox, FrameLayout.LayoutParams(MP, MP))
 
         // Logo agoch anlè, lè + meteyo adwat anlè
         logoIv = ImageView(this).apply { setImageResource(R.drawable.benpub_logo); adjustViewBounds = true; alpha = 0.92f }
@@ -251,7 +278,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun clearContent() { cfg = null; current = null; advanceJob?.cancel(); player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; tickerBar.visibility = View.GONE }
+    private fun clearContent() { cfg = null; current = null; advanceJob?.cancel(); player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE; tickerBar.visibility = View.GONE }
 
     /** Nouvo reglaj soti nan panel la. */
     private fun applyCfg(c: ScreenConfig) {
@@ -285,7 +312,7 @@ class MainActivity : AppCompatActivity() {
         if (c.blocked) return
         val it = pick()
         if (it == null) {
-            current = null; player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE
+            current = null; player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE
             showCover(c.business.ifBlank { c.name }, "", getString(R.string.idle))
             advanceJob = lifecycleScope.launch { delay(30_000); next() } // tcheke orè a ankò
             return
@@ -295,6 +322,7 @@ class MainActivity : AppCompatActivity() {
         when (it.type) {
             "video" -> playVideo(it)
             "web", "youtube" -> showWeb(it)
+            "text" -> showText(it)
             else -> showImage(it)
         }
         prefetch()
@@ -303,12 +331,35 @@ class MainActivity : AppCompatActivity() {
     private fun later(sec: Int) { advanceJob?.cancel(); advanceJob = lifecycleScope.launch { delay(sec * 1000L); next() } }
 
     private fun showImage(it: Item) {
-        player.stop(); videoBox.visibility = View.GONE; web?.visibility = View.GONE
-        image.visibility = View.VISIBLE
+        player.stop(); videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE
+        image.visibility = View.VISIBLE; fx(image, it)
         images.enqueue(ImageRequest.Builder(this).data(it.url).target(image).size(1920, 1080)
             .listener(onError = { _, _ -> later(2) }).build())
         later(it.durationSec)
     }
+
+    private fun showText(it: Item) {
+        player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE
+        cardStripe.setBackgroundColor(it.color)
+        cardTitle.text = it.title; cardTitle.visibility = if (it.title.isBlank()) View.GONE else View.VISIBLE
+        cardBody.text = it.text; cardBody.visibility = if (it.text.isBlank()) View.GONE else View.VISIBLE
+        val by = it.business.ifBlank { cfg?.business ?: "" }
+        cardBy.text = if (by.isNotBlank()) getString(R.string.posted_by, by) else ""; cardBy.visibility = if (by.isBlank()) View.GONE else View.VISIBLE
+        if (it.bg.isNotEmpty()) images.enqueue(ImageRequest.Builder(this).data(it.bg).target(textBg).size(1920, 1080).build()) else textBg.setImageDrawable(null)
+        textBox.visibility = View.VISIBLE; fx(textBox, it); if (cfg?.transition == "zoom") kenBurns(textBg, it)
+        later(it.durationSec)
+    }
+
+    /** Efè slideshow ant chak atik (panel la chwazi l): fondi, glise, zoom dousman, oswa anyen. */
+    private fun fx(v: View, it: Item) {
+        v.animate().cancel(); v.alpha = 1f; v.translationX = 0f; v.scaleX = 1f; v.scaleY = 1f
+        when (cfg?.transition ?: "fade") {
+            "fade" -> { v.alpha = 0f; v.animate().alpha(1f).setDuration(600).start() }
+            "slide" -> { v.translationX = (stage.width.takeIf { w -> w > 0 } ?: 1920).toFloat(); v.animate().translationX(0f).setDuration(650).setInterpolator(android.view.animation.DecelerateInterpolator()).start() }
+            "zoom" -> { v.alpha = 0f; v.animate().alpha(1f).setDuration(600).start(); if (v === image) kenBurns(v, it) }
+        }
+    }
+    private fun kenBurns(v: View, it: Item) { v.scaleX = 1f; v.scaleY = 1f; v.animate().scaleX(1.1f).scaleY(1.1f).setDuration(it.durationSec * 1000L).setInterpolator(android.view.animation.LinearInterpolator()).start() }
 
     /** Prepare imaj pwochen an davans pou l parèt san tann. */
     private fun prefetch() {
@@ -317,8 +368,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun playVideo(it: Item) {
-        image.visibility = View.GONE; web?.visibility = View.GONE
-        videoBox.visibility = View.VISIBLE
+        image.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE
+        videoBox.visibility = View.VISIBLE; fx(videoBox, it)
         player.volume = if (it.mute) 0f else 1f
         player.setMediaItem(MediaItem.fromUri(it.url)); player.prepare(); player.play()
         // Yon videyo fini poukont li; yon stream ki pa janm fini (m3u8) pase pou tan ki nan panel la
@@ -356,8 +407,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showWeb(it: Item) {
-        player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE
-        val w = webView(); w.visibility = View.VISIBLE
+        player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; textBox.visibility = View.GONE
+        val w = webView(); w.visibility = View.VISIBLE; fx(w, it)
         if (it.type == "youtube") {
             val id = Regex("(?:v=|youtu\\.be/|embed/|shorts/|live/)([\\w-]{11})").find(it.url)?.groupValues?.get(1) ?: ""
             val mute = if (it.mute) 1 else 0
