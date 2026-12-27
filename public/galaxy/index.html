@@ -344,6 +344,26 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .anibox.gxcol>:not(.gxhead){display:none!important}.anibox.gxcol .gxfold i{transform:rotate(-90deg)}
 .anibox.gxcol .gxhead p.note{display:none}
 .gxfoldall{display:flex;gap:8px;justify-content:flex-end;margin-bottom:-4px}
+.sg-cols{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr)}@media (max-width:1100px){.sg-cols{grid-template-columns:minmax(0,1fr)}}
+.sg-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.sg-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+.sg-row:hover,.sg-row.on{border-color:var(--blue2)}.sg-row .dot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}.sg-row .dot.ok{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.sg-row b{display:block}.sg-row small{color:var(--dim);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
+.sg-add{border-top:1px solid var(--line);padding-top:14px}.sg-add h3,#sgEd h3{font-size:15px;margin:0 0 6px}
+.sg-toggles{display:flex;flex-wrap:wrap;gap:10px 22px;margin:4px 0 12px}.sg-toggles .inline{gap:8px}
+.sg-additem{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.sg-items{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.sg-it{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+.sg-it.off{opacity:.5}.sg-th{width:96px;height:56px;border-radius:8px;background:#0b1020 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden}
+.sg-th video{width:100%;height:100%;object-fit:cover}
+.sg-meta{display:flex;flex-direction:column;gap:6px;min-width:0}.sg-meta .l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sg-meta input[type=text]{flex:1;min-width:140px;height:32px}.sg-meta input[type=number]{width:72px;height:32px}.sg-meta input[type=time],.sg-meta input[type=date]{height:32px;padding:0 6px}
+.sg-url{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-days{display:flex;gap:4px;flex-wrap:wrap}.sg-days button{height:26px;min-width:38px;padding:0 6px;border-radius:7px;border:1px solid var(--line2);background:transparent;color:var(--dim);font-size:12px;cursor:pointer}
+.sg-days button.on{background:var(--blue2);border-color:transparent;color:#fff}
+.sg-act{display:flex;flex-direction:column;gap:4px}.sg-act button{width:34px;height:30px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:inherit;cursor:pointer}
+.sg-type{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:999px;background:rgba(212,160,23,.18);color:#f5c542}
+
 .tkfoldhead{display:flex!important;align-items:center;gap:10px}.cardhead.tkfoldhead{flex-wrap:nowrap!important;align-items:flex-start}.cardhead.tkfoldhead>.gxfold{flex:none}
 .card.tkcol>:not(.tkfoldhead){display:none!important}.cysec.tkcol>:not(.tkfoldhead){display:none!important}.cysec.tkcol .gxfold i{transform:rotate(-90deg)}.cysec-h.tkfoldhead>.gxfold{margin-left:auto}.card.tkcol .gxfold i{transform:rotate(-90deg)}.card.tkcol .tkfoldhead p.note{display:none}
 .tksub.tkcol~*{display:none!important}.tksub.tkcol .gxfold i{transform:rotate(-90deg)}
@@ -631,6 +651,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
       <button class="tab navlink" role="tab" data-tab="gfx" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 8h3M6 8h4M6 16h5M16 14l2 2-2 2"/></svg><span>Grafik TV</span></button>
       <button class="tab navlink" role="tab" data-tab="bn" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/></svg><span>Banners</span></button>
       <button class="tab navlink" role="tab" data-tab="pp" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="13" rx="2"/><path d="M9 21l3-4 3 4"/></svg><span>Pop-ups</span></button>
+      <button class="tab navlink" role="tab" data-tab="sg" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M10 8.5v5l4-2.5z"/></svg><span>BenPub (Ekran)</span></button>
       <div class="navsep"></div>
       <button class="tab navlink" role="tab" data-tab="admins" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M18 3l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L15 5.3l2-.3z"/></svg><span>Admin Users</span></button>
       <button class="tab navlink" role="tab" data-tab="audit" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Audit Logs</span></button>
@@ -1239,6 +1260,67 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
     </main>
 
     <!-- Chyron -->
+    <!-- BenPub: ekran piblisite pou biznis (tankou Bulletin) -->
+    <main data-pane="sg" hidden>
+      <div class="pagehead"><div><h1 style="display:flex;align-items:center;gap:14px"><img src="benpub.png" alt="BenPub" style="height:54px"> Ekran piblisite</h1><p>TV nan biznis yo: imaj, videyo, paj web ak YouTube an woulo, ak ticker, lè, meteyo, orè ak anons kominote.</p></div><span class="msg" id="sgMsg"></span></div>
+      <div class="cols sg-cols">
+        <div class="card">
+          <div class="cardhead"><h2>Ekran yo</h2><span class="note" id="sgCount"></span></div>
+          <div id="sgList" class="sg-list"></div>
+          <div class="sg-add">
+            <h3>Ajoute yon ekran</h3>
+            <p class="note">Enstale app BenPub la sou Fire Stick / Android TV a. Li montre yon kòd 6 chif: antre kòd la isit la. <span id="sgWaiting"></span></p>
+            <div class="row2"><div class="field"><label for="sgCode">Kòd ki sou TV a</label><input type="text" id="sgCode" inputmode="numeric" maxlength="7" placeholder="123456" style="font-size:20px;letter-spacing:.2em"></div>
+              <div class="field"><label for="sgNewName">Non ekran an</label><input type="text" id="sgNewName" maxlength="60" placeholder="Egz: Kès restoran an"></div></div>
+            <div class="row2"><div class="field"><label for="sgNewBiz">Biznis</label><input type="text" id="sgNewBiz" maxlength="60" placeholder="Egz: Lakay Resto"></div>
+              <div class="field"><label for="sgNewCity">Vil oswa ZIP code (pou meteyo)</label><input type="text" id="sgNewCity" maxlength="40" placeholder="Egz: 33150"></div></div>
+            <div class="btns"><button class="btn primary" type="button" id="sgClaim">Ajoute ekran an</button></div>
+            <p class="note">Lyen pou enstale app la (Downloader): <b id="sgApk">github.com/bentechtvstick-glitch/bentech-backend/releases/download/apk-latest/BenPub.apk</b></p>
+          </div>
+        </div>
+        <div class="card" id="sgEd" hidden>
+          <div class="cardhead"><h2 id="sgEdTitle">Ekran</h2><span id="sgEdState"></span></div>
+          <div class="row2"><div class="field"><label for="sgName">Non ekran an</label><input type="text" id="sgName" maxlength="60"></div>
+            <div class="field"><label for="sgBiz">Biznis</label><input type="text" id="sgBiz" maxlength="60"></div></div>
+          <div class="row2"><div class="field"><label for="sgCity">Vil oswa ZIP code (pou meteyo)</label><input type="text" id="sgCity" maxlength="40" placeholder="Egz: 33150 oswa Miami Gardens, FL"></div>
+            <div class="field"><label for="sgOrient">Pozisyon TV a</label><select id="sgOrient"><option value="landscape">Orizontal (nòmal)</option><option value="portrait">Vètikal (TV a kanpe)</option></select></div></div>
+          <div class="sg-toggles">
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgClock"><i></i></span> Lè</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgWx"><i></i></span> Meteyo</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgLogo"><i></i></span> Logo BenPub</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgComm"><i></i></span> Anons kominote, 1 chak <input type="number" id="sgEvery" min="1" max="20" value="3" style="width:64px"> atik</label>
+          </div>
+          <div class="field"><label class="inline"><span class="sw"><input type="checkbox" id="sgTkOn"><i></i></span> Ticker anba ekran an</label>
+            <div style="display:flex;gap:8px"><input type="text" id="sgTk" maxlength="500" data-emoji placeholder="Egz: 🍔 Spesyal jodi a: 2 burger pou $10 • Louvri 7 jou sou 7" style="flex:1"><input type="color" id="sgTkColor" value="#d4a017" title="Koulè bann nan" style="width:48px;padding:2px"></div></div>
+          <h3 style="margin-top:6px">Sa ekran an montre</h3>
+          <div class="sg-additem">
+            <input type="url" id="sgUrl" maxlength="600" placeholder="Lyen imaj, videyo, paj web oswa YouTube" style="flex:1;min-width:220px">
+            <button class="btn small" type="button" data-upload="sgUrl">📤 Chwazi yon fichye</button>
+            <button class="btn primary small" type="button" id="sgAddItem">+ Ajoute</button>
+          </div>
+          <span class="note" data-upmsg="sgUrl"></span>
+          <div id="sgItems" class="sg-items"></div>
+          <div class="btns" style="justify-content:space-between;margin-top:14px">
+            <div class="inline"><button class="btn danger small" type="button" id="sgDel">Efase ekran an</button><button class="btn small" type="button" id="sgCopy">Kopye lis la sou lòt ekran…</button></div>
+            <button class="btn primary" type="button" id="sgSave">Sove</button>
+          </div>
+          <span class="msg" id="sgEdMsg"></span>
+        </div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <div class="cardhead"><h2>Anons kominote</h2><span class="note">Yon biznis poste yon anons, li pase sou ekran tout lòt biznis ki limen «Anons kominote».</span></div>
+        <div class="sg-additem">
+          <input type="text" id="sgPBiz" maxlength="60" placeholder="Biznis ki poste a" style="width:180px">
+          <input type="url" id="sgPUrl" maxlength="600" placeholder="Lyen imaj, videyo, paj web oswa YouTube" style="flex:1;min-width:220px">
+          <button class="btn small" type="button" data-upload="sgPUrl">📤 Chwazi yon fichye</button>
+          <button class="btn primary small" type="button" id="sgAddPost">+ Poste</button>
+        </div>
+        <span class="note" data-upmsg="sgPUrl"></span>
+        <div id="sgPosts" class="sg-items"></div>
+        <div class="btns"><button class="btn primary" type="button" id="sgSavePosts">Sove anons yo</button></div>
+        <span class="msg" id="sgPMsg"></span>
+      </div>
+    </main>
     <main data-pane="cy" hidden>
       <div class="pagehead"><div><h1>Chyron / Lower Third</h1><p>Lower third pwofesyonèl sou videyo a: gwo tit, non ak tit, ak pozisyon, animasyon ak koulè pa w.</p></div>
         <div class="kpi" style="flex-direction:row;align-items:center;gap:10px;padding:10px 16px"><span class="dot on"></span><b id="cyCount">0</b></div></div>
@@ -1729,6 +1811,7 @@ function openTab(name) {
   if (name === "ch") loadChannels();
   if (["bc", "tk", "cy", "bn", "pp"].includes(name)) loadMessages();
   if (name === "cy") loadChyrons();
+  if (name === "sg") loadSg();
   if (name === "ev") loadEvents();
   if (name === "sys") loadSystem();
   if (name === "ads") loadAds();
@@ -4606,6 +4689,128 @@ for (const [paneName, KEY] of [["tk", "tkFold"], ["ads", "adFold"], ["cy", "cyFo
     add(card, head, "c" + i + ":" + (head.textContent || "").trim().slice(0, 20), i > 0);
   });
   pane.addEventListener("click", (e) => { const b = e.target.closest("[data-tkfoldall]"); if (!b) return; const col = b.dataset.tkfoldall === "1"; items.forEach((f) => f(col)); save(); });
+}
+// ================= BenPub: ekran piblisite (tankou Bulletin) =================
+const SG_DAYS = ["Dim", "Len", "Mad", "Mèk", "Jed", "Van", "Sam"];
+const SG_ICON = { image: "🖼️", video: "🎬", web: "🌐", youtube: "▶️" };
+const sgGuess = (u) => { u = String(u || "").toLowerCase(); if (/youtube\.com|youtu\.be/.test(u)) return "youtube"; if (/\.(mp4|webm|mov|m4v|m3u8|mkv)(\?|#|$)/.test(u)) return "video"; if (/\.(png|jpe?g|gif|webp|bmp)(\?|#|$)/.test(u)) return "image"; return "web"; };
+const sgYt = (u) => (String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || [])[1] || "";
+let sg = { screens: [], cur: null, items: [], posts: [], dirty: false };
+const sgAgo = (ms) => { if (!ms) return t("janm"); const s = Math.round((Date.now() - ms) / 1000); return s < 90 ? t("kounye a") : s < 3600 ? t("{0} min", Math.round(s / 60)) : s < 86400 ? t("{0} è", Math.round(s / 3600)) : t("{0} jou", Math.round(s / 86400)); };
+async function loadSg() {
+  try {
+    const [r, p] = await Promise.all([api("GET", "/signage/screens"), api("GET", "/signage/posts")]);
+    sg.screens = r.screens || []; if (!sg.posts.length || !sg.pDirty) sg.posts = p.posts || [];
+    $("#sgWaiting").textContent = r.waiting ? t("{0} TV ap tann yon kòd kounye a.", r.waiting) : "";
+    sgRenderList(); if (!sg.pDirty) sgRenderPosts();
+    if (sg.cur && !sg.dirty) { const s = sg.screens.find((x) => x.id === sg.cur); if (s) sgOpen(s.id, true); }
+    else if (sg.cur) sgState();
+  } catch (e) { setMsg($("#sgMsg"), e.message); }
+}
+function sgRenderList() {
+  $("#sgCount").textContent = sg.screens.length ? t("{0} ekran · {1} sou entènèt", sg.screens.length, sg.screens.filter((s) => s.online).length) : "";
+  $("#sgList").innerHTML = sg.screens.length ? sg.screens.map((s) => `<button type="button" class="sg-row${s.id === sg.cur ? " on" : ""}" data-sg="${esc(s.id)}"><span class="dot${s.online ? " ok" : ""}"></span><span style="min-width:0;flex:1"><b>${esc(s.name || s.id)}</b><small>${esc([s.business, t("{0} atik", s.items.length), s.online ? (s.nowPlaying ? "▶ " + s.nowPlaying : t("sou entènèt")) : t("dènye fwa: {0}", sgAgo(s.lastSeen))].filter(Boolean).join(" · "))}</small></span></button>`).join("")
+    : `<p class="note">${esc(t("Poko gen ekran. Enstale app BenPub la sou yon TV, epi antre kòd li a anba a."))}</p>`;
+}
+function sgState() { const s = sg.screens.find((x) => x.id === sg.cur); if (!s) return; $("#sgEdState").innerHTML = `<span class="pill" style="background:${s.online ? "rgba(47,208,138,.18);color:var(--ok)" : "rgba(155,166,201,.15);color:var(--dim)"}">${esc(s.online ? t("Sou entènèt") : t("Pa konekte"))}</span>`; }
+function sgOpen(id, keep) {
+  const s = sg.screens.find((x) => x.id === id); if (!s) return;
+  sg.cur = id; sg.dirty = false; $("#sgEd").hidden = false;
+  $("#sgEdTitle").textContent = s.name || s.id; sgState();
+  $("#sgName").value = s.name || ""; $("#sgBiz").value = s.business || ""; $("#sgCity").value = s.city || ""; $("#sgOrient").value = s.orientation || "landscape";
+  $("#sgClock").checked = s.clock !== false; $("#sgWx").checked = !!s.weather; $("#sgLogo").checked = s.logo !== false;
+  $("#sgComm").checked = s.community?.on !== false; $("#sgEvery").value = s.community?.every || 3;
+  $("#sgTkOn").checked = !!s.ticker?.on; $("#sgTk").value = s.ticker?.text || ""; $("#sgTkColor").value = s.ticker?.color || "#d4a017";
+  sg.items = (s.items || []).map((x) => ({ ...x })); sgRenderItems(); sgRenderList();
+  if (!keep) { setMsg($("#sgEdMsg"), ""); $("#sgEd").scrollIntoView({ behavior: "smooth", block: "start" }); }
+}
+function sgItemHtml(it, i, kind) {
+  const th = it.type === "image" ? `<div class="sg-th" style="background-image:url('${esc(it.url)}')"></div>`
+    : it.type === "youtube" && sgYt(it.url) ? `<div class="sg-th" style="background-image:url('https://img.youtube.com/vi/${sgYt(it.url)}/mqdefault.jpg')"></div>`
+    : it.type === "video" ? `<div class="sg-th"><video src="${esc(it.url)}#t=1" muted preload="metadata"></video></div>` : `<div class="sg-th">${SG_ICON[it.type] || "🌐"}</div>`;
+  const days = SG_DAYS.map((d, n) => `<button type="button" class="${(it.days || []).includes(n) ? "on" : ""}" data-sgday="${n}">${esc(t(d))}</button>`).join("");
+  return `<div class="sg-it${it.on === false ? " off" : ""}" data-sgi="${i}" data-sgk="${kind}">${th}
+    <div class="sg-meta">
+      <div class="l1"><span class="sg-type">${esc(t({ image: "Imaj", video: "Videyo", web: "Paj web", youtube: "YouTube" }[it.type] || it.type))}</span>
+        ${kind === "p" ? `<input type="text" data-f="business" value="${esc(it.business || "")}" placeholder="${esc(t("Biznis"))}" style="max-width:170px">` : ""}
+        <input type="text" data-f="title" value="${esc(it.title || "")}" placeholder="${esc(t("Tit (opsyonèl)"))}">
+        <label class="inline" title="${esc(t("Konbyen segonn li rete sou ekran an"))}"><input type="number" data-f="durationSec" min="3" max="3600" value="${+it.durationSec || 10}"> s</label>
+        <label class="inline"><span class="sw"><input type="checkbox" data-f="on"${it.on !== false ? " checked" : ""}><i></i></span></label></div>
+      <div class="sg-url">${esc(it.url)}</div>
+      <div class="l1"><div class="sg-days" title="${esc(t("Ki jou (pa chwazi anyen = chak jou)"))}">${days}</div>
+        <label class="inline">${esc(t("De"))} <input type="time" data-f="from" value="${esc(it.from || "")}"></label><label class="inline">${esc(t("a"))} <input type="time" data-f="to" value="${esc(it.to || "")}"></label></div>
+      <div class="l1"><label class="inline">${esc(t("Kòmanse"))} <input type="date" data-f="startDate" value="${esc(it.startDate || "")}"></label><label class="inline">${esc(t("Fini"))} <input type="date" data-f="endDate" value="${esc(it.endDate || "")}"></label>
+        ${it.type === "video" || it.type === "youtube" ? `<label class="inline"><span class="sw"><input type="checkbox" data-f="sound"${it.mute === false ? " checked" : ""}><i></i></span> ${esc(t("Son"))}</label>` : ""}</div>
+    </div>
+    <div class="sg-act"><button type="button" data-sgmv="-1" title="${esc(t("Monte"))}">↑</button><button type="button" data-sgmv="1" title="${esc(t("Desann"))}">↓</button><button type="button" data-sgrm title="${esc(t("Retire"))}">✕</button></div></div>`;
+}
+function sgRenderItems() { $("#sgItems").innerHTML = sg.items.length ? sg.items.map((it, i) => sgItemHtml(it, i, "i")).join("") : `<p class="note">${esc(t("Ekran sa a poko gen anyen. Ajoute yon imaj, yon videyo, yon paj web oswa yon lyen YouTube."))}</p>`; }
+function sgRenderPosts() { $("#sgPosts").innerHTML = sg.posts.length ? sg.posts.map((it, i) => sgItemHtml(it, i, "p")).join("") : `<p class="note">${esc(t("Poko gen anons kominote."))}</p>`; }
+const sgList = (k) => (k === "p" ? sg.posts : sg.items);
+const sgDirty = (k) => { if (k === "p") sg.pDirty = true; else sg.dirty = true; };
+function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).slice(2, 10), type: sgGuess(url), url, title: "", durationSec: sgGuess(url) === "youtube" ? 60 : sgGuess(url) === "web" ? 30 : 10, on: true, days: [], from: "", to: "", startDate: "", endDate: "", mute: true, ...extra }; }
+{
+  const pane = $('main[data-pane="sg"]');
+  pane.addEventListener("click", (e) => {
+    const row = e.target.closest("[data-sg]"); if (row) { if (sg.dirty && row.dataset.sg !== sg.cur && !confirm(t("Ou gen chanjman ou poko sove. Kite yo?"))) return; return sgOpen(row.dataset.sg); }
+    const box = e.target.closest("[data-sgi]"); if (!box) return;
+    const k = box.dataset.sgk, L = sgList(k), i = +box.dataset.sgi, it = L[i]; if (!it) return;
+    const d = e.target.closest("[data-sgday]");
+    if (d) { const n = +d.dataset.sgday; it.days = (it.days || []).includes(n) ? it.days.filter((x) => x !== n) : [...(it.days || []), n].sort(); d.classList.toggle("on"); sgDirty(k); return; }
+    const mv = e.target.closest("[data-sgmv]");
+    if (mv) { const j = i + +mv.dataset.sgmv; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; sgDirty(k); return k === "p" ? sgRenderPosts() : sgRenderItems(); }
+    if (e.target.closest("[data-sgrm]")) { L.splice(i, 1); sgDirty(k); return k === "p" ? sgRenderPosts() : sgRenderItems(); }
+  });
+  const onEdit = (e) => {
+    const f = e.target.dataset.f, box = e.target.closest("[data-sgi]");
+    if (box && f) { const k = box.dataset.sgk, it = sgList(k)[+box.dataset.sgi]; if (!it) return;
+      if (f === "on") { it.on = e.target.checked; box.classList.toggle("off", !it.on); }
+      else if (f === "sound") it.mute = !e.target.checked;
+      else if (f === "durationSec") it.durationSec = Math.max(3, Math.min(3600, parseInt(e.target.value, 10) || 10));
+      else it[f] = e.target.value;
+      return sgDirty(k); }
+    if (e.target.closest("#sgEd")) sg.dirty = true;
+  };
+  pane.addEventListener("input", onEdit); pane.addEventListener("change", onEdit);
+  const addFrom = (inp, k, extra) => {
+    const u = $(inp).value.trim(); if (!/^https?:\/\//i.test(u)) return toast(t("Kole yon lyen ki kòmanse ak http:// oswa https://, oswa chwazi yon fichye."));
+    sgList(k).push(sgNewItem(u, extra)); $(inp).value = ""; sgDirty(k); if (k === "p") sgRenderPosts(); else sgRenderItems();
+  };
+  $("#sgAddItem").addEventListener("click", () => addFrom("#sgUrl", "i"));
+  $("#sgAddPost").addEventListener("click", () => addFrom("#sgPUrl", "p", { business: $("#sgPBiz").value.trim() }));
+  $("#sgClaim").addEventListener("click", async () => {
+    const code = $("#sgCode").value.replace(/\D/g, ""); if (code.length !== 6) return toast(t("Antre 6 chif kòd ki sou TV a."));
+    try { const r = await api("POST", "/signage/claim", { code, name: $("#sgNewName").value.trim(), business: $("#sgNewBiz").value.trim(), city: $("#sgNewCity").value.trim() });
+      ["#sgCode", "#sgNewName", "#sgNewBiz", "#sgNewCity"].forEach((x) => ($(x).value = "")); toast(t("Ekran an ajoute! Ajoute sa pou l montre kounye a."));
+      sg.cur = r.screen.id; sg.dirty = false; await loadSg(); sgOpen(r.screen.id); } catch (e) { toast(e.message); }
+  });
+  $("#sgSave").addEventListener("click", async () => {
+    if (!sg.cur) return;
+    const body = { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value,
+      clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked,
+      community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3 },
+      ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), color: $("#sgTkColor").value }, items: sg.items };
+    try { setMsg($("#sgEdMsg"), "Ap sove…", true); const r = await api("PATCH", "/signage/screens/" + encodeURIComponent(sg.cur), body);
+      const i = sg.screens.findIndex((x) => x.id === sg.cur); if (i >= 0) sg.screens[i] = r.screen; sg.dirty = false;
+      setMsg($("#sgEdMsg"), "✓ Sove — ekran an ap mete l ajou nan mwens pase 30 segonn.", true); sgOpen(sg.cur, true); } catch (e) { setMsg($("#sgEdMsg"), e.message); }
+  });
+  $("#sgSavePosts").addEventListener("click", async () => {
+    try { const r = await api("PUT", "/signage/posts", { posts: sg.posts }); sg.posts = r.posts || []; sg.pDirty = false; sgRenderPosts(); setMsg($("#sgPMsg"), "✓ Sove — anons yo ap parèt sou ekran kominote yo.", true); }
+    catch (e) { setMsg($("#sgPMsg"), e.message); }
+  });
+  $("#sgDel").addEventListener("click", async () => {
+    const s = sg.screens.find((x) => x.id === sg.cur); if (!s || !confirm(t("Efase ekran «{0}»? TV a ap montre yon nouvo kòd.", s.name || s.id))) return;
+    try { await api("DELETE", "/signage/screens/" + encodeURIComponent(s.id)); sg.cur = null; $("#sgEd").hidden = true; loadSg(); } catch (e) { toast(e.message); }
+  });
+  $("#sgCopy").addEventListener("click", async () => {
+    const others = sg.screens.filter((x) => x.id !== sg.cur); if (!others.length) return toast(t("Pa gen lòt ekran."));
+    if (sg.dirty) return toast(t("Sove chanjman yo an premye."));
+    const pick = prompt(t("Kopye lis sa a sou ki ekran? Ekri nimewo yo (egz: 1,3) oswa «tout»:") + "\n" + others.map((x, n) => `${n + 1}. ${x.name || x.id}`).join("\n"));
+    if (!pick) return; const to = /tout|all/i.test(pick) ? others.map((x) => x.id) : pick.split(/[ ,;]+/).map((n) => others[+n - 1]?.id).filter(Boolean);
+    if (!to.length) return;
+    try { const r = await api("POST", "/signage/screens/" + encodeURIComponent(sg.cur) + "/copy", { to }); toast(t("Lis la kopye sou {0} ekran.", r.copied)); loadSg(); } catch (e) { toast(e.message); }
+  });
+  setInterval(() => { if (!pane.hidden && document.visibilityState === "visible") loadSg(); }, 15000);
 }
 /** Menm règ ak sèvè a (src/graphics.js), pou preview a montre egzakteman sa TV a ap resevwa. */
 function gxNormalize(g) {
