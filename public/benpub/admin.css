@@ -640,3 +640,6 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .card:not(.fold) .foldhead .chev{transform:rotate(90deg)}
 .card.fold{padding-bottom:14px}
 .card.fold > .foldhead{margin-bottom:0}
+
+.sg-warn{margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);color:#fbbf24;font-size:13px;line-height:1.45}
+.sg-warn div+div{margin-top:4px}

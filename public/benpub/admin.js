@@ -166,7 +166,19 @@ function sgRenderPosts() { $("#sgPosts").innerHTML = sg.posts.length ? sg.posts.
 const sgList = (k) => (k === "p" ? sg.posts : k === "b" ? bc.items : k === "z" ? sg.zone.items : sg.items);
 const sgDirty = (k) => { if (k === "p") sg.pDirty = true; else if (k === "b") bc.dirty = true; else sg.dirty = true; };
 const sgRerender = (k) => (k === "p" ? sgRenderPosts() : k === "b" ? bcRender() : k === "z" ? sgRenderZone() : sgRenderItems());
-function sgRenderZone() { const box = $("#sgZItems"); if (box) box.innerHTML = sg.zone.items.length ? sg.zone.items.map((it, i) => sgItemHtml(it, i, "z")).join("") : `<p class="note">${esc(t("Ajoute imaj, videyo oswa anons tèks pou dezyèm zòn nan."))}</p>`; }
+/** Di klèman poukisa ekran divize a pa ta parèt sou TV a. */
+function sgZWarn() {
+  const w = $("#sgZWarn"); if (!w) return; const s = sg.screens.find((x) => x.id === sg.cur), out = [];
+  if ($("#sgSplit").checked) {
+    if (!sg.zone.items.some((i) => i.on !== false)) out.push(t("⚠ Dezyèm zòn nan vid: ajoute omwen yon foto, yon videyo oswa yon tèks anba a, epi klike Sove. Toutotan li vid, TV a rete plen ekran."));
+    if (s && s.appVersion && s.appVersion !== "web" && sgBuild(s.appVersion) < 5) out.push(t("⚠ TV sa a gen BenPub v{0}. Ekran divize a mande v1.5 oswa plis: klike «📲 Voye mizajou» anlè editè a.", s.appVersion));
+    if (s && s.appVersion === "web") out.push(t("Sou navigatè TV a, rechaje paj la si ekran an pa divize apre 30 segonn."));
+    if (sg.dirty) out.push(t("Pa bliye klike Sove."));
+  }
+  if ($("#sgFollow")?.value) out.push(t("Ekran sa a ap swiv yon lòt ekran: se ekran divize ekran prensipal la k ap parèt, pa sa a."));
+  w.innerHTML = out.map((x) => `<div>${esc(x)}</div>`).join(""); w.hidden = !out.length;
+}
+function sgRenderZone() { setTimeout(sgZWarn); const box = $("#sgZItems"); if (box) box.innerHTML = sg.zone.items.length ? sg.zone.items.map((it, i) => sgItemHtml(it, i, "z")).join("") : `<p class="note">${esc(t("Ajoute imaj, videyo oswa anons tèks pou dezyèm zòn nan."))}</p>`; }
 // ---- «Tout ekran yo»: anons pou tout ekran yo (broadcast) ----
 let bc = { items: [], dirty: false, data: null };
 function bcRender() { const box = $("#bcItems"); if (box) box.innerHTML = bc.items.length ? bc.items.map((it, i) => sgItemHtml(it, i, "b")).join("") : `<p class="note">${esc(t("Ajoute anons ki pou parèt sou tout ekran yo."))}</p>`; }
@@ -233,6 +245,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
       ["#sgCode", "#sgNewName", "#sgNewBiz", "#sgNewCity"].forEach((x) => ($(x).value = "")); $("#sgNewCopy").value = ""; $("#sgNewAcc").value = ""; await sgAfterClaim(r); } catch (e) { toast(e.message); }
   });
   $("#sgFollow").addEventListener("change", () => { sg.dirty = true; sgFollowNote(); });
+  $("#sgSplit").addEventListener("change", () => { sg.dirty = true; sgZWarn(); });
   // ---- Tout ekran yo montre menm bagay ----
   const flRender = () => {
     const sel = $("#flLeader"), keep = sel.value;
