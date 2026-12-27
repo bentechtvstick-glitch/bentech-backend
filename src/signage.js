@@ -92,7 +92,12 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     db.data.signage.trialDays ??= 7;
     return db.data.signage;
   };
-  const save = () => db.write().catch(() => {});
+  /** TV ki ap tann yon chanjman (long-poll): yo resevwa l touswit, pa bezwen tann 20 s. */
+  const waiters = new Set();
+  let wakeT = null;
+  const wake = () => { if (wakeT) return; wakeT = setTimeout(() => { wakeT = null; for (const w of [...waiters]) { try { w.check(); } catch {} } }, 150); };
+  setInterval(wake, 10_000).unref?.(); // anons ki gen lè kòmanse/fini, ak orè atik yo
+  const save = () => { wake(); return db.write().catch(() => {}); };
   // Paj web BenPub yo: /benpub/tv (lektè pou nenpòt Smart TV oswa òdinatè) ak /benpub/ (kont biznis)
   const pub = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "benpub");
   app.get("/benpub", (req, res) => res.redirect(302, "/benpub/"));
@@ -176,10 +181,22 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     if (req.query.now) s.nowPlaying = str(req.query.now, 120);
     if (req.query.v) s.appVersion = str(req.query.v, 20);
     if (req.query.upd !== undefined) s.updState = str(req.query.upd, 80);
-    if (!s.claimed) { if (!s.code) s.code = newCode(); return res.json({ ok: true, claimed: false, code: s.code }); }
-    const c = configFor(s);
-    if (req.query.sig && req.query.sig === c.sig) return res.json({ ok: true, claimed: true, same: true, sig: c.sig });
-    res.json({ ok: true, claimed: true, ...c });
+    const reply = (sc) => { if (!sc.claimed) { if (!sc.code) sc.code = newCode(); return { ok: true, claimed: false, code: sc.code }; } return { ok: true, claimed: true, ...configFor(sc) }; };
+    const sig = String(req.query.sig || ""), first = reply(s);
+    const same = (r) => r.claimed && sig && r.sig === sig;
+    // App ki konn tann (wait=1): kenbe demann lan jiska 25 s; reponn touswit kou gen yon chanjman nan panel la.
+    if (req.query.wait === "1" && (same(first) || (!first.claimed && !s.claimed))) {
+      const w = { done: false };
+      const finish = (r) => { if (w.done) return; w.done = true; waiters.delete(w); clearTimeout(w.t); const sc = byId(s.id); if (sc) sc.lastSeen = Date.now();
+        if (!res.writableEnded) res.json(r ? r : first.claimed ? { ok: true, claimed: true, same: true, sig } : first); };
+      w.check = () => { const sc = byId(s.id); if (!sc) return finish(null); const r = reply(sc);
+        if (first.claimed ? !same(r) : r.claimed) finish(r); };
+      w.t = setTimeout(() => finish(null), 25_000);
+      waiters.add(w); res.on("close", () => { w.done = true; waiters.delete(w); clearTimeout(w.t); });
+      return;
+    }
+    if (same(first)) return res.json({ ok: true, claimed: true, same: true, sig });
+    res.json(first);
   });
 
   // ---------------- Panel la ----------------
@@ -293,7 +310,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   const track = (s, now) => {
     const st = (D().stats ||= {}), k = dayKey(), d = ((st[s.id] ||= {})[k] ||= { polls: 0, plays: {} });
     const gap = Date.now() - (s.lastPollAt || 0); s.lastPollAt = Date.now();
-    if (gap > 5000) d.polls++;                                 // pa konte 2 fwa si TV a mande 2 fwa an menm tan
+    if (gap > 5000) d.polls += gap < 90_000 ? Math.round(gap / 2000) / 10 : 1; // 1 = 20 s sou entènèt (TV ki tann 25 s yo konte kòrèk)
     if (now && now !== s.lastCounted) { d.plays[now] = (d.plays[now] || 0) + 1; s.lastCounted = now; }
     if (Math.random() < 0.01) { const old = dayKey(Date.now() - 62 * 86400_000); for (const id of Object.keys(st)) for (const day of Object.keys(st[id])) if (day < old) delete st[id][day]; }
   };

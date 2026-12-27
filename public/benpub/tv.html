@@ -181,14 +181,17 @@ async function hello() {
 async function poll() {
   try {
     if (!store.get("bp_id") || !store.get("bp_key")) await hello();
-    const q = new URLSearchParams({ k: store.get("bp_key"), sig: (cfg && cfg.sig) || "", now: cur ? label(cur) : "", v: "web" });
+    const q = new URLSearchParams({ k: store.get("bp_key"), sig: (cfg && cfg.sig) || "", now: cur ? label(cur) : "", v: "web", wait: "1" });
+    const t0 = Date.now();
     const r = await fetch(`${API}/signage/screens/${encodeURIComponent(store.get("bp_id"))}/config?${q}`, { cache: "no-store" });
     if (r.status === 404) { store.del("bp_id"); store.del("bp_key"); store.del("bp_cfg"); cfg = null; return setTimeout(poll, 1000); }
     const j = await r.json();
     if (!j.claimed) { cfg = null; $("#media").innerHTML = ""; cover(T.pair, String(j.code || "").replace(/(\d{3})(\d{3})/, "$1 $2"), T.where); }
     else if (!j.same) apply(j);
+    // Sèvè a kenbe demann lan jiskaske gen yon chanjman (jiska 25 s): rekòmanse touswit. Si l reponn twò vit san chanjman, tann 20 s.
+    return setTimeout(poll, j.same && Date.now() - t0 < 3000 ? 20000 : 300);
   } catch { if (!cfg) cover(T.off); }
-  setTimeout(poll, 20000);
+  setTimeout(poll, 10000);
 }
 if (cfg) apply(cfg); else cover(T.connect);
 poll();
