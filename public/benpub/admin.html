@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BenPub · Admin</title><link rel="icon" href="/benpub/logo.png">
+<link rel="stylesheet" href="/benpub/admin.css">
+<style>
+.bp-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:12px 26px;background:var(--surface);border-bottom:1px solid var(--line)}
+.bp-top img{height:42px}.bp-top b{font-size:18px;flex:1}.bp-top select{width:auto;height:38px}
+.bp-wrap{padding:24px 26px 60px;max-width:1600px;margin:0 auto}
+.bp-login{max-width:460px;margin:12vh auto;text-align:center}.bp-login img{width:60%;margin-bottom:20px}
+.sg-ed{top:84px}
+</style></head><body>
+<header class="bp-top"><img src="/benpub/logo.png" alt="BenPub"><b>BenPub · Admin</b>
+  <select id="bpLang"><option value="ht">Kreyòl</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option></select>
+  <a class="btn small" href="/galaxy/">← Galaxy Control Center</a></header>
+<div id="bpLogin" class="bp-login card" hidden><img src="/benpub/logo.png" alt=""><h2>Konekte nan panel la an premye</h2><p class="note">Paj BenPub la itilize menm koneksyon admin ak panel Galaxy la.</p><a class="btn primary" href="/galaxy/">Ale konekte</a></div>
+<div id="bpMain" class="bp-wrap">
+    <!-- BenPub: ekran piblisite pou biznis (tankou Bulletin) -->
+    <main data-pane="sg">
+      <div class="pagehead"><div><h1 style="display:flex;align-items:center;gap:14px"><img src="/benpub/logo.png" alt="BenPub" style="height:54px"> Ekran piblisite</h1><p>TV nan biznis yo: imaj, videyo, paj web ak YouTube an woulo, ak ticker, lè, meteyo, orè ak anons kominote.</p></div><span class="msg" id="sgMsg"></span></div>
+      <div class="gxfoldall" style="margin-bottom:10px"><button class="btn small" type="button" data-tkfoldall="0">▾ Ouvri tout</button><button class="btn small" type="button" data-tkfoldall="1">▸ Kache tout</button></div>
+      <div class="cols sg-cols">
+        <div class="sg-left">
+        <div class="card sg-pvcard" id="sgPvCard" hidden>
+          <div class="cardhead"><h2>Preview</h2><span class="note" id="sgPvNow"></span></div>
+          <div class="sg-pvwrap"><div class="sg-pv" id="sgPv">
+            <div class="sg-pvmedia" id="sgPvMedia"></div>
+            <img class="sg-pvlogo" id="sgPvLogo" src="/benpub/logo.png" alt="">
+            <div class="sg-pvcorner" id="sgPvCorner"><b id="sgPvClock"></b><span id="sgPvWx"></span></div>
+            <div class="sg-pvbarp" id="sgPvProg"><i></i></div>
+            <div class="sg-pvtk" id="sgPvTk"><div><span id="sgPvTkTxt"></span></div></div>
+            <div class="sg-pvidle" id="sgPvIdle"></div>
+          </div></div>
+          <div class="sg-pvbar">
+            <button class="btn small" type="button" id="sgPvPrev" title="Anvan">⏮</button>
+            <button class="btn small" type="button" id="sgPvPlay">⏸</button>
+            <button class="btn small" type="button" id="sgPvNext" title="Pwochen">⏭</button>
+            <span class="sg-pvinfo" id="sgPvInfo"></span>
+          </div>
+          <div class="sg-pvbar">
+            <div class="seg" id="sgPvMode" role="radiogroup"><button type="button" data-v="pv" class="on">Preview (avan w voye)</button><button type="button" data-v="tv">Swiv TV a</button></div>
+            <label class="inline note"><span class="sw"><input type="checkbox" id="sgPvAll"><i></i></span> Montre tout (pa gade orè a)</label>
+          </div>
+          <p class="note" id="sgPvNote">Preview a montre lis ki nan editè a kounye a, menm si w poko klike Sove. «Swiv TV a» montre sa TV a ap pase an dirèk.</p>
+        </div>
+        <div class="card">
+          <div class="cardhead"><h2>Ekran yo</h2><span class="note" id="sgCount"></span><button class="btn small" type="button" id="sgUpdAll" title="Tout ekran BenPub yo tcheke nouvo vèsyon an touswit">📲 Mete tout ekran yo ajou</button></div>
+          <div id="sgPending" class="sg-pending" hidden></div>
+          <div id="sgList" class="sg-list"></div>
+          <div class="sg-add">
+            <h3>Ajoute yon ekran</h3>
+            <p class="note">Enstale app BenPub la sou Fire Stick / Android TV a. Li montre yon kòd 6 chif: antre kòd la isit la. <span id="sgWaiting"></span></p>
+            <div class="row2"><div class="field"><label for="sgCode">Kòd ki sou TV a</label><input type="text" id="sgCode" inputmode="numeric" maxlength="7" placeholder="123456" style="font-size:20px;letter-spacing:.2em"></div>
+              <div class="field"><label for="sgNewName">Non ekran an</label><input type="text" id="sgNewName" maxlength="60" placeholder="Egz: Kès restoran an"></div></div>
+            <div class="row2"><div class="field"><label for="sgNewBiz">Biznis</label><input type="text" id="sgNewBiz" maxlength="60" placeholder="Egz: Lakay Resto"></div>
+              <div class="field"><label for="sgNewCity">Vil oswa ZIP code (pou meteyo)</label><input type="text" id="sgNewCity" maxlength="40" placeholder="Egz: 33150"></div></div>
+            <div class="btns"><button class="btn primary" type="button" id="sgClaim">Ajoute ekran an</button></div>
+            <p class="note">Lyen pou enstale app la (Downloader): <b id="sgApk">github.com/bentechtvstick-glitch/bentech-backend/releases/download/apk-latest/BenPub.apk</b></p>
+            <p class="note">San Fire Stick (Smart TV Samsung, LG, òdinatè…): louvri lyen sa a nan navigatè TV a: <b style="user-select:all">https://panel.galaxytvstick.net/benpub/tv</b></p>
+          </div>
+        </div>
+        </div>
+        <div class="card sg-ed" id="sgEd" hidden>
+          <div class="cardhead"><h2 id="sgEdTitle">Ekran</h2><span id="sgEdState"></span></div>
+          <div class="sgsec"><div class="sgsec-h"><h3>Enfòmasyon ekran an</h3></div>
+          <div class="row2"><div class="field"><label for="sgName">Non ekran an</label><input type="text" id="sgName" maxlength="60"></div>
+            <div class="field"><label for="sgBiz">Biznis</label><input type="text" id="sgBiz" maxlength="60"></div></div>
+          <div class="row2"><div class="field"><label for="sgCity">Vil oswa ZIP code (pou meteyo)</label><input type="text" id="sgCity" maxlength="40" placeholder="Egz: 33150 oswa Miami Gardens, FL"></div>
+            <div class="field"><label for="sgOrient">Pozisyon TV a</label><select id="sgOrient"><option value="landscape">Orizontal (nòmal)</option><option value="portrait">Vètikal (TV a kanpe)</option></select></div></div>
+          </div>
+          <div class="sgsec"><div class="sgsec-h"><h3>Aparans</h3></div>
+          <div class="row2"><div class="field"><label for="sgTrans">Efè ant chak atik (slideshow)</label><select id="sgTrans"><option value="fade">Fondi (fade)</option><option value="slide">Glise (slide)</option><option value="zoom">Zoom dousman (Ken Burns)</option><option value="none">Okenn</option></select></div><div></div></div>
+          <div class="sg-toggles">
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgClock"><i></i></span> Lè</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgWx"><i></i></span> Meteyo</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgLogo"><i></i></span> Logo BenPub</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgDate"><i></i></span> Jou ak dat</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgProg"><i></i></span> Ba pwogrè</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgComm"><i></i></span> Anons kominote, 1 chak <input type="number" id="sgEvery" min="1" max="20" value="3" style="width:64px"> atik</label>
+          </div>
+          </div>
+          <div class="sgsec"><div class="sgsec-h"><h3>Ticker</h3></div>
+          <div class="field"><label class="inline"><span class="sw"><input type="checkbox" id="sgTkOn"><i></i></span> Ticker anba ekran an</label>
+            <div style="display:flex;gap:8px"><input type="text" id="sgTk" maxlength="500" placeholder="Egz: 🍔 Spesyal jodi a: 2 burger pou $10 • Louvri 7 jou sou 7" style="flex:1"><input type="color" id="sgTkColor" value="#d4a017" title="Koulè bann nan" style="width:48px;padding:2px"></div></div>
+          </div>
+          <div class="sgsec"><div class="sgsec-h"><h3>Sa ekran an montre</h3></div>
+          <div class="sg-additem">
+            <input type="url" id="sgUrl" maxlength="600" placeholder="Lyen imaj, videyo, paj web oswa YouTube" style="flex:1;min-width:220px">
+            <button class="btn small" type="button" data-upload="sgUrl">📤 Chwazi yon fichye</button>
+            <button class="btn primary small" type="button" id="sgAddItem">+ Ajoute</button>
+            <button class="btn small" type="button" id="sgAddText">📝 + Anons tèks</button>
+          </div>
+          <span class="note" data-upmsg="sgUrl"></span>
+          <div id="sgItems" class="sg-items"></div>
+          </div>
+          <div class="sg-edfoot">
+          <div class="btns" style="justify-content:space-between">
+            <div class="inline"><button class="btn danger small" type="button" id="sgDel">Efase ekran an</button><button class="btn small" type="button" id="sgCopy">Kopye lis la sou lòt ekran…</button></div>
+            <button class="btn primary" type="button" id="sgSave">Sove</button>
+          </div>
+          <span class="msg" id="sgEdMsg"></span>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <div class="cardhead"><h2>Anons kominote</h2><span class="note">Yon biznis poste yon anons, li pase sou ekran tout lòt biznis ki limen «Anons kominote».</span></div>
+        <div class="sg-additem">
+          <input type="text" id="sgPBiz" maxlength="60" placeholder="Biznis ki poste a" style="width:180px">
+          <input type="url" id="sgPUrl" maxlength="600" placeholder="Lyen imaj, videyo, paj web oswa YouTube" style="flex:1;min-width:220px">
+          <button class="btn small" type="button" data-upload="sgPUrl">📤 Chwazi yon fichye</button>
+          <button class="btn primary small" type="button" id="sgAddPost">+ Poste</button>
+          <button class="btn small" type="button" id="sgAddPostText">📝 + Anons tèks</button>
+        </div>
+        <span class="note" data-upmsg="sgPUrl"></span>
+        <div id="sgPosts" class="sg-items"></div>
+        <div class="btns"><button class="btn primary" type="button" id="sgSavePosts">Sove anons yo</button></div>
+        <span class="msg" id="sgPMsg"></span>
+      </div>
+      <div class="card" style="margin-top:20px" id="sgAccCard">
+        <div class="cardhead"><h2>Kont biznis</h2><span class="note">Chak biznis konekte sou telefòn li nan <b style="user-select:all">panel.galaxytvstick.net/benpub</b> pou l chanje ekran pa l, epi voye anons kominote ou apwouve.</span></div>
+        <div class="sg-additem"><input type="text" id="sgAccName" maxlength="60" placeholder="Non biznis la (egz: Lakay Resto)" style="flex:1;min-width:200px"><input type="text" id="sgAccPhone" maxlength="30" placeholder="Telefòn / WhatsApp" style="width:170px"><select id="sgAccPlan" style="width:auto"></select>
+          <label class="inline note"><span class="sw"><input type="checkbox" id="sgAccTrial" checked><i></i></span> <span id="sgAccTrialTx">Esè gratis</span></label><button class="btn primary small" type="button" id="sgAccAdd">+ Kreye kont lan</button></div>
+        <div id="sgAccNew" class="sg-accnew" hidden></div>
+        <div id="sgAccList" class="sg-items"></div>
+        <details class="sg-plans"><summary>💲 Plan ak pri</summary>
+          <p class="note">Pri a se pa ekran, pa mwa. Egz: plan Pro $15 × 2 ekran × 3 mwa = $90.</p>
+          <div id="sgPlans"></div>
+          <div class="inline" style="margin-top:8px"><button class="btn small" type="button" id="sgPlanAdd">+ Ajoute yon plan</button><label class="inline note">Esè gratis <input type="number" id="sgTrialDays" min="0" max="90" style="width:70px"> jou</label><span style="flex:1"></span><button class="btn primary small" type="button" id="sgPlansSave">Sove plan yo</button></div>
+        </details>
+      </div>
+    </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="/benpub/admin-i18n.js"></script>
+<script src="/benpub/admin.js"></script>
+</body></html>

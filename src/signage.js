@@ -89,6 +89,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   const pub = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "benpub");
   app.get("/benpub", (req, res) => res.redirect(302, "/benpub/"));
   app.get("/benpub/tv", (req, res) => res.sendFile(path.join(pub, "tv.html")));
+  app.get(["/benpub/admin", "/benpub/admin/"], (req, res) => res.sendFile(path.join(pub, "admin.html")));
   app.use("/benpub", express.static(pub, { maxAge: "10m" }));
   const byId = (id) => D().screens.find((s) => s.id === id);
   const online = (s) => Date.now() - (s.lastSeen || 0) < ONLINE_MS;
