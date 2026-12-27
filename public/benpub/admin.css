@@ -644,3 +644,4 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .sg-warn{margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);color:#fbbf24;font-size:13px;line-height:1.45}
 .sg-warn div+div{margin-top:4px}
 .tk-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}.tk-row{display:flex;gap:6px;align-items:center}.tk-row input{flex:1}.tk-row .n{width:22px;text-align:center;opacity:.6;font-size:12px}
+.bp-build{margin-left:10px;font-size:11px;opacity:.55;font-weight:400}

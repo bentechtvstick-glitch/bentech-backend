@@ -102,8 +102,17 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   const pub = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "benpub");
   app.get("/benpub", (req, res) => res.redirect(302, "/benpub/"));
   app.get("/benpub/tv", (req, res) => res.sendFile(path.join(pub, "tv.html")));
-  app.get(["/benpub/admin", "/benpub/admin/"], (req, res) => res.sendFile(path.join(pub, "admin.html")));
-  app.use("/benpub", express.static(pub, { maxAge: "10m" }));
+  // Chak deplwaman gen pwòp vèsyon: navigatè a pa ka melanje yon ansyen admin.js ak yon nouvo admin.html.
+  const BUILD = String(process.env.RENDER_GIT_COMMIT || "").slice(0, 7) || Date.now().toString(36);
+  const BUILT_AT = new Date();
+  let adminHtml = null;
+  app.get(["/benpub/admin", "/benpub/admin/"], (req, res) => {
+    try { adminHtml ||= fs.readFileSync(path.join(pub, "admin.html"), "utf8").replace(/(\/benpub\/admin(?:-i18n)?\.(?:js|css))"/g, `$1?v=${BUILD}"`)
+      .replace("<b>BenPub · Admin</b>", `<b>BenPub · Admin</b><small class="bp-build" title="${BUILT_AT.toISOString()}">v ${BUILD}</small>`); }
+    catch { return res.sendFile(path.join(pub, "admin.html")); }
+    res.set("Cache-Control", "no-cache").type("html").send(adminHtml);
+  });
+  app.use("/benpub", express.static(pub, { maxAge: "10m", setHeaders: (r, f) => { if (/\.(html|js|css)$/.test(f)) r.setHeader("Cache-Control", "no-cache"); } }));
   const byId = (id) => D().screens.find((s) => s.id === id);
   const online = (s) => Date.now() - (s.lastSeen || 0) < ONLINE_MS;
   const newCode = () => { let c; do c = String(crypto.randomInt(100000, 1000000)); while (D().screens.some((s) => s.code === c)); return c; };
