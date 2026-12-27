@@ -377,6 +377,19 @@ export function mountGalaxyLive(app, db, { authenticate, auditLog }) {
     res.status(201).json({ ok: true, targets: targets.length, delivered });
   });
 
+  /** "📺 Montre l sou TV yo kounye a" pou Channel ident: li parèt touswit, san tann "chak X minit". */
+  app.post("/api/galaxy/ident/now", authenticate, (req, res) => {
+    const b = req.body || {};
+    const targets = b.mac ? [normMac(b.mac)] : [...waiters.keys()].filter((m) => waiters.get(m)?.size);
+    let delivered = 0;
+    for (const mac of targets) {
+      pendingFor(mac).push({ id: Math.random().toString(36).slice(2, 10), type: "ident", createdAt: Date.now() });
+      if (flush(mac)) delivered++;
+    }
+    auditLog("ident-now", `ident → ${targets.length} TV`, req.user?.sub || "admin");
+    res.status(201).json({ ok: true, targets: targets.length, delivered });
+  });
+
   /** TV a di yon spot kòmanse / fini (pou konte konbyen fwa chak pub pase). */
   let statsTimer = null;
   app.post("/api/devices/:mac/ad-events", (req, res) => {

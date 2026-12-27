@@ -1040,7 +1040,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
             <div class="row2"><div class="field"><label>Koulè tèks la</label><label class="swatch"><input type="color" id="g_countdown_color" data-g="countdown.color" value="#ffffff"><span><b>Koulè</b></span></label></div><div class="field"><label>Dezyèm koulè (kontou, limyè, bwat, degrade)</label><label class="swatch"><input type="color" id="g_countdown_color2" data-g="countdown.color2" value="#1d4ed8"><span><b>Koulè</b></span></label></div></div>
             <div class="row2"><div class="inline"><label class="sw"><input type="checkbox" data-g="countdown.italic" id="g_countdown_italic"><i></i></label><label for="g_countdown_italic">Italik</label></div><div class="inline"><label class="sw"><input type="checkbox" data-g="countdown.box" id="g_countdown_box" checked><i></i></label><label for="g_countdown_box">Fon nwa dèyè l</label></div></div>
           </div>
-          <div class="anibox"><div class="gxhead"><label class="sw"><input type="checkbox" data-g="ident.on" id="g_ident_on"><i></i></label><div class="grow"><label for="g_ident_on"><b>Channel ident</b></label><p class="note" style="margin:2px 0 0">Logo oswa non chèn ou an parèt nan mitan ekran an pou kèk segonn.</p></div><button class="btn small purple" type="button" data-gxplay="ident">▶ Gade</button></div>
+          <div class="anibox"><div class="gxhead"><label class="sw"><input type="checkbox" data-g="ident.on" id="g_ident_on"><i></i></label><div class="grow"><label for="g_ident_on"><b>Channel ident</b></label><p class="note" style="margin:2px 0 0">Logo oswa non chèn ou an parèt nan mitan ekran an pou kèk segonn.</p></div><button class="btn small purple" type="button" data-gxplay="ident">▶ Gade</button><button class="btn small" type="button" id="gxIdentNow">📺 Montre l sou TV yo kounye a</button></div>
             <div class="field"><label for="g_ident_imageUrl">URL logo</label><input type="url" id="g_ident_imageUrl" data-g="ident.imageUrl" maxlength="500" placeholder="https://…/logo.png"><div class="inline" style="margin-top:6px"><button class="btn small" type="button" data-upload="g_ident_imageUrl">📤 Chwazi yon imaj</button><span class="note" data-upmsg="g_ident_imageUrl"></span></div></div>
             <div class="row2"><div class="field"><label for="g_ident_text">Non chèn nan</label><input type="text" id="g_ident_text" data-g="ident.text" maxlength="40" placeholder="GALAXY TV"></div><div class="field"><label for="g_ident_tagline">Eslogan</label><input type="text" id="g_ident_tagline" data-g="ident.tagline" maxlength="60" placeholder="Egz: Tout chèn ou yo, yon sèl kote"></div></div>
             <div class="row2"><div class="field"><label for="g_ident_everyMin">Chak (minit, 0 = janm otomatik)</label><input type="number" id="g_ident_everyMin" data-g="ident.everyMin" min="0" max="240" value="30"></div><div class="field"><label for="g_ident_durationSec">Dire (segonn)</label><input type="number" id="g_ident_durationSec" data-g="ident.durationSec" min="2" max="15" value="5"></div></div>
@@ -4646,6 +4646,17 @@ function gxPreview() {
 $("#gxSnipeNow").addEventListener("click", async () => {
   try { const r = await api("POST", "/galaxy/snipe/now", {}); toast(t("Snipe la ap parèt sou {0} TV.", r.delivered)); }
   catch (e) { toast(e.message); }
+});
+// Channel ident: sove, epi fè l parèt touswit sou tout TV ki konekte (pa tann "chak X minit" la)
+$("#gxIdentNow").addEventListener("click", async () => {
+  const g = gxRead().ident || {};
+  if (!g.on) return toast(t("Limen Channel ident la an premye."));
+  if (!String(g.text || "").trim() && !/^https?:\/\//i.test(g.imageUrl || "")) return toast(t("Mete yon logo oswa yon non pou ident la an premye."));
+  try {
+    clearTimeout(gxSaveT); settings = await api("PUT", "/settings", { gfx: gxRead() });
+    await new Promise((r) => setTimeout(r, 1500)); // kite TV yo resevwa nouvo reglaj la
+    const r = await api("POST", "/galaxy/ident/now", {}); toast(t("Ident la ap parèt sou {0} TV.", r.delivered));
+  } catch (e) { toast(e.message); }
 });
 const WB_PREVIEW = { haiti: ["Port-au-Prince", "Cap-Haïtien", "Jacmel", "Les Cayes", "Gonaïves"], haiti_arr: ["Port-au-Prince", "Jacmel", "Saint-Marc", "Hinche", "Jérémie"], world: ["New York", "Paris", "Montréal", "Miami", "Santo Domingo"] };
 async function gxWeatherBarPreview() {
