@@ -695,6 +695,9 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
         <label class="inline note" style="gap:6px">Ben Tech TV Stick <input type="text" id="dlBentech" inputmode="numeric" maxlength="12" style="width:120px"></label>
         <label class="inline note" style="gap:6px">Galaxy Home <input type="text" id="dlHome" inputmode="numeric" maxlength="12" style="width:120px"></label>
         <label class="inline note" style="gap:6px">Ben Tech Home <input type="text" id="dlHomeBt" inputmode="numeric" maxlength="12" style="width:120px"></label>
+        <label class="inline note" style="gap:6px">BenPub <input type="text" id="dlBenpub" inputmode="numeric" maxlength="12" style="width:120px"></label>
+        <div id="dlExtra" style="display:contents"></div>
+        <button class="btn small" id="dlAddCode" type="button">+ Ajoute yon lòt kòd</button>
         <button class="btn small" id="dlCancel" type="button">Anile</button><button class="btn small primary" id="dlSave" type="button">Sove</button>
       </div>
       <div class="kpis" id="dashKpis"></div>
@@ -2445,16 +2448,27 @@ function devExpHtml(d) {
 async function loadDlBar() {
   const s = await api("GET", "/settings").catch(() => ({}));
   const d = s.downloaderCodes || {};
-  const items = [["Galaxy TV Stick", d.galaxy], ["Ben Tech TV Stick", d.bentech], ["Galaxy Home", d.home], ["Ben Tech Home", d.homeBt]].filter(([, v]) => v);
-  $("#dlGalaxy").value = d.galaxy || ""; $("#dlBentech").value = d.bentech || ""; $("#dlHome").value = d.home || ""; $("#dlHomeBt").value = d.homeBt || "";
+  const extra = Array.isArray(d.extra) ? d.extra.filter((x) => x && x.code) : [];
+  const items = [["Galaxy TV Stick", d.galaxy], ["Ben Tech TV Stick", d.bentech], ["Galaxy Home", d.home], ["Ben Tech Home", d.homeBt], ["BenPub", d.benpub], ...extra.map((x) => [x.name || "App", x.code])].filter(([, v]) => v);
+  $("#dlGalaxy").value = d.galaxy || ""; $("#dlBentech").value = d.bentech || ""; $("#dlHome").value = d.home || ""; $("#dlHomeBt").value = d.homeBt || ""; $("#dlBenpub").value = d.benpub || "";
+  $("#dlExtra").innerHTML = ""; extra.forEach((x) => dlExtraRow(x.name, x.code));
   const html = items.length ? items.map(([n, v]) => `<span>${esc(n)}: <b>${esc(v)}</b></span>`).join("") : `<span class="note">${esc(t("Peze ✏️ pou mete kòd Downloader app yo."))}</span>`;
   $("#dlTrack").innerHTML = html + (items.length ? html : ""); // 2 fwa: defilman an pa janm vid
 }
+// Lòt kòd Downloader (non + kòd) ou ka ajoute otan ou vle
+function dlExtraRow(name = "", code = "") {
+  const w = document.createElement("span"); w.className = "inline note dl-x"; w.style.gap = "6px";
+  w.innerHTML = `<input type="text" class="dl-xn" maxlength="30" placeholder="${esc(t("Non app la"))}" style="width:140px" value="${esc(name)}"><input type="text" class="dl-xc" inputmode="numeric" maxlength="12" placeholder="${esc(t("Kòd"))}" style="width:110px" value="${esc(code)}"><button class="btn small" type="button" title="${esc(t("Retire"))}">✕</button>`;
+  w.querySelector("button").addEventListener("click", () => w.remove());
+  $("#dlExtra").appendChild(w); return w;
+}
+$("#dlAddCode").addEventListener("click", () => dlExtraRow().querySelector("input").focus());
 $("#dlEdit").addEventListener("click", () => { $("#dlForm").hidden = !$("#dlForm").hidden; if (!$("#dlForm").hidden) $("#dlGalaxy").focus(); });
 $("#dlCancel").addEventListener("click", () => { $("#dlForm").hidden = true; });
 $("#dlSave").addEventListener("click", async () => {
   const clean = (v) => v.replace(/[^0-9a-z]/gi, "").slice(0, 12);
-  try { await api("PUT", "/settings", { downloaderCodes: { galaxy: clean($("#dlGalaxy").value), bentech: clean($("#dlBentech").value), home: clean($("#dlHome").value), homeBt: clean($("#dlHomeBt").value) } });
+  const extra = $$("#dlExtra .dl-x").map((w) => ({ name: w.querySelector(".dl-xn").value.trim().slice(0, 30), code: clean(w.querySelector(".dl-xc").value) })).filter((x) => x.code).slice(0, 20);
+  try { await api("PUT", "/settings", { downloaderCodes: { galaxy: clean($("#dlGalaxy").value), bentech: clean($("#dlBentech").value), home: clean($("#dlHome").value), homeBt: clean($("#dlHomeBt").value), benpub: clean($("#dlBenpub").value), extra } });
     $("#dlForm").hidden = true; toast(t("Sove")); loadDlBar(); }
   catch (err) { toast(err.message); }
 });
