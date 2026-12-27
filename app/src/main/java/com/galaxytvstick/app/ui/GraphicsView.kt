@@ -745,6 +745,12 @@ class GraphicsView @JvmOverloads constructor(
 
     // ------------------------------------------------------------ Snipe
     /** Panel la mande pou snipe la parèt touswit (si pa gen piblisite oswa ident sou ekran an). */
+    /** "📺 Montre l sou TV yo kounye a" pou Channel ident nan panel la. */
+    fun showIdentNow() {
+        if (gfx?.ident == null || suppressed || identShowing || bumperShowing) return
+        showIdent()
+    }
+
     fun showSnipeNow() {
         if (gfx?.snipe == null || suppressed || identShowing || bumperShowing) return
         showSnipe()

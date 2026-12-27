@@ -595,6 +595,7 @@
     },
     command: function (c) {
       if (c.type === "snipe") { showSnipe(); return true; }
+      if (c.type === "ident") { if (g().ident) showIdent(); return true; }
       if (c.type === "adbreak") { startBreak(c.ads || [], c.skipAfterSec || 0); return true; }
       return false;
     },

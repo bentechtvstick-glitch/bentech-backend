@@ -187,6 +187,7 @@ class OverlayController(
             "refresh" -> startPolling() // chèche config la kounye a
             "reload" -> reloadSilently() // rechaje chanèl yo an aryè plan: videyo a pa kanpe
             "snipe" -> v.gfx.showSnipeNow() // "Montre snipe la kounye a" nan panel la
+            "ident" -> v.gfx.showIdentNow() // "Montre ident la kounye a" nan panel la
             else -> onCommand(cmd)
         }
     }
