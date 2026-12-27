@@ -344,7 +344,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .anibox.gxcol>:not(.gxhead){display:none!important}.anibox.gxcol .gxfold i{transform:rotate(-90deg)}
 .anibox.gxcol .gxhead p.note{display:none}
 .gxfoldall{display:flex;gap:8px;justify-content:flex-end;margin-bottom:-4px}
-.tkfoldhead{display:flex!important;align-items:center;gap:10px}
+.tkfoldhead{display:flex!important;align-items:center;gap:10px}.cardhead.tkfoldhead{flex-wrap:nowrap!important;align-items:flex-start}.cardhead.tkfoldhead>.gxfold{flex:none}
 .card.tkcol>:not(.tkfoldhead){display:none!important}.card.tkcol .gxfold i{transform:rotate(-90deg)}.card.tkcol .tkfoldhead p.note{display:none}
 .tksub.tkcol~*{display:none!important}.tksub.tkcol .gxfold i{transform:rotate(-90deg)}
 .cysafe{position:absolute;inset:27px 48px;border:1px dashed rgba(255,255,255,.14);border-radius:4px;pointer-events:none}
@@ -1079,6 +1079,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 
       <div class="gx-cols">
         <div class="gx-list tk-list">
+          <div class="gxfoldall"><button class="btn small" type="button" data-tkfoldall="0">▾ Ouvri tout</button><button class="btn small" type="button" data-tkfoldall="1">▸ Kache tout</button></div>
       <!-- Koupi piblisite (tankou chèn TV) -->
       <div class="card">
         <div class="cardhead"><div><h2>📺 Koupi piblisite (tankou chèn TV)</h2><p class="note" style="margin:4px 0 0">Pandan kliyan an ap gade yon chanèl live, spot ou yo pase plen ekran youn apre lòt, epi TV a tounen sou chanèl la poukont li.</p></div></div>
@@ -4581,25 +4582,25 @@ function gxLabels() { const wxs = $('[data-g="weather.scope"]').value; $("#gxWxS
   document.addEventListener("change", (e) => { const c = e.target.closest('main[data-pane="gfx"] .gxhead input[type="checkbox"]'); if (!c || !c.checked) return; const box = c.closest(".anibox"); const i = boxes().indexOf(box); if (i >= 0) { set(box, i, false); save(); } });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-gxfoldall]"); if (!b) return; const col = b.dataset.gxfoldall === "1"; boxes().forEach((box, i) => set(box, i, col)); save(); });
 })();
-// Paj Ticker: chak seksyon gen yon bouton pou ouvri l oswa kache l (navigatè a sonje chwa a)
-(() => {
-  const KEY = "tkFold", pane = $('main[data-pane="tk"]'); if (!pane) return;
+// Paj Ticker ak Media Ads: chak seksyon gen yon bouton pou ouvri l oswa kache l (navigatè a sonje chwa a)
+for (const [paneName, KEY] of [["tk", "tkFold"], ["ads", "adFold"]]) {
+  const pane = $(`main[data-pane="${paneName}"]`); if (!pane) continue;
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
   const items = [];
-  const add = (box, head, key, defCol, cls) => {
+  const add = (box, head, key, defCol) => {
     head.classList.add("tkfoldhead");
     const btn = document.createElement("button"); btn.type = "button"; btn.className = "gxfold"; btn.innerHTML = "<i>▾</i>";
-    const set = (col) => { (cls || box).classList.toggle("tkcol", col); btn.title = t(col ? "Ouvri seksyon an" : "Kache seksyon an"); btn.setAttribute("aria-expanded", String(!col)); st[key] = col ? 1 : 0; };
-    btn.addEventListener("click", () => { set(!(cls || box).classList.contains("tkcol")); save(); });
+    const set = (col) => { box.classList.toggle("tkcol", col); btn.title = t(col ? "Ouvri seksyon an" : "Kache seksyon an"); btn.setAttribute("aria-expanded", String(!col)); st[key] = col ? 1 : 0; };
+    btn.addEventListener("click", () => { set(!box.classList.contains("tkcol")); save(); });
     head.appendChild(btn); items.push(set); set(key in st ? !!st[key] : defCol);
   };
   [...pane.querySelectorAll(".card")].filter((c) => !c.classList.contains("gx-prevcard")).forEach((card, i) => {
     const head = card.querySelector(":scope > .cardhead") || card.querySelector(":scope > h2"); if (!head) return;
     add(card, head, "c" + i + ":" + (head.textContent || "").trim().slice(0, 20), i > 0);
   });
-  document.addEventListener("click", (e) => { const b = e.target.closest("[data-tkfoldall]"); if (!b) return; const col = b.dataset.tkfoldall === "1"; items.forEach((f) => f(col)); save(); });
-})();
+  pane.addEventListener("click", (e) => { const b = e.target.closest("[data-tkfoldall]"); if (!b) return; const col = b.dataset.tkfoldall === "1"; items.forEach((f) => f(col)); save(); });
+}
 /** Menm règ ak sèvè a (src/graphics.js), pou preview a montre egzakteman sa TV a ap resevwa. */
 function gxNormalize(g) {
   const url = (u) => (/^https?:\/\//i.test(u || "") ? u : null), n = (v, d, lo, hi) => Math.min(hi, Math.max(lo, v === "" || v == null || !isFinite(+v) ? d : +v)), out = {};
