@@ -690,6 +690,11 @@ window.BENPUB_I18N = {
   "Ale konekte": ["Go sign in", "Se connecter", "Iniciar sesión"],
   "Fichye a monte. Peze Ajoute.": ["File uploaded. Press Add.", "Fichier envoyé. Appuyez sur Ajouter.", "Archivo subido. Pulse Agregar."],
   "Koneksyon an koupe. Eseye ankò.": ["Connection lost. Try again.", "Connexion perdue. Réessayez.", "Se perdió la conexión. Intente de nuevo."],
+  "Anyen pou kounye a (m ap ajoute apre)": ["Nothing for now (I'll add later)", "Rien pour l’instant (j’ajouterai plus tard)", "Nada por ahora (lo agrego después)"],
+  "Menm bagay ak: {0}": ["Same as: {0}", "Comme : {0}", "Igual que: {0}"], "Okenn kont": ["No account", "Aucun compte", "Ninguna cuenta"],
+  "Sa pou l montre": ["What it shows", "Ce qu’il affiche", "Qué muestra"], "Kont biznis": ["Business account", "Compte commerce", "Cuenta del negocio"],
+  "Ajoute ekran an": ["Add the screen", "Ajouter l’écran", "Agregar la pantalla"], "Anile": ["Cancel", "Annuler", "Cancelar"],
+  "Ekran an ajoute ak menm atik yo!": ["Screen added with the same items!", "Écran ajouté avec les mêmes éléments !", "¡Pantalla agregada con los mismos elementos!"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

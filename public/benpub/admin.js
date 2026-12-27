@@ -68,16 +68,26 @@ const SG_DAYS_L = ["Dimanch", "Lendi", "Madi", "Mèkredi", "Jedi", "Vandredi", "
 const SG_ICON = { image: "🖼️", video: "🎬", web: "🌐", youtube: "▶️" };
 const sgGuess = (u) => { u = String(u || "").toLowerCase(); if (/youtube\.com|youtu\.be/.test(u)) return "youtube"; if (/\.(mp4|webm|mov|m4v|m3u8|mkv)(\?|#|$)/.test(u)) return "video"; if (/\.(png|jpe?g|gif|webp|bmp)(\?|#|$)/.test(u)) return "image"; return "web"; };
 const sgYt = (u) => (String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || [])[1] || "";
-let sg = { screens: [], cur: null, items: [], posts: [], dirty: false }, sgAccHook = null;
+let sg = { screens: [], cur: null, items: [], posts: [], dirty: false, pending: [] }, sgAccHook = null, sgAddHook = null, sgPendOpen = null;
+function sgRenderPending() {
+  const pend = sg.pending || [], box = $("#sgPending");
+  box.hidden = !pend.length;
+  box.innerHTML = pend.length ? `<h3>${esc(t("Nouvo TV ki ap tann ({0})", pend.length))}</h3>` + pend.map((w) => `<div class="sg-prow"><span class="dot${w.online ? " ok" : ""}"></span><span style="flex:1;min-width:0"><b class="mono" style="font-size:18px;letter-spacing:.12em">${esc(String(w.code || "").replace(/(\d{3})(\d{3})/, "$1 $2"))}</b><small>${esc([w.model, w.appVersion && "v" + w.appVersion, w.ip, w.online ? t("sou entènèt") : t("dènye fwa: {0}", sgAgo(w.lastSeen))].filter(Boolean).join(" · "))}</small></span><button class="btn primary small" type="button" data-sgtake="${esc(w.code)}">+ ${esc(t("Ajoute"))}</button></div>
+    ${sgPendOpen === w.code ? `<div class="sg-pform"><label>${esc(t("Non ekran an"))}<input type="text" data-pn maxlength="60" value="${esc(t("Ekran {0}", sg.screens.length + 1))}"></label>
+      <label>${esc(t("Sa pou l montre"))}<select data-pc>${sgCopyOptsG()}</select></label>
+      <label>${esc(t("Kont biznis"))}<select data-pa>${sgAccOptsG()}</select></label>
+      <div class="inline"><button class="btn primary small" type="button" data-sgpok>✓ ${esc(t("Ajoute ekran an"))}</button><button class="btn small" type="button" data-sgpx>${esc(t("Anile"))}</button></div></div>` : ""}`).join("") : "";
+}
+let sgCopyOptsG = () => "", sgAccOptsG = () => "";
 const sgAgo = (ms) => { if (!ms) return t("janm"); const s = Math.round((Date.now() - ms) / 1000); return s < 90 ? t("kounye a") : s < 3600 ? t("{0} min", Math.round(s / 60)) : s < 86400 ? t("{0} è", Math.round(s / 3600)) : t("{0} jou", Math.round(s / 86400)); };
 async function loadSg() {
   try {
     const [r, p] = await Promise.all([api("GET", "/signage/screens"), api("GET", "/signage/posts")]);
     sg.screens = r.screens || []; sg.latest = r.latest || 0; if (!sg.posts.length || !sg.pDirty) sg.posts = p.posts || [];
     $("#sgWaiting").textContent = "";
-    const pend = r.pending || [];
-    $("#sgPending").hidden = !pend.length;
-    $("#sgPending").innerHTML = pend.length ? `<h3>${esc(t("Nouvo TV ki ap tann ({0})", pend.length))}</h3>` + pend.map((w) => `<div class="sg-prow"><span class="dot${w.online ? " ok" : ""}"></span><span style="flex:1;min-width:0"><b class="mono" style="font-size:18px;letter-spacing:.12em">${esc(String(w.code || "").replace(/(\d{3})(\d{3})/, "$1 $2"))}</b><small>${esc([w.model, w.appVersion && "v" + w.appVersion, w.ip, w.online ? t("sou entènèt") : t("dènye fwa: {0}", sgAgo(w.lastSeen))].filter(Boolean).join(" · "))}</small></span><button class="btn primary small" type="button" data-sgtake="${esc(w.code)}">+ ${esc(t("Ajoute"))}</button></div>`).join("") : "";
+    sg.pending = r.pending || []; if (sgPendOpen && !sg.pending.some((w) => w.code === sgPendOpen)) sgPendOpen = null;
+    if (!$("#sgPending").contains(document.activeElement)) sgRenderPending();
+    sgAddHook?.();
     sgRenderList(); if (!sg.pDirty) sgRenderPosts(); sgAccHook?.();
     if (sg.cur && !sg.dirty) { const s = sg.screens.find((x) => x.id === sg.cur); if (s) sgOpen(s.id, true); }
     else if (sg.cur) sgState();
@@ -180,19 +190,26 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   $("#sgAddText").addEventListener("click", () => addText("i"));
   $("#sgAddPostText").addEventListener("click", () => addText("p", { business: $("#sgPBiz").value.trim() }));
   $("#sgAddPost").addEventListener("click", () => addFrom("#sgPUrl", "p", { business: $("#sgPBiz").value.trim() }));
-  // Yon TV ki parèt nan «Nouvo TV ki ap tann»: yon sèl klik pou mete l nan panel la
+  // Chwa lè w ajoute yon ekran: «Sa pou l montre» (kopye yon lòt ekran) ak «Kont biznis»
+  const sgCopyOpts = () => `<option value="">${esc(t("Anyen pou kounye a (m ap ajoute apre)"))}</option>` + sg.screens.map((x) => `<option value="${esc(x.id)}">${esc(t("Menm bagay ak: {0}", x.name || x.id))} (${esc(t("{0} atik", (x.items || []).length))})</option>`).join("");
+  const sgAccOpts = () => `<option value="">${esc(t("Okenn kont"))}</option>` + (sgAccs || []).map((a) => `<option value="${esc(a.id)}">${esc(a.name)} · ${esc(a.code)}</option>`).join("");
+  const sgFillAddSelects = () => { const c = $("#sgNewCopy"), a = $("#sgNewAcc"); if (c && !c.matches(":focus")) { const v = c.value; c.innerHTML = sgCopyOpts(); c.value = v; } if (a && !a.matches(":focus")) { const v = a.value; a.innerHTML = sgAccOpts(); a.value = v; } };
+  sgAddHook = sgFillAddSelects; sgCopyOptsG = sgCopyOpts; sgAccOptsG = sgAccOpts;
+  const sgAfterClaim = async (r) => { toast(r.warning || t((r.screen.items || []).length ? "Ekran an ajoute ak menm atik yo!" : "Ekran an ajoute! Ajoute sa pou l montre kounye a."), r.warning ? 6000 : 2800); sg.cur = r.screen.id; sg.dirty = false; sgPendOpen = null; await loadSg(); sgOpen(r.screen.id); sgLoadAccs(); };
+  // Yon TV ki parèt nan «Nouvo TV ki ap tann»: klike «Ajoute», chwazi non an, sa pou l montre, ak kont biznis lan
   $("#sgPending").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-sgtake]"); if (!b) return;
-    const name = prompt(t("Non ekran an"), t("Ekran {0}", sg.screens.length + 1)); if (name === null) return;
-    try { b.disabled = true; const r = await api("POST", "/signage/claim", { code: b.dataset.sgtake, name: name.trim() });
-      toast(t("Ekran an ajoute! Ajoute sa pou l montre kounye a.")); sg.cur = r.screen.id; sg.dirty = false; await loadSg(); sgOpen(r.screen.id); }
-    catch (err) { b.disabled = false; toast(err.message); }
+    const b = e.target.closest("[data-sgtake]");
+    if (b) { sgPendOpen = sgPendOpen === b.dataset.sgtake ? null : b.dataset.sgtake; return sgRenderPending(); }
+    if (e.target.closest("[data-sgpx]")) { sgPendOpen = null; return sgRenderPending(); }
+    const ok = e.target.closest("[data-sgpok]"); if (!ok) return;
+    const f = ok.closest(".sg-pform");
+    try { ok.disabled = true; await sgAfterClaim(await api("POST", "/signage/claim", { code: sgPendOpen, name: f.querySelector("[data-pn]").value.trim(), copyFrom: f.querySelector("[data-pc]").value, account: f.querySelector("[data-pa]").value })); }
+    catch (err) { ok.disabled = false; toast(err.message); }
   });
   $("#sgClaim").addEventListener("click", async () => {
     const code = $("#sgCode").value.replace(/\D/g, ""); if (code.length !== 6) return toast(t("Antre 6 chif kòd ki sou TV a."));
-    try { const r = await api("POST", "/signage/claim", { code, name: $("#sgNewName").value.trim(), business: $("#sgNewBiz").value.trim(), city: $("#sgNewCity").value.trim() });
-      ["#sgCode", "#sgNewName", "#sgNewBiz", "#sgNewCity"].forEach((x) => ($(x).value = "")); toast(t("Ekran an ajoute! Ajoute sa pou l montre kounye a."));
-      sg.cur = r.screen.id; sg.dirty = false; await loadSg(); sgOpen(r.screen.id); } catch (e) { toast(e.message); }
+    try { const r = await api("POST", "/signage/claim", { code, name: $("#sgNewName").value.trim(), business: $("#sgNewBiz").value.trim(), city: $("#sgNewCity").value.trim(), copyFrom: $("#sgNewCopy").value, account: $("#sgNewAcc").value });
+      ["#sgCode", "#sgNewName", "#sgNewBiz", "#sgNewCity"].forEach((x) => ($(x).value = "")); $("#sgNewCopy").value = ""; $("#sgNewAcc").value = ""; await sgAfterClaim(r); } catch (e) { toast(e.message); }
   });
   $("#sgSave").addEventListener("click", async () => {
     if (!sg.cur) return;
@@ -218,7 +235,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   // ---- Kont biznis ----
   let sgAccs = [], sgPlans = [], sgTrial = 7, sgRenewOpen = null;
   async function sgLoadAccs() {
-    try { const [r, p] = await Promise.all([api("GET", "/signage/accounts"), api("GET", "/signage/plans")]); sgAccs = r.accounts || []; sgPlans = p.plans || []; sgTrial = p.trialDays ?? 7; sgRenderPlans(); sgRenderAccs(); } catch {}
+    try { const [r, p] = await Promise.all([api("GET", "/signage/accounts"), api("GET", "/signage/plans")]); sgAccs = r.accounts || []; sgPlans = p.plans || []; sgTrial = p.trialDays ?? 7; sgRenderPlans(); sgRenderAccs(); sgAddHook?.(); } catch {}
   }
   const sgMoney = (n) => "$" + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-US");
   const sgDate = (ms) => (ms ? new Date(ms).toLocaleDateString(lang === "en" ? "en-US" : "fr", { day: "numeric", month: "short", year: "numeric" }) : "");

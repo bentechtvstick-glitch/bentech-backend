@@ -8,6 +8,7 @@
 .bp-wrap{padding:24px 26px 60px;max-width:1600px;margin:0 auto}
 .bp-login{max-width:460px;margin:12vh auto;text-align:center}.bp-login img{width:60%;margin-bottom:20px}
 .sg-ed{top:84px}
+.sg-pform{display:grid;grid-template-columns:1fr;gap:8px;padding:10px 12px 14px;margin:0 0 6px;border-radius:10px;background:rgba(0,0,0,.18)}.sg-pform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
 </style></head><body>
 <header class="bp-top"><img src="/benpub/logo.png" alt="BenPub"><b>BenPub · Admin</b>
   <select id="bpLang"><option value="ht">Kreyòl</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option></select>
@@ -53,6 +54,8 @@
               <div class="field"><label for="sgNewName">Non ekran an</label><input type="text" id="sgNewName" maxlength="60" placeholder="Egz: Kès restoran an"></div></div>
             <div class="row2"><div class="field"><label for="sgNewBiz">Biznis</label><input type="text" id="sgNewBiz" maxlength="60" placeholder="Egz: Lakay Resto"></div>
               <div class="field"><label for="sgNewCity">Vil oswa ZIP code (pou meteyo)</label><input type="text" id="sgNewCity" maxlength="40" placeholder="Egz: 33150"></div></div>
+            <div class="row2"><div class="field"><label for="sgNewCopy">Sa pou l montre</label><select id="sgNewCopy"><option value="">Anyen pou kounye a (m ap ajoute apre)</option></select></div>
+              <div class="field"><label for="sgNewAcc">Kont biznis</label><select id="sgNewAcc"><option value="">Okenn kont</option></select></div></div>
             <div class="btns"><button class="btn primary" type="button" id="sgClaim">Ajoute ekran an</button></div>
             <p class="note">Lyen pou enstale app la (Downloader): <b id="sgApk">github.com/bentechtvstick-glitch/bentech-backend/releases/download/apk-latest/BenPub.apk</b></p>
             <p class="note">San Fire Stick (Smart TV Samsung, LG, òdinatè…): louvri lyen sa a nan navigatè TV a: <b style="user-select:all">https://panel.galaxytvstick.net/benpub/tv</b></p>

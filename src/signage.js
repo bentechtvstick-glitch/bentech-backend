@@ -203,8 +203,24 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const s = D().screens.find((x) => !x.claimed && x.code === code);
     if (!s) return res.status(404).json({ ok: false, error: "Kòd sa a pa koresponn ak okenn ekran. Gade kòd ki sou TV a ankò." });
     s.claimed = true; s.code = null; s.claimedAt = Date.now();
-    cleanScreen(s, { name: b.name || "Ekran " + (D().screens.filter((x) => x.claimed).length), business: b.business || "", city: b.city || "" });
+    // «Sa pou l montre»: kopye lis ak reglaj yon lòt ekran (egz: menm meni sou 2 TV)
+    const src = b.copyFrom && byId(b.copyFrom);
+    if (src && src.claimed) {
+      for (const k of ["city", "orientation", "clock", "weather", "logo", "date", "progress", "transition"]) if (src[k] !== undefined) s[k] = src[k];
+      s.ticker = src.ticker ? { ...src.ticker } : s.ticker; s.community = src.community ? { ...src.community } : s.community;
+      s.items = (src.items || []).map((i) => ({ ...i, id: rid() }));
+    }
+    cleanScreen(s, { name: b.name || "Ekran " + (D().screens.filter((x) => x.claimed).length), business: b.business || src?.business || "", city: b.city || src?.city || "" });
+    // Mete l nan kont yon biznis (li ka chanje l sou telefòn li)
+    let acctMsg = "";
+    const a = b.account && D().accounts.find((x) => x.id === b.account);
+    if (a) {
+      const max = planOf(a).screens || 99;
+      if ((a.screens || []).length < max) { a.screens = [...(a.screens || []), s.id]; if (!s.business) s.business = a.name; }
+      else acctMsg = `Plan ${planOf(a).name} ${a.name} gen dwa ${max} ekran sèlman: ekran an ajoute, men li pa nan kont lan.`;
+    }
     save(); auditLog("signage-claim", `${s.name} (${s.id})`, req.user?.sub || "admin");
+    if (acctMsg) return res.status(201).json({ ok: true, screen: present(s), warning: acctMsg });
     res.status(201).json({ ok: true, screen: present(s) });
   });
 
