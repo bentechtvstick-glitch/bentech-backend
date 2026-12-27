@@ -345,7 +345,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .anibox.gxcol .gxhead p.note{display:none}
 .gxfoldall{display:flex;gap:8px;justify-content:flex-end;margin-bottom:-4px}
 .tkfoldhead{display:flex!important;align-items:center;gap:10px}.cardhead.tkfoldhead{flex-wrap:nowrap!important;align-items:flex-start}.cardhead.tkfoldhead>.gxfold{flex:none}
-.card.tkcol>:not(.tkfoldhead){display:none!important}.card.tkcol .gxfold i{transform:rotate(-90deg)}.card.tkcol .tkfoldhead p.note{display:none}
+.card.tkcol>:not(.tkfoldhead){display:none!important}.cysec.tkcol>:not(.tkfoldhead){display:none!important}.cysec.tkcol .gxfold i{transform:rotate(-90deg)}.cysec-h.tkfoldhead>.gxfold{margin-left:auto}.card.tkcol .gxfold i{transform:rotate(-90deg)}.card.tkcol .tkfoldhead p.note{display:none}
 .tksub.tkcol~*{display:none!important}.tksub.tkcol .gxfold i{transform:rotate(-90deg)}
 .cysafe{position:absolute;inset:27px 48px;border:1px dashed rgba(255,255,255,.14);border-radius:4px;pointer-events:none}
 .cyfake-ticker{position:absolute;left:0;right:0;bottom:0;height:40px;background:rgba(0,0,0,.55)}
@@ -1242,6 +1242,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
     <main data-pane="cy" hidden>
       <div class="pagehead"><div><h1>Chyron / Lower Third</h1><p>Lower third pwofesyonèl sou videyo a: gwo tit, non ak tit, ak pozisyon, animasyon ak koulè pa w.</p></div>
         <div class="kpi" style="flex-direction:row;align-items:center;gap:10px;padding:10px 16px"><span class="dot on"></span><b id="cyCount">0</b></div></div>
+      <div class="gxfoldall" style="margin-bottom:10px"><button class="btn small" type="button" data-tkfoldall="0">▾ Ouvri tout</button><button class="btn small" type="button" data-tkfoldall="1">▸ Kache tout</button></div>
       <div class="cols cy-cols">
         <form class="card cy-form" id="cyForm" autocomplete="off">
           <div class="cysec">
@@ -4583,7 +4584,7 @@ function gxLabels() { const wxs = $('[data-g="weather.scope"]').value; $("#gxWxS
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-gxfoldall]"); if (!b) return; const col = b.dataset.gxfoldall === "1"; boxes().forEach((box, i) => set(box, i, col)); save(); });
 })();
 // Paj Ticker ak Media Ads: chak seksyon gen yon bouton pou ouvri l oswa kache l (navigatè a sonje chwa a)
-for (const [paneName, KEY] of [["tk", "tkFold"], ["ads", "adFold"]]) {
+for (const [paneName, KEY] of [["tk", "tkFold"], ["ads", "adFold"], ["cy", "cyFold"]]) {
   const pane = $(`main[data-pane="${paneName}"]`); if (!pane) continue;
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
@@ -4593,9 +4594,14 @@ for (const [paneName, KEY] of [["tk", "tkFold"], ["ads", "adFold"]]) {
     const btn = document.createElement("button"); btn.type = "button"; btn.className = "gxfold"; btn.innerHTML = "<i>▾</i>";
     const set = (col) => { box.classList.toggle("tkcol", col); btn.title = t(col ? "Ouvri seksyon an" : "Kache seksyon an"); btn.setAttribute("aria-expanded", String(!col)); st[key] = col ? 1 : 0; };
     btn.addEventListener("click", () => { set(!box.classList.contains("tkcol")); save(); });
-    head.appendChild(btn); items.push(set); set(key in st ? !!st[key] : defCol);
+    const chips = head.querySelector(":scope > .chips"); if (chips) { head.insertBefore(btn, chips); chips.style.flexBasis = "100%"; } else head.appendChild(btn);
+    items.push(set); set(key in st ? !!st[key] : defCol);
   };
-  [...pane.querySelectorAll(".card")].filter((c) => !c.classList.contains("gx-prevcard")).forEach((card, i) => {
+  if (paneName === "cy") {
+    // Chyron: 3 seksyon fòm nan (1 Kontni, 2 Pozisyon, 3 Aparans) + lis chyron yo
+    pane.querySelectorAll(".cy-form > .cysec").forEach((sec, i) => { const head = sec.querySelector(":scope > .cysec-h"); if (head) add(sec, head, "s" + i, i > 0); });
+    pane.querySelectorAll(".card:not(.cy-form):not(.cy-prevcard)").forEach((card, i) => { const head = card.querySelector(":scope > .cardhead"); if (head) add(card, head, "c" + i, false); });
+  } else [...pane.querySelectorAll(".card")].filter((c) => !c.classList.contains("gx-prevcard")).forEach((card, i) => {
     const head = card.querySelector(":scope > .cardhead") || card.querySelector(":scope > h2"); if (!head) return;
     add(card, head, "c" + i + ":" + (head.textContent || "").trim().slice(0, 20), i > 0);
   });
