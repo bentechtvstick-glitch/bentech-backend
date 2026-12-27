@@ -449,7 +449,16 @@ class OverlayController(
                 adjustViewBounds = true
                 maxHeight = (activity.resources.displayMetrics.heightPixels * 0.55f).toInt()
                 setPadding(40, 20, 40, 0)
-                load(imageUrl)
+                minimumHeight = (activity.resources.displayMetrics.heightPixels * 0.25f).toInt()
+                // Yon foto telefòn (4000×3000) twò gwo pou TV a: rale l nan gwosè ekran an, sinon li pa parèt ditou
+                load(imageUrl) {
+                    size(1280, 720)
+                    allowHardware(false)
+                    listener(
+                        onSuccess = { _, _ -> minimumHeight = 0 },
+                        onError = { _, r -> android.util.Log.w("Overlay", "message image failed: $imageUrl", r.throwable); visibility = android.view.View.GONE }
+                    )
+                }
             }
             builder.setView(img)
         }
