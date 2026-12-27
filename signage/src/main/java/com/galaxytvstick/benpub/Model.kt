@@ -45,6 +45,9 @@ data class Item(
     }
 }
 
+/** Ekran divize: dezyèm zòn nan (kote, lajè %, efè «up»/«down»/«fade», atik li yo). */
+data class Zone(val left: Boolean, val width: Int, val effect: String, val items: List<Item>)
+
 data class Ticker(val text: String, val speed: Int, val color: Int)
 data class Weather(val city: String, val tempC: Int, val tempF: Int, val icon: String)
 
@@ -53,6 +56,7 @@ data class ScreenConfig(
     val clock: Boolean, val logo: Boolean, val weather: Weather?, val ticker: Ticker?,
     val items: List<Item>, val community: List<Item>, val every: Int, val blocked: Boolean,
     val progress: Boolean = true, val date: Boolean = true,
+    val zone: Zone? = null,
 ) {
     companion object {
         fun parse(o: JSONObject): ScreenConfig {
@@ -70,6 +74,7 @@ data class ScreenConfig(
                 },
                 arr(o.optJSONArray("items"), false), arr(c?.optJSONArray("items"), true), c?.optInt("every", 3)?.coerceIn(1, 20) ?: 3,
                 o.optBoolean("blocked", false), o.optBoolean("progress", true), o.optBoolean("date", true),
+                o.optJSONObject("zone")?.let { z -> Zone(z.optString("side") == "left", z.optInt("width", 30).coerceIn(20, 50), z.optString("effect", "up"), arr(z.optJSONArray("items"), false)) }?.takeIf { it.items.isNotEmpty() },
             )
         }
     }

@@ -98,6 +98,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var caption: TextView
     private lateinit var progress: View
     private var progAnim: android.animation.ObjectAnimator? = null
+    // Ekran divize: dezyèm zòn nan
+    private lateinit var zoneBox: FrameLayout
+    private var zoneJob: Job? = null
+    private var zoneSig = ""
+    private var zoneIdx = 0
+    private var zonePlayer: ExoPlayer? = null
     private lateinit var progressTrack: FrameLayout
     private lateinit var clockTv: TextView
     private lateinit var wxTv: TextView
@@ -141,7 +147,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() { super.onStart(); KeepAliveService.visible = true; hideBars() }
     override fun onStop() { KeepAliveService.visible = false; super.onStop() }
-    override fun onDestroy() { advanceJob?.cancel(); player.release(); web?.destroy(); super.onDestroy() }
+    override fun onDestroy() { advanceJob?.cancel(); zoneJob?.cancel(); zonePlayer?.release(); player.release(); web?.destroy(); super.onDestroy() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) hideBars() }
 
     @Suppress("DEPRECATION")
@@ -158,6 +164,8 @@ class MainActivity : AppCompatActivity() {
         root.addView(rot, FrameLayout.LayoutParams(MP, MP))
         stage = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         rot.addView(stage, FrameLayout.LayoutParams(MP, MP))
+        zoneBox = FrameLayout(this).apply { setBackgroundColor(0xFF0B0D14.toInt()); clipChildren = true; visibility = View.GONE }
+        rot.addView(zoneBox, FrameLayout.LayoutParams(0, MP, Gravity.END))
         // Foto: yon kopi flou plen ekran an dèyè (pa gen bann nwa), foto a anlè, ak yon ti tèks anba si gen youn
         imageBlur = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE
             setColorFilter(0x8C000000.toInt(), android.graphics.PorterDuff.Mode.SRC_ATOP) }
@@ -251,7 +259,79 @@ class MainActivity : AppCompatActivity() {
         if (portrait) { lp.width = h; lp.height = w; lp.gravity = Gravity.CENTER; rot.rotation = 90f }
         else { lp.width = w; lp.height = h; lp.gravity = Gravity.CENTER; rot.rotation = 0f }
         rot.layoutParams = lp
+        layoutZone()
     }
+
+    /** Ekran divize: slideshow la pran (100 − lajè)% e dezyèm zòn nan pran rès la, agoch oswa adwat. */
+    private fun layoutZone() {
+        val z = cfg?.zone
+        val w = (rot.layoutParams as? FrameLayout.LayoutParams)?.width?.takeIf { it > 0 } ?: root.width
+        val slp = stage.layoutParams as FrameLayout.LayoutParams
+        val zlp = zoneBox.layoutParams as FrameLayout.LayoutParams
+        if (z == null || w <= 0) { slp.width = ViewGroup.LayoutParams.MATCH_PARENT; slp.gravity = Gravity.START; zoneBox.visibility = View.GONE }
+        else {
+            val zw = w * z.width / 100
+            zlp.width = zw; zlp.gravity = if (z.left) Gravity.START else Gravity.END
+            slp.width = w - zw; slp.gravity = if (z.left) Gravity.END else Gravity.START
+            zoneBox.visibility = View.VISIBLE
+        }
+        stage.layoutParams = slp; zoneBox.layoutParams = zlp
+    }
+
+    private fun applyZone(z: Zone?) {
+        layoutZone()
+        val sig = z?.let { "${it.left}|${it.width}|${it.effect}|" + it.items.joinToString { i -> i.id + i.url + i.title + i.text + i.bg + i.color + i.durationSec } } ?: ""
+        if (sig == zoneSig) return
+        zoneSig = sig; zoneIdx = 0; zoneJob?.cancel()
+        if (z == null) { zoneBox.removeAllViews(); zonePlayer?.stop(); return }
+        zoneJob = lifecycleScope.launch {
+            while (isActive) {
+                val now = Calendar.getInstance()
+                val list = (cfg?.zone?.items ?: emptyList()).filter { it.activeAt(now) }
+                if (list.isEmpty()) { delay(30_000); continue }
+                val it = list[zoneIdx++ % list.size]
+                showZone(it, cfg?.zone?.effect ?: "up")
+                if (list.size == 1) { while (isActive && zoneSig == sig) delay(30_000); return@launch }
+                delay(it.durationSec * 1000L)
+            }
+        }
+    }
+
+    private fun zoneView(it: Item): View = when (it.type) {
+        "text" -> FrameLayout(this).apply {
+            setBackgroundColor(it.color)
+            if (it.bg.isNotEmpty()) addView(ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setColorFilter(0x59000000, android.graphics.PorterDuff.Mode.SRC_ATOP)
+                images.enqueue(ImageRequest.Builder(this@MainActivity).data(it.bg).target(this).size(960, 1080).build()) }, FrameLayout.LayoutParams(-1, -1))
+            val w = (zoneBox.layoutParams.width.takeIf { x -> x > 0 } ?: 600).toFloat()
+            val col = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding((w * .08f).toInt(), 0, (w * .08f).toInt(), 0) }
+            col.addView(TextView(this@MainActivity).apply { text = it.title; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; setTextSize(TypedValue.COMPLEX_UNIT_PX, w * .09f); setShadowLayer(8f, 0f, 2f, 0x99000000.toInt()); visibility = if (it.title.isBlank()) View.GONE else View.VISIBLE })
+            col.addView(TextView(this@MainActivity).apply { text = it.text; setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_PX, w * .055f); setPadding(0, (w * .03f).toInt(), 0, 0); setShadowLayer(8f, 0f, 2f, 0x99000000.toInt()); visibility = if (it.text.isBlank()) View.GONE else View.VISIBLE })
+            addView(col, FrameLayout.LayoutParams(-1, -1))
+        }
+        "video" -> TextureView(this).also { tv ->
+            val p = zonePlayer ?: ExoPlayer.Builder(this).build().also { zp -> zp.volume = 0f; zp.repeatMode = Player.REPEAT_MODE_ONE; zonePlayer = zp }
+            p.setVideoTextureView(tv); p.setMediaItem(MediaItem.fromUri(it.url)); p.prepare(); p.play()
+        }
+        else -> ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; images.enqueue(ImageRequest.Builder(this@MainActivity).data(it.url).target(this).size(960, 1080).build()) }
+    }
+
+    /** Nouvo atik la antre (monte, desann oswa fondi), ansyen an soti. */
+    private fun showZone(it: Item, effect: String) {
+        val h = zoneBox.height.takeIf { x -> x > 0 }?.toFloat() ?: root.height.toFloat()
+        val v = zoneView(it)
+        val old = (0 until zoneBox.childCount).map { i -> zoneBox.getChildAt(i) }
+        zoneBox.addView(v, FrameLayout.LayoutParams(-1, -1))
+        when (effect) {
+            "fade" -> { v.alpha = 0f; v.animate().alpha(1f).setDuration(800).start(); old.forEach { o -> o.animate().alpha(0f).setDuration(800).withEndAction { zoneBox.removeView(o) }.start() } }
+            else -> {
+                val dir = if (effect == "down") -1f else 1f
+                v.translationY = h * dir; v.animate().translationY(0f).setDuration(800).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                old.forEach { o -> o.animate().translationY(-h * dir).setDuration(800).withEndAction { zoneBox.removeView(o) }.start() }
+            }
+        }
+        if (it.type != "video") zonePlayer?.let { p -> if (old.any { o -> o is TextureView }) lifecycleScope.launch { delay(900); if (zoneBox.children().none { c -> c is TextureView }) p.stop() } }
+    }
+    private fun ViewGroup.children() = (0 until childCount).map { getChildAt(it) }
 
     private fun showCover(title: String, big: String, note: String) {
         coverTitle.text = title; coverBig.text = big; coverBig.visibility = if (big.isEmpty()) View.GONE else View.VISIBLE
@@ -309,12 +389,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun clearContent() { cfg = null; current = null; advanceJob?.cancel(); player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE; tickerBar.visibility = View.GONE }
+    private fun clearContent() { zoneJob?.cancel(); zoneSig = ""; zoneBox.removeAllViews(); zoneBox.visibility = View.GONE; zonePlayer?.stop(); cfg = null; current = null; advanceJob?.cancel(); player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE; tickerBar.visibility = View.GONE }
 
     /** Nouvo reglaj soti nan panel la. */
     private fun applyCfg(c: ScreenConfig) {
         val old = cfg; cfg = c
         if (old?.portrait != c.portrait) layoutRotation()
+        applyZone(c.zone)
         logoIv.visibility = if (c.logo) View.VISIBLE else View.GONE
         updateClock()
         if (c.ticker != null) { tickerBar.setBackgroundColor(c.ticker.color); ticker.set(c.ticker.text, c.ticker.speed); tickerBar.visibility = View.VISIBLE }
