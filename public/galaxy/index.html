@@ -1315,7 +1315,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
           <p class="note" id="sgPvNote">Preview a montre lis ki nan editè a kounye a, menm si w poko klike Sove. «Swiv TV a» montre sa TV a ap pase an dirèk.</p>
         </div>
         <div class="card">
-          <div class="cardhead"><h2>Ekran yo</h2><span class="note" id="sgCount"></span></div>
+          <div class="cardhead"><h2>Ekran yo</h2><span class="note" id="sgCount"></span><button class="btn small" type="button" id="sgUpdAll" title="Tout ekran BenPub yo tcheke nouvo vèsyon an touswit">📲 Mete tout ekran yo ajou</button></div>
           <div id="sgPending" class="sg-pending" hidden></div>
           <div id="sgList" class="sg-list"></div>
           <div class="sg-add">
@@ -4766,7 +4766,7 @@ const sgAgo = (ms) => { if (!ms) return t("janm"); const s = Math.round((Date.no
 async function loadSg() {
   try {
     const [r, p] = await Promise.all([api("GET", "/signage/screens"), api("GET", "/signage/posts")]);
-    sg.screens = r.screens || []; if (!sg.posts.length || !sg.pDirty) sg.posts = p.posts || [];
+    sg.screens = r.screens || []; sg.latest = r.latest || 0; if (!sg.posts.length || !sg.pDirty) sg.posts = p.posts || [];
     $("#sgWaiting").textContent = "";
     const pend = r.pending || [];
     $("#sgPending").hidden = !pend.length;
@@ -4778,10 +4778,21 @@ async function loadSg() {
 }
 function sgRenderList() {
   $("#sgCount").textContent = sg.screens.length ? t("{0} ekran · {1} sou entènèt", sg.screens.length, sg.screens.filter((s) => s.online).length) : "";
-  $("#sgList").innerHTML = sg.screens.length ? sg.screens.map((s) => `<button type="button" class="sg-row${s.id === sg.cur ? " on" : ""}" data-sg="${esc(s.id)}"><span class="dot${s.online ? " ok" : ""}"></span><span style="min-width:0;flex:1"><b>${esc(s.name || s.id)}</b><small>${esc([s.business, t("{0} atik", s.items.length), s.online ? (s.nowPlaying ? "▶ " + s.nowPlaying : t("sou entènèt")) : t("dènye fwa: {0}", sgAgo(s.lastSeen))].filter(Boolean).join(" · "))}</small></span></button>`).join("")
+  $("#sgList").innerHTML = sg.screens.length ? sg.screens.map((s) => `<button type="button" class="sg-row${s.id === sg.cur ? " on" : ""}" data-sg="${esc(s.id)}"><span class="dot${s.online ? " ok" : ""}"></span><span style="min-width:0;flex:1"><b>${esc(s.name || s.id)}</b><small>${esc([s.business, t("{0} atik", s.items.length), s.appVersion && "v" + s.appVersion + (sg.latest && sgBuild(s.appVersion) < sg.latest ? " ⚠" : ""), s.online ? (s.nowPlaying ? "▶ " + s.nowPlaying : t("sou entènèt")) : t("dènye fwa: {0}", sgAgo(s.lastSeen))].filter(Boolean).join(" · "))}</small></span></button>`).join("")
     : `<p class="note">${esc(t("Poko gen ekran. Enstale app BenPub la sou yon TV, epi antre kòd li a anba a."))}</p>`;
 }
-function sgState() { const s = sg.screens.find((x) => x.id === sg.cur); if (!s) return; $("#sgEdState").innerHTML = `<span class="pill" style="background:${s.online ? "rgba(47,208,138,.18);color:var(--ok)" : "rgba(155,166,201,.15);color:var(--dim)"}">${esc(s.online ? t("Sou entènèt") : t("Pa konekte"))}</span>`; }
+const sgBuild = (v) => +(String(v || "").split(".")[1] || 0);
+const sgUpd = (u) => { u = String(u || ""); if (!u) return ""; if (u === "requested") return t("Mizajou voye, ap tann TV a…"); if (u === "up-to-date") return t("✓ Deja gen dènye vèsyon an");
+  if (u.startsWith("downloading")) return t("Ap telechaje mizajou a…"); if (u.startsWith("installing")) return t("Ap enstale…"); if (u === "waiting-install") return t("Ap tann yon moun peze «Install» sou TV a");
+  if (u === "needs-permission") return t("Sou TV a: limen «Allow from this source» pou BenPub (yon sèl fwa)"); if (u === "installed") return t("✓ Mizajou a enstale"); if (u === "cancelled") return t("Yo peze «Cancel» sou TV a"); return t("Erè mizajou: {0}", u.replace(/^failed: /, "")); };
+function sgState() {
+  const s = sg.screens.find((x) => x.id === sg.cur); if (!s) return;
+  const old = sg.latest && s.appVersion && sgBuild(s.appVersion) < sg.latest;
+  $("#sgEdState").innerHTML = `<span class="pill" style="background:${s.online ? "rgba(47,208,138,.18);color:var(--ok)" : "rgba(155,166,201,.15);color:var(--dim)"}">${esc(s.online ? t("Sou entènèt") : t("Pa konekte"))}</span>
+    ${s.appVersion ? `<span class="pill" style="background:${old ? "rgba(255,176,32,.18);color:var(--warn)" : "rgba(155,166,201,.15);color:var(--dim)"}">v${esc(s.appVersion)}${old ? " → 1." + sg.latest : ""}</span>` : ""}
+    <button class="btn small" type="button" id="sgUpdOne">📲 ${esc(t("Voye mizajou"))}</button>
+    ${s.updState ? `<span class="note">${esc(sgUpd(s.updState))}</span>` : ""}`;
+}
 function sgOpen(id, keep) {
   const s = sg.screens.find((x) => x.id === id); if (!s) return;
   sg.cur = id; sg.dirty = false; $("#sgEd").hidden = false;
@@ -4886,6 +4897,12 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     try { const r = await api("PUT", "/signage/posts", { posts: sg.posts }); sg.posts = r.posts || []; sg.pDirty = false; sgRenderPosts(); setMsg($("#sgPMsg"), "✓ Sove — anons yo ap parèt sou ekran kominote yo.", true); }
     catch (e) { setMsg($("#sgPMsg"), e.message); }
   });
+  const sgSendUpd = async (ids) => {
+    try { const r = await api("POST", "/signage/update", ids ? { ids } : {}); toast(t("Mizajou voye bay {0} ekran ({1} sou entènèt). Yo ap tcheke l nan mwens pase 20 segonn.", r.sent, r.online)); setTimeout(loadSg, 1500); }
+    catch (e) { toast(e.message); }
+  };
+  $("#sgUpdAll").addEventListener("click", () => sgSendUpd(null));
+  $("#sgEd").addEventListener("click", (e) => { if (e.target.closest("#sgUpdOne") && sg.cur) sgSendUpd([sg.cur]); });
   $("#sgDel").addEventListener("click", async () => {
     const s = sg.screens.find((x) => x.id === sg.cur); if (!s || !confirm(t("Efase ekran «{0}»? TV a ap montre yon nouvo kòd.", s.name || s.id))) return;
     try { await api("DELETE", "/signage/screens/" + encodeURIComponent(s.id)); sg.cur = null; $("#sgEd").hidden = true; loadSg(); } catch (e) { toast(e.message); }

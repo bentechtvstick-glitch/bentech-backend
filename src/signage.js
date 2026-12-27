@@ -36,7 +36,8 @@ function cleanItem(x) {
     from: hhmm(x?.from), to: hhmm(x?.to), // vid = tout jounen an
     startDate: ymd(x?.startDate), endDate: ymd(x?.endDate),
     mute: x?.mute !== false,    // videyo / YouTube san son pa defo (yon biznis pa vle bri)
-    ...(isText ? { url: "", text: str(x?.text, 400), color: /^#[0-9a-f]{6}$/i.test(x?.color || "") ? x.color : "#e11d48", bg: isUrl(x?.bg) ? str(x.bg, 600) : "" } : {}),
+    caption: type === "image" ? str(x?.caption, 120) : "",
+    ...(isText ? { url: "", text: str(x?.text, 400), lk: str(x?.lk, 120), color: /^#[0-9a-f]{6}$/i.test(x?.color || "") ? x.color : "#e11d48", bg: isUrl(x?.bg) ? str(x.bg, 600) : "" } : {}),
   };
 }
 export function guessType(url) {
@@ -57,6 +58,8 @@ function cleanScreen(s, b) {
   if (b.ticker !== undefined) s.ticker = { on: !!b.ticker?.on, text: str(b.ticker?.text, 500), speed: num(b.ticker?.speed, 5, 1, 10), color: /^#[0-9a-f]{6}$/i.test(b.ticker?.color || "") ? b.ticker.color : "#d4a017" };
   if (b.community !== undefined) s.community = { on: !!b.community?.on, every: num(b.community?.every, 3, 1, 20) };
   if (b.logo !== undefined) s.logo = b.logo !== false;
+  if (b.progress !== undefined) s.progress = b.progress !== false;
+  if (b.date !== undefined) s.date = b.date !== false;
   if (b.transition !== undefined) s.transition = TRANSITIONS.includes(b.transition) ? b.transition : "fade";
   if (b.items !== undefined) s.items = (Array.isArray(b.items) ? b.items : []).slice(0, 200).map(cleanItem).filter(Boolean);
   if (b.blocked !== undefined) s.blocked = !!b.blocked;
@@ -93,12 +96,13 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
     const body = {
       id: s.id, name: s.name || "", business: s.business || "",
       orientation: s.orientation || "landscape",
-      clock: s.clock !== false, logo: s.logo !== false, transition: s.transition || "fade",
+      clock: s.clock !== false, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false,
       weather: s.weather && s.city ? weatherFor(s.city) : null,
       ticker: s.ticker?.on && s.ticker.text ? s.ticker : null,
       items: (s.items || []).filter((i) => i.on !== false),
       community: posts.length ? { every: s.community.every || 3, items: posts } : null,
       blocked: !!s.blocked,
+      update: s.updReq || 0, // panel la peze «Voye mizajou»
     };
     body.sig = crypto.createHash("sha1").update(JSON.stringify({ ...body, weather: body.weather && [body.weather.tempC, body.weather.icon] })).digest("hex").slice(0, 12);
     return body;
@@ -128,6 +132,8 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
     if (!s || s.key !== String(req.query.k || req.headers["x-screen-key"] || "")) return res.status(404).json({ ok: false, error: "unknown" });
     s.lastSeen = Date.now(); s.ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
     if (req.query.now) s.nowPlaying = str(req.query.now, 120);
+    if (req.query.v) s.appVersion = str(req.query.v, 20);
+    if (req.query.upd !== undefined) s.updState = str(req.query.upd, 80);
     if (!s.claimed) { if (!s.code) s.code = newCode(); return res.json({ ok: true, claimed: false, code: s.code }); }
     const c = configFor(s);
     if (req.query.sig && req.query.sig === c.sig) return res.json({ ok: true, claimed: true, same: true, sig: c.sig });
@@ -137,9 +143,31 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
   // ---------------- Panel la ----------------
   const present = (s) => ({
     id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape",
-    clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
-    items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", ip: s.ip || "",
+    clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
+    items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", updState: s.updState || "", ip: s.ip || "",
     online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "", createdAt: s.createdAt || 0,
+  });
+
+  // Dènye vèsyon BenPub ki pibliye (GitHub Releases), kach 10 minit
+  let latest = { at: 0, build: 0 };
+  const latestBuild = () => {
+    if (Date.now() - latest.at > 10 * 60_000) {
+      latest.at = Date.now();
+      fetch("https://github.com/bentechtvstick-glitch/bentech-backend/releases/download/apk-latest/version-benpub.json?t=" + Date.now())
+        .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.build) latest.build = +j.build; }).catch(() => {});
+    }
+    return latest.build;
+  };
+
+  /** «📲 Voye mizajou»: ekran yo tcheke nouvo vèsyon an touswit (nan mwens pase 20 s). */
+  app.post("/api/signage/update", authenticate, (req, res) => {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids : null;
+    const list = D().screens.filter((s) => s.claimed && (!ids || ids.includes(s.id)));
+    const now = Date.now();
+    for (const s of list) { s.updReq = now; s.updState = "requested"; }
+    latest.at = 0; latestBuild();
+    save(); auditLog("signage-update", `BenPub update → ${list.length} ekran`, req.user?.sub || "admin");
+    res.json({ ok: true, sent: list.length, online: list.filter(online).length });
   });
 
   app.get("/api/signage/screens", authenticate, (req, res) => {
@@ -147,7 +175,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
     const waiting = D().screens.filter((s) => !s.claimed && Date.now() - (s.lastSeen || 0) < 10 * 60_000)
       .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0))
       .map((s) => ({ code: s.code, model: s.model || "", appVersion: s.appVersion || "", ip: s.ip || "", online: online(s), lastSeen: s.lastSeen || 0 }));
-    res.json({ ok: true, screens: D().screens.filter((s) => s.claimed).map(present), waiting: waiting.length, pending: waiting });
+    res.json({ ok: true, screens: D().screens.filter((s) => s.claimed).map(present), waiting: waiting.length, pending: waiting, latest: latestBuild() });
   });
 
   /** Antre kòd 6 chif ki sou TV a pou mete l nan panel la. */
