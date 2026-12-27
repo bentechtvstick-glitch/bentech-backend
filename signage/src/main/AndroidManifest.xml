@@ -44,6 +44,8 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name=".Updater$InstallResult" android:exported="false" />
+
         <service
             android:name=".KeepAliveService"
             android:exported="false"

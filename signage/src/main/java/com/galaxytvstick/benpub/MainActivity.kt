@@ -254,7 +254,8 @@ class MainActivity : AppCompatActivity() {
                 prefs.edit().putString("id", id).putString("key", key).apply()
             }
             val url = BuildConfig.API + "/signage/screens/$id/config?k=" + Uri.encode(key) +
-                "&sig=" + Uri.encode(cfg?.sig ?: "") + "&now=" + Uri.encode(current?.label ?: "")
+                "&sig=" + Uri.encode(cfg?.sig ?: "") + "&now=" + Uri.encode(current?.label ?: "") +
+                "&v=" + Uri.encode(BuildConfig.VERSION_NAME) + "&upd=" + Uri.encode(Updater.state)
             val r = withContext(Dispatchers.IO) {
                 runCatching { http.newCall(Request.Builder().url(url).build()).execute().use { it.code to (it.body?.string() ?: "") } }.getOrNull()
             }
@@ -264,6 +265,9 @@ class MainActivity : AppCompatActivity() {
                 r.first == 200 -> {
                     failures = 0
                     val o = runCatching { JSONObject(r.second) }.getOrNull()
+                    // Panel la peze «Voye mizajou»: tcheke touswit (pa tann 6 è)
+                    val upd = o?.optLong("update") ?: 0L
+                    if (upd > prefs.getLong("updDone", 0L)) { prefs.edit().putLong("updDone", upd).apply(); lifecycleScope.launch { Updater.check(this@MainActivity, http, force = true) } }
                     if (o != null && !o.optBoolean("claimed")) {
                         clearContent()
                         val perm = if (KeepAliveService.needsOverlay(this)) "\n\n" + getString(R.string.perm) else ""
