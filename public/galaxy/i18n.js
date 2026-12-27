@@ -528,6 +528,7 @@ window.GALAXY_I18N = {
     "Imaj oswa GIF ak mesaj la (opsyonèl)": "Image or GIF with the message (optional)",
     "Ekri mesaj la oswa chwazi yon imaj an premye.": "Write the message or choose an image first.",
     "Lyen imaj la dwe kòmanse ak http:// oswa https://": "The image link must start with http:// or https://",
+    "Imaj la monte. Peze Voye.": "Image uploaded. Press Send.",
     "Pa gen chanèl ki koresponn.": "No matching channels.",
     "Chanjman yo poko sove.": "Changes not saved yet.", "Sove. TV a ap aplike l touswit si l online.": "Saved. The TV applies it right away if it's online.",
     // Mesaj
@@ -1080,6 +1081,7 @@ window.GALAXY_I18N = {
     "Imaj oswa GIF ak mesaj la (opsyonèl)": "Image ou GIF avec le message (facultatif)",
     "Ekri mesaj la oswa chwazi yon imaj an premye.": "Écrivez le message ou choisissez une image d’abord.",
     "Lyen imaj la dwe kòmanse ak http:// oswa https://": "Le lien de l’image doit commencer par http:// ou https://",
+    "Imaj la monte. Peze Voye.": "Image envoyée. Appuyez sur Envoyer.",
     "Pa gen chanèl ki koresponn.": "Aucune chaîne correspondante.",
     "Chanjman yo poko sove.": "Modifications non enregistrées.", "Sove. TV a ap aplike l touswit si l online.": "Enregistré. La TV l'applique tout de suite si elle est en ligne.",
     "Ticker": "Bandeau défilant", "Tout mesaj aktif yo defile anba ekran tout TV yo.": "Tous les messages actifs défilent en bas de chaque TV.",
@@ -1628,6 +1630,7 @@ window.GALAXY_I18N = {
     "Imaj oswa GIF ak mesaj la (opsyonèl)": "Imagen o GIF con el mensaje (opcional)",
     "Ekri mesaj la oswa chwazi yon imaj an premye.": "Escriba el mensaje o elija una imagen primero.",
     "Lyen imaj la dwe kòmanse ak http:// oswa https://": "El enlace de la imagen debe empezar con http:// o https://",
+    "Imaj la monte. Peze Voye.": "Imagen subida. Pulse Enviar.",
     "Pa gen chanèl ki koresponn.": "No hay canales que coincidan.",
     "Chanjman yo poko sove.": "Cambios sin guardar.", "Sove. TV a ap aplike l touswit si l online.": "Guardado. El TV lo aplica al instante si está en línea.",
     "Ticker": "Cintillo", "Tout mesaj aktif yo defile anba ekran tout TV yo.": "Todos los mensajes activos se desplazan en la parte inferior de cada TV.",
