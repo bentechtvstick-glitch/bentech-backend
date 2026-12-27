@@ -788,6 +788,7 @@ window.BENPUB_I18N = {
   "Nòmal": ["Normal", "Normal", "Normal"],
   "Vit": ["Fast", "Rapide", "Rápido"],
   "Egz: 🍔 Spesyal jodi a: 2 burger pou $10": ["E.g. 🍔 Today's special: 2 burgers for $10", "Ex. : 🍔 Spécial du jour : 2 burgers pour 10 $", "Ej.: 🍔 Especial de hoy: 2 hamburguesas por $10"],
+  "Mesaj sa yo ranplase ticker la sou tout ekran yo lè w klike «Aplike sou tout ekran yo».": ["These messages replace the ticker on all screens when you click «Apply to all screens».", "Ces messages remplacent le bandeau sur tous les écrans quand vous cliquez « Appliquer à tous les écrans ».", "Estos mensajes reemplazan la cinta en todas las pantallas al pulsar «Aplicar a todas las pantallas»."],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

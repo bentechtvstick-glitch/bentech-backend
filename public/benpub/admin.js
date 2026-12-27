@@ -584,7 +584,7 @@ function sgPvFollow(force) {
   // --- Chanje tout ekran yo an menm tan ---
   $("#bkApply").addEventListener("click", async () => {
     const set = {}, use = (id) => $("#" + id).checked;
-    if (use("bkTkU")) set.ticker = { on: $("#bkTkOn").checked, text: $("#bkTk").value.trim(), color: $("#bkTkColor").value };
+    if (use("bkTkU")) set.ticker = { on: $("#bkTkOn").checked, text: $("#bkTk").value.trim(), speed: +$("#bkTkSpeed").value, color: $("#bkTkColor").value };
     if (use("bkTrU")) set.transition = $("#bkTr").value;
     for (const [u, k, id] of [["bkClU", "clock", "bkCl"], ["bkWxU", "weather", "bkWx"], ["bkLoU", "logo", "bkLo"], ["bkDaU", "date", "bkDa"], ["bkPrU", "progress", "bkPr"]]) if (use(u)) set[k] = $("#" + id).checked;
     if (use("bkCoU")) set.community = { on: $("#bkCo").checked, every: parseInt($("#bkEvery").value, 10) || 3 };
@@ -592,6 +592,18 @@ function sgPvFollow(force) {
     if (!confirm(t("Chanje sa yo sou tout {0} ekran yo?", sg.screens.length))) return;
     try { const r = await api("POST", "/signage/bulk", { set }); setMsg($("#bkMsg"), t("✓ Chanje sou {0} ekran.", r.changed), true); loadSg(); } catch (e) { setMsg($("#bkMsg"), e.message); }
   });
+  // Ticker «tout ekran yo»: menm editè mesaj yo
+  { let m = [""]; const tick = () => { $("#bkTkU").checked = true; };
+    const sync = () => { $("#bkTk").value = m.map((x) => x.trim()).filter(Boolean).join(TK_SEP); };
+    const render = () => { if (!m.length) m = [""]; $("#bkTkList").innerHTML = m.map((x, i) => `<div class="tk-row"><span class="n">${i + 1}</span><input type="text" maxlength="200" data-bki="${i}" value="${esc(x)}" placeholder="${esc(t("Egz: 🍔 Spesyal jodi a: 2 burger pou $10"))}">
+      <button class="btn small" type="button" data-bkup="${i}"${i ? "" : " disabled"}>↑</button><button class="btn small" type="button" data-bkdn="${i}"${i < m.length - 1 ? "" : " disabled"}>↓</button><button class="btn small" type="button" data-bkdel="${i}">✕</button></div>`).join(""); sync(); };
+    render();
+    $("#bkTkList").addEventListener("input", (e) => { const i = e.target.dataset.bki; if (i === undefined) return; m[+i] = e.target.value; sync(); tick(); });
+    $("#bkTkList").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+      if (d.bkdel !== undefined) m.splice(+d.bkdel, 1); else if (d.bkup !== undefined) { const i = +d.bkup; [m[i - 1], m[i]] = [m[i], m[i - 1]]; }
+      else if (d.bkdn !== undefined) { const i = +d.bkdn; [m[i + 1], m[i]] = [m[i], m[i + 1]]; } else return; render(); tick(); });
+    $("#bkTkAdd").addEventListener("click", () => { m.push(""); render(); tick(); const ins = $$("#bkTkList input"); ins[ins.length - 1]?.focus(); });
+  }
   $("#bkBox").addEventListener("change", (e) => { const row = e.target.closest(".bk-row"); if (row && !e.target.matches("[data-use]")) { const u = row.querySelector("[data-use]"); if (u) u.checked = true; } });
   $("#bkBox").addEventListener("input", (e) => { const row = e.target.closest(".bk-row"); if (row && !e.target.matches("[data-use]")) { const u = row.querySelector("[data-use]"); if (u) u.checked = true; } });
 
