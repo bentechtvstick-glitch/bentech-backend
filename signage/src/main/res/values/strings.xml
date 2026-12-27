@@ -11,4 +11,6 @@
     <string name="exit_again">Peze Back ankò pou fèmen BenPub</string>
     <string name="update">Yon nouvo vèsyon BenPub disponib. N ap enstale l…</string>
     <string name="posted_by">Anons pa %1$s</string>
+    <string-array name="days"><item>Dimanch</item><item>Lendi</item><item>Madi</item><item>Mèkredi</item><item>Jedi</item><item>Vandredi</item><item>Samdi</item></string-array>
+    <string-array name="months"><item>janvye</item><item>fevriye</item><item>mas</item><item>avril</item><item>me</item><item>jen</item><item>jiyè</item><item>out</item><item>septanm</item><item>oktòb</item><item>novanm</item><item>desanm</item></string-array>
 </resources>

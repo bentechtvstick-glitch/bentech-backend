@@ -10,6 +10,7 @@ data class Item(
     val durationSec: Int, val days: Set<Int>, val from: String, val to: String,
     val startDate: String, val endDate: String, val mute: Boolean, val community: Boolean = false,
     val text: String = "", val color: Int = 0xFFE11D48.toInt(), val bg: String = "",
+    val lk: String = "", val caption: String = "",
 ) {
     /** Èske atik la dwe pase kounye a (jou, lè, dat)? Lè TV a se lè lokal biznis la. */
     fun activeAt(c: Calendar): Boolean {
@@ -38,6 +39,7 @@ data class Item(
                 o.optBoolean("mute", true), community,
                 o.optString("text"), runCatching { android.graphics.Color.parseColor(o.optString("color", "#e11d48")) }.getOrDefault(0xFFE11D48.toInt()),
                 o.optString("bg").takeIf { it.startsWith("http") } ?: "",
+                o.optString("lk"), o.optString("caption"),
             )
         }
     }
@@ -50,6 +52,7 @@ data class ScreenConfig(
     val sig: String, val name: String, val business: String, val portrait: Boolean, val transition: String,
     val clock: Boolean, val logo: Boolean, val weather: Weather?, val ticker: Ticker?,
     val items: List<Item>, val community: List<Item>, val every: Int, val blocked: Boolean,
+    val progress: Boolean = true, val date: Boolean = true,
 ) {
     companion object {
         fun parse(o: JSONObject): ScreenConfig {
@@ -66,7 +69,7 @@ data class ScreenConfig(
                         runCatching { android.graphics.Color.parseColor(it.optString("color", "#d4a017")) }.getOrDefault(0xFFD4A017.toInt()))
                 },
                 arr(o.optJSONArray("items"), false), arr(c?.optJSONArray("items"), true), c?.optInt("every", 3)?.coerceIn(1, 20) ?: 3,
-                o.optBoolean("blocked", false),
+                o.optBoolean("blocked", false), o.optBoolean("progress", true), o.optBoolean("date", true),
             )
         }
     }

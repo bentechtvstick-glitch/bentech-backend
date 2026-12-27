@@ -91,6 +91,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cardTitle: TextView
     private lateinit var cardBody: TextView
     private lateinit var cardBy: TextView
+    private lateinit var cardLk: TextView
+    private lateinit var card: LinearLayout
+    private lateinit var wash: View
+    private lateinit var imageBlur: ImageView
+    private lateinit var caption: TextView
+    private lateinit var progress: View
+    private var progAnim: android.animation.ObjectAnimator? = null
+    private lateinit var progressTrack: FrameLayout
     private lateinit var clockTv: TextView
     private lateinit var wxTv: TextView
     private lateinit var logoIv: ImageView
@@ -150,50 +158,69 @@ class MainActivity : AppCompatActivity() {
         root.addView(rot, FrameLayout.LayoutParams(MP, MP))
         stage = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         rot.addView(stage, FrameLayout.LayoutParams(MP, MP))
+        // Foto: yon kopi flou plen ekran an dèyè (pa gen bann nwa), foto a anlè, ak yon ti tèks anba si gen youn
+        imageBlur = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE
+            setColorFilter(0x8C000000.toInt(), android.graphics.PorterDuff.Mode.SRC_ATOP) }
+        stage.addView(imageBlur, FrameLayout.LayoutParams(MP, MP))
         image = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; visibility = View.GONE }
         stage.addView(image, FrameLayout.LayoutParams(MP, MP))
+        caption = TextView(this).apply {
+            setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; visibility = View.GONE
+            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0, 0xBF000000.toInt()))
+        }
+        stage.addView(caption, FrameLayout.LayoutParams(MP, WC, Gravity.BOTTOM))
         videoBox = AspectRatioFrameLayout(this).apply { resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT; visibility = View.GONE }
         texture = TextureView(this)
         videoBox.addView(texture, FrameLayout.LayoutParams(MP, MP))
         stage.addView(videoBox, FrameLayout.LayoutParams(MP, MP, Gravity.CENTER))
 
-        textBox = FrameLayout(this).apply { setBackgroundColor(0xFF1F2937.toInt()); visibility = View.GONE }
+        textBox = FrameLayout(this).apply { setBackgroundColor(0xFF12355B.toInt()); visibility = View.GONE }
         textBg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
         textBox.addView(textBg, FrameLayout.LayoutParams(MP, MP))
-        textBox.addView(View(this).apply { setBackgroundColor(0x59000000) }, FrameLayout.LayoutParams(MP, MP))
-        val card = LinearLayout(this).apply {
+        wash = View(this)
+        textBox.addView(wash, FrameLayout.LayoutParams(MP, MP))
+        card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xF2FFFFFF.toInt()); cornerRadius = 18 * dp }
-            clipToOutline = true; elevation = 16 * dp
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xF0FFFFFF.toInt()); cornerRadius = 16 * dp }
+            clipToOutline = true; elevation = 18 * dp
         }
         cardStripe = View(this)
         card.addView(cardStripe, LinearLayout.LayoutParams(MP, (8 * dp).toInt()))
-        val inner = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((30 * dp).toInt(), (22 * dp).toInt(), (30 * dp).toInt(), (22 * dp).toInt()) }
-        cardTitle = TextView(this).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f); setTextColor(0xFF111111.toInt()); typeface = Typeface.DEFAULT_BOLD }
-        cardBody = TextView(this).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); setTextColor(0xFF222222.toInt()); setLineSpacing(0f, 1.2f); setPadding(0, (10 * dp).toInt(), 0, 0) }
-        cardBy = TextView(this).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setTextColor(0xFF555555.toInt()); setPadding(0, (18 * dp).toInt(), 0, 0) }
-        inner.addView(cardTitle); inner.addView(cardBody); inner.addView(cardBy)
+        val inner = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        cardTitle = TextView(this).apply { setTextColor(0xFF15161A.toInt()); typeface = Typeface.DEFAULT_BOLD; letterSpacing = -0.02f; setLineSpacing(0f, 1.03f) }
+        cardBody = TextView(this).apply { setTextColor(0xFF15161A.toInt()); setLineSpacing(0f, 1.32f) }
+        cardLk = TextView(this).apply { setTextColor(0xFF4A4C53.toInt()); typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
+        cardBy = TextView(this).apply { setTextColor(0xFF6B6D74.toInt()) }
+        inner.addView(cardTitle); inner.addView(cardBody); inner.addView(cardLk)
+        inner.addView(View(this).apply { setBackgroundColor(0xFFDCD8CE.toInt()) }, LinearLayout.LayoutParams(MP, 1).apply { topMargin = (22 * dp).toInt() })
+        inner.addView(cardBy)
         card.addView(inner)
-        textBox.addView(card, FrameLayout.LayoutParams((560 * dp).toInt(), WC, Gravity.CENTER))
+        textBox.addView(card, FrameLayout.LayoutParams((560 * dp).toInt(), WC, Gravity.CENTER_VERTICAL or Gravity.START))
         stage.addView(textBox, FrameLayout.LayoutParams(MP, MP))
 
         // Logo agoch anlè, lè + meteyo adwat anlè
         logoIv = ImageView(this).apply { setImageResource(R.drawable.benpub_logo); adjustViewBounds = true; alpha = 0.92f }
-        rot.addView(logoIv, FrameLayout.LayoutParams((150 * dp).toInt(), WC, Gravity.TOP or Gravity.START).apply { setMargins((18 * dp).toInt(), (14 * dp).toInt(), 0, 0) })
+        logoIv.scaleType = ImageView.ScaleType.FIT_START
+        logoIv.elevation = 6 * dp
+        rot.addView(logoIv, FrameLayout.LayoutParams(WC, (80 * dp).toInt(), Gravity.TOP or Gravity.START).apply { setMargins((40 * dp).toInt(), (22 * dp).toInt(), 0, 0) })
         val corner = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.END
-            setPadding((14 * dp).toInt(), (8 * dp).toInt(), (14 * dp).toInt(), (8 * dp).toInt())
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0x8C000000.toInt()); cornerRadius = 14 * dp }
         }
-        clockTv = label(26f, true); wxTv = label(17f, false)
+        clockTv = label(22f, true); wxTv = label(18f, false)
         corner.addView(clockTv); corner.addView(wxTv)
-        rot.addView(corner, FrameLayout.LayoutParams(WC, WC, Gravity.TOP or Gravity.END).apply { setMargins(0, (14 * dp).toInt(), (18 * dp).toInt(), 0) })
+        rot.addView(corner, FrameLayout.LayoutParams(WC, WC, Gravity.TOP or Gravity.END).apply { setMargins(0, (24 * dp).toInt(), (40 * dp).toInt(), 0) })
 
         // Ticker anba
         tickerBar = FrameLayout(this).apply { visibility = View.GONE }
         ticker = TickerView(this)
         tickerBar.addView(ticker, FrameLayout.LayoutParams(MP, MP))
         rot.addView(tickerBar, FrameLayout.LayoutParams(MP, (46 * dp).toInt(), Gravity.BOTTOM))
+        // Ba pwogrè an lò anba (konbyen tan ki rete pou atik sa a)
+        progress = View(this).apply { setBackgroundColor(0xFFF2B705.toInt()); pivotX = 0f; scaleX = 0f }
+        val track = FrameLayout(this).apply { setBackgroundColor(0x26FFFFFF) }
+        track.addView(progress, FrameLayout.LayoutParams(MP, MP))
+        rot.addView(track, FrameLayout.LayoutParams(MP, (5 * dp).toInt(), Gravity.BOTTOM))
+        progressTrack = track
 
         // Ekran kòd / mesaj
         cover = LinearLayout(this).apply {
@@ -289,10 +316,12 @@ class MainActivity : AppCompatActivity() {
         val old = cfg; cfg = c
         if (old?.portrait != c.portrait) layoutRotation()
         logoIv.visibility = if (c.logo) View.VISIBLE else View.GONE
-        clockTv.visibility = if (c.clock) View.VISIBLE else View.GONE
         updateClock()
         if (c.ticker != null) { tickerBar.setBackgroundColor(c.ticker.color); ticker.set(c.ticker.text, c.ticker.speed); tickerBar.visibility = View.VISIBLE }
         else tickerBar.visibility = View.GONE
+        progressTrack.visibility = if (c.progress) View.VISIBLE else View.GONE
+        (progressTrack.layoutParams as FrameLayout.LayoutParams).bottomMargin = if (c.ticker != null) (46 * dp).toInt() else 0
+        progressTrack.requestLayout()
         if (c.blocked) { advanceJob?.cancel(); player.stop(); showCover(getString(R.string.blocked), "", ""); return }
         // Si atik k ap pase a toujou nan lis la, kite l fini; sinon, pase nan pwochen an touswit
         val still = current?.let { cur -> (c.items + c.community).any { it.id == cur.id && it.url == cur.url } } == true
@@ -316,7 +345,7 @@ class MainActivity : AppCompatActivity() {
         if (c.blocked) return
         val it = pick()
         if (it == null) {
-            current = null; player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE
+            current = null; player.stop(); hideMedia(); runProgress(0)
             showCover(c.business.ifBlank { c.name }, "", getString(R.string.idle))
             advanceJob = lifecycleScope.launch { delay(30_000); next() } // tcheke orè a ankò
             return
@@ -332,26 +361,59 @@ class MainActivity : AppCompatActivity() {
         prefetch()
     }
 
+    /** Ba pwogrè a ranpli pandan [ms]. 0 = kache l (videyo ki poko konnen longè l). */
+    private fun runProgress(ms: Long) {
+        progAnim?.cancel(); progress.scaleX = 0f
+        if (ms <= 0 || cfg?.progress == false) return
+        progAnim = android.animation.ObjectAnimator.ofFloat(progress, "scaleX", 0f, 1f).apply { duration = ms; interpolator = android.view.animation.LinearInterpolator(); start() }
+    }
+    private fun hideMedia() { image.visibility = View.GONE; imageBlur.visibility = View.GONE; caption.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE }
+
     private fun later(sec: Int) { advanceJob?.cancel(); advanceJob = lifecycleScope.launch { delay(sec * 1000L); next() } }
 
     private fun showImage(it: Item) {
-        player.stop(); videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE
-        image.visibility = View.VISIBLE; fx(image, it)
+        player.stop(); hideMedia()
+        imageBlur.visibility = View.VISIBLE; image.visibility = View.VISIBLE; fx(image, it)
+        // Yon ti kopi (48×27) ki agrandi = fon flou, menm sou ansyen Fire Stick (pa bezwen RenderEffect)
+        images.enqueue(ImageRequest.Builder(this).data(it.url).target(imageBlur).size(48, 27).crossfade(false).build())
         images.enqueue(ImageRequest.Builder(this).data(it.url).target(image).size(1920, 1080)
             .listener(onError = { _, _ -> later(2) }).build())
-        later(it.durationSec)
+        if (it.caption.isNotBlank()) {
+            val w = stage.width.takeIf { x -> x > 0 } ?: resources.displayMetrics.widthPixels
+            caption.text = it.caption; caption.setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.036f)
+            caption.setPadding((w * 0.06).toInt(), (w * 0.04).toInt(), (w * 0.06).toInt(), (w * 0.035).toInt() + if (cfg?.ticker != null) (46 * dp).toInt() else 0)
+            caption.visibility = View.VISIBLE
+        }
+        runProgress(it.durationSec * 1000L); later(it.durationSec)
     }
 
     private fun showText(it: Item) {
-        player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE
-        cardStripe.setBackgroundColor(it.color)
-        cardTitle.text = it.title; cardTitle.visibility = if (it.title.isBlank()) View.GONE else View.VISIBLE
+        player.stop(); hideMedia()
+        val w = (stage.width.takeIf { x -> x > 0 } ?: resources.displayMetrics.widthPixels).toFloat()
+        val white = it.color == Color.WHITE
+        textBox.setBackgroundColor(it.color)
+        cardStripe.setBackgroundColor(if (white) 0xFFC8102E.toInt() else it.color)
+        (card.layoutParams as FrameLayout.LayoutParams).apply { width = (w * 0.46f).toInt().coerceAtMost((900 * dp).toInt()); marginStart = (w * 0.06f).toInt() }
+        val pad = (w * 0.034f).toInt(); (cardTitle.parent as View).setPadding(pad, pad, pad, (pad * 0.8f).toInt())
+        cardTitle.setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.046f); cardTitle.text = it.title; cardTitle.visibility = if (it.title.isBlank()) View.GONE else View.VISIBLE
+        cardBody.setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.023f); cardBody.setPadding(0, (w * 0.016f).toInt(), 0, 0)
         cardBody.text = it.text; cardBody.visibility = if (it.text.isBlank()) View.GONE else View.VISIBLE
+        cardLk.setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.015f); cardLk.setPadding(0, (w * 0.02f).toInt(), 0, 0)
+        cardLk.text = it.lk; cardLk.visibility = if (it.lk.isBlank()) View.GONE else View.VISIBLE
         val by = it.business.ifBlank { cfg?.business ?: "" }
-        cardBy.text = if (by.isNotBlank()) getString(R.string.posted_by, by) else ""; cardBy.visibility = if (by.isBlank()) View.GONE else View.VISIBLE
-        if (it.bg.isNotEmpty()) images.enqueue(ImageRequest.Builder(this).data(it.bg).target(textBg).size(1920, 1080).build()) else textBg.setImageDrawable(null)
-        textBox.visibility = View.VISIBLE; fx(textBox, it); if (cfg?.transition == "zoom") kenBurns(textBg, it)
-        later(it.durationSec)
+        cardBy.setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.011f); cardBy.setPadding(0, (w * 0.012f).toInt(), 0, 0)
+        @Suppress("DEPRECATION")
+        cardBy.text = if (by.isNotBlank()) android.text.Html.fromHtml(getString(R.string.posted_by, "<b><font color='#15161a'>" + android.text.TextUtils.htmlEncode(by) + "</font></b>")) else ""
+        cardBy.visibility = if (by.isBlank()) View.GONE else View.VISIBLE
+        (cardBy.parent as LinearLayout).getChildAt(3).visibility = cardBy.visibility
+        card.requestLayout()
+        wash.background = if (it.bg.isNotEmpty())
+            android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0x73000000, 0x00000000, 0x00000000))
+        else android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BL_TR, intArrayOf(0x59000000, 0x00000000, 0x2EFFFFFF))
+        if (it.bg.isNotEmpty()) { textBg.visibility = View.VISIBLE; images.enqueue(ImageRequest.Builder(this).data(it.bg).target(textBg).size(1920, 1080).build()); kenBurns(textBg, it) }
+        else { textBg.setImageDrawable(null); textBg.visibility = View.GONE }
+        textBox.visibility = View.VISIBLE; fx(textBox, it)
+        runProgress(it.durationSec * 1000L); later(it.durationSec)
     }
 
     /** Efè slideshow ant chak atik (panel la chwazi l): fondi, glise, zoom dousman, oswa anyen. */
@@ -363,7 +425,7 @@ class MainActivity : AppCompatActivity() {
             "zoom" -> { v.alpha = 0f; v.animate().alpha(1f).setDuration(600).start(); if (v === image) kenBurns(v, it) }
         }
     }
-    private fun kenBurns(v: View, it: Item) { v.scaleX = 1f; v.scaleY = 1f; v.animate().scaleX(1.1f).scaleY(1.1f).setDuration(it.durationSec * 1000L).setInterpolator(android.view.animation.LinearInterpolator()).start() }
+    private fun kenBurns(v: View, it: Item) { v.animate().cancel(); v.scaleX = 1.02f; v.scaleY = 1.02f; v.animate().scaleX(1.12f).scaleY(1.12f).setDuration((it.durationSec + 8) * 1000L).setInterpolator(android.view.animation.DecelerateInterpolator()).start() }
 
     /** Prepare imaj pwochen an davans pou l parèt san tann. */
     private fun prefetch() {
@@ -372,7 +434,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun playVideo(it: Item) {
-        image.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE
+        hideMedia(); runProgress(0)
         videoBox.visibility = View.VISIBLE; fx(videoBox, it)
         player.volume = if (it.mute) 0f else 1f
         player.setMediaItem(MediaItem.fromUri(it.url)); player.prepare(); player.play()
@@ -391,7 +453,10 @@ class MainActivity : AppCompatActivity() {
             setVideoTextureView(texture)
             repeatMode = Player.REPEAT_MODE_OFF
             addListener(object : Player.Listener {
-                override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED && current?.type == "video") next() }
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == Player.STATE_ENDED && current?.type == "video") next()
+                    if (state == Player.STATE_READY && current?.type == "video" && duration > 0 && progAnim?.isRunning != true) runProgress(duration - currentPosition)
+                }
                 override fun onPlayerError(error: PlaybackException) { if (current?.type == "video") later(2) }
                 override fun onVideoSizeChanged(v: VideoSize) { if (v.width > 0 && v.height > 0) videoBox.setAspectRatio(v.width * v.pixelWidthHeightRatio / v.height) }
             })
@@ -411,8 +476,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showWeb(it: Item) {
-        player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; textBox.visibility = View.GONE
+        player.stop(); hideMedia()
         val w = webView(); w.visibility = View.VISIBLE; fx(w, it)
+        runProgress(it.durationSec * 1000L)
         if (it.type == "youtube") {
             val id = Regex("(?:v=|youtu\\.be/|embed/|shorts/|live/)([\\w-]{11})").find(it.url)?.groupValues?.get(1) ?: ""
             val mute = if (it.mute) 1 else 0
@@ -426,13 +492,18 @@ class MainActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- Lè ak meteyo
     private fun updateClock() {
         val c = cfg
-        clockTv.text = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date())
+        val now = Calendar.getInstance()
+        val time = java.text.SimpleDateFormat("HH:mm", Locale.FRENCH).format(now.time)
+        val days = resources.getStringArray(R.array.days); val months = resources.getStringArray(R.array.months)
+        val date = "${days[now.get(Calendar.DAY_OF_WEEK) - 1]} ${now.get(Calendar.DAY_OF_MONTH)} ${months[now.get(Calendar.MONTH)]}"
+        clockTv.text = listOfNotNull(date.takeIf { c?.date != false }, time.takeIf { c?.clock != false }).joinToString(" · ")
+        clockTv.visibility = if (clockTv.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         val w = c?.weather
         if (w != null) {
             val f = Locale.getDefault().country.equals("US", true) || Locale.getDefault().country.isEmpty()
             wxTv.text = "${w.icon} ${if (f) "${w.tempF}°F" else "${w.tempC}°C"}"; wxTv.visibility = View.VISIBLE
         } else wxTv.visibility = View.GONE
-        (clockTv.parent as View).visibility = if ((c?.clock == true) || w != null) View.VISIBLE else View.GONE
+        (clockTv.parent as View).visibility = if (clockTv.visibility == View.VISIBLE || w != null) View.VISIBLE else View.GONE
     }
 
     private suspend fun clockLoop() { while (lifecycleScope.isActive) { updateClock(); delay(15_000) } }
