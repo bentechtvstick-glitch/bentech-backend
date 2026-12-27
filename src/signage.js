@@ -67,6 +67,13 @@ function cleanScreen(s, b) {
   if (b.date !== undefined) s.date = b.date !== false;
   if (b.transition !== undefined) s.transition = TRANSITIONS.includes(b.transition) ? b.transition : "fade";
   if (b.items !== undefined) s.items = (Array.isArray(b.items) ? b.items : []).slice(0, 200).map(cleanItem).filter(Boolean);
+  // Ekran divize an 2: zòn prensipal la (slideshow) + yon dezyèm zòn ak pwòp lis li (fondi, oswa li monte / desann)
+  if (b.layout !== undefined) s.layout = b.layout === "split" ? "split" : "full";
+  if (b.zone !== undefined) {
+    const z = b.zone || {};
+    s.zone = { side: z.side === "left" ? "left" : "right", width: num(z.width, 30, 20, 50), effect: ["fade", "up", "down"].includes(z.effect) ? z.effect : "up",
+      items: (Array.isArray(z.items) ? z.items : []).slice(0, 100).map(cleanItem).filter((i) => i && ["image", "text", "video"].includes(i.type)) };
+  }
   if (b.blocked !== undefined) s.blocked = !!b.blocked;
   return s;
 }
@@ -127,6 +134,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       items: (s.items || []).filter((i) => i.on !== false),
       community: posts.length ? { every: s.community.every || 3, items: posts } : null,
       ...broadcastFor(s),
+      zone: s.layout === "split" && (s.zone?.items || []).some((i) => i.on !== false) ? { ...s.zone, items: s.zone.items.filter((i) => i.on !== false) } : null,
       blocked: !!s.blocked,
       update: s.updReq || 0, // panel la peze «Voye mizajou»
     };
@@ -170,7 +178,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   // ---------------- Panel la ----------------
   const present = (s) => ({
     id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape",
-    clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
+    clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
     items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", updState: s.updState || "", ip: s.ip || "",
     online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "", createdAt: s.createdAt || 0,
   });
@@ -215,7 +223,8 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     // «Sa pou l montre»: kopye lis ak reglaj yon lòt ekran (egz: menm meni sou 2 TV)
     const src = b.copyFrom && byId(b.copyFrom);
     if (src && src.claimed) {
-      for (const k of ["city", "orientation", "clock", "weather", "logo", "date", "progress", "transition"]) if (src[k] !== undefined) s[k] = src[k];
+      for (const k of ["city", "orientation", "clock", "weather", "logo", "date", "progress", "transition", "layout"]) if (src[k] !== undefined) s[k] = src[k];
+      if (src.zone) s.zone = { ...src.zone, items: (src.zone.items || []).map((i) => ({ ...i, id: rid() })) };
       s.ticker = src.ticker ? { ...src.ticker } : s.ticker; s.community = src.community ? { ...src.community } : s.community;
       s.items = (src.items || []).map((i) => ({ ...i, id: rid() }));
     }

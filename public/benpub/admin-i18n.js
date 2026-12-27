@@ -740,6 +740,18 @@ window.BENPUB_I18N = {
   "{0} è {1} min": ["{0} h {1} min", "{0} h {1} min", "{0} h {1} min"],
   "Poko gen ekran.": ["No screens yet.", "Pas encore d’écrans.", "Aún no hay pantallas."],
   "1 chak": ["1 every", "1 toutes les", "1 cada"],
+  "Ekran divize an 2": ["Split screen", "Écran partagé en 2", "Pantalla dividida en 2"],
+  "Divize ekran an: slideshow la + yon dezyèm zòn": ["Split the screen: the slideshow + a second zone", "Partager l’écran : le diaporama + une deuxième zone", "Dividir la pantalla: la presentación + una segunda zona"],
+  "Kote dezyèm zòn nan ye": ["Where the second zone is", "Position de la deuxième zone", "Dónde está la segunda zona"],
+  "Adwat (slideshow la agoch)": ["Right (slideshow on the left)", "À droite (diaporama à gauche)", "Derecha (presentación a la izquierda)"],
+  "Agoch (slideshow la adwat)": ["Left (slideshow on the right)", "À gauche (diaporama à droite)", "Izquierda (presentación a la derecha)"],
+  "Kijan atik zòn nan chanje": ["How the zone's items change", "Changement des éléments de la zone", "Cómo cambian los elementos de la zona"],
+  "Monte (anba → anwo)": ["Scroll up (bottom → top)", "Monter (bas → haut)", "Subir (abajo → arriba)"],
+  "Desann (anwo → anba)": ["Scroll down (top → bottom)", "Descendre (haut → bas)", "Bajar (arriba → abajo)"],
+  "Lajè dezyèm zòn nan:": ["Second zone width:", "Largeur de la deuxième zone :", "Ancho de la segunda zona:"],
+  "Lyen yon imaj oswa yon videyo": ["Link to an image or a video", "Lien d’une image ou d’une vidéo", "Enlace de una imagen o un video"],
+  "Ajoute imaj, videyo oswa anons tèks pou dezyèm zòn nan.": ["Add images, videos or text announcements for the second zone.", "Ajoutez des images, vidéos ou annonces texte pour la deuxième zone.", "Agregue imágenes, videos o anuncios de texto para la segunda zona."],
+  "Dezyèm zòn nan aksepte imaj, videyo ak anons tèks sèlman.": ["The second zone accepts images, videos and text announcements only.", "La deuxième zone accepte seulement images, vidéos et annonces texte.", "La segunda zona solo acepta imágenes, videos y anuncios de texto."],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

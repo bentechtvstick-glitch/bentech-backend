@@ -68,7 +68,7 @@ const SG_DAYS_L = ["Dimanch", "Lendi", "Madi", "Mèkredi", "Jedi", "Vandredi", "
 const SG_ICON = { image: "🖼️", video: "🎬", web: "🌐", youtube: "▶️" };
 const sgGuess = (u) => { u = String(u || "").toLowerCase(); if (/youtube\.com|youtu\.be/.test(u)) return "youtube"; if (/\.(mp4|webm|mov|m4v|m3u8|mkv)(\?|#|$)/.test(u)) return "video"; if (/\.(png|jpe?g|gif|webp|bmp)(\?|#|$)/.test(u)) return "image"; return "web"; };
 const sgYt = (u) => (String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || [])[1] || "";
-let sg = { screens: [], cur: null, items: [], posts: [], dirty: false, pending: [] }, sgAccHook = null, sgAddHook = null, sgPendOpen = null;
+let sg = { screens: [], cur: null, items: [], posts: [], dirty: false, pending: [], zone: { side: "right", width: 30, effect: "up", items: [] } }, sgAccHook = null, sgAddHook = null, sgPendOpen = null;
 function sgRenderPending() {
   const pend = sg.pending || [], box = $("#sgPending");
   box.hidden = !pend.length;
@@ -118,6 +118,8 @@ function sgOpen(id, keep) {
   $("#sgClock").checked = s.clock !== false; $("#sgWx").checked = !!s.weather; $("#sgLogo").checked = s.logo !== false; $("#sgDate").checked = s.date !== false; $("#sgProg").checked = s.progress !== false;
   $("#sgComm").checked = s.community?.on !== false; $("#sgEvery").value = s.community?.every || 3;
   $("#sgTkOn").checked = !!s.ticker?.on; $("#sgTk").value = s.ticker?.text || ""; $("#sgTkColor").value = s.ticker?.color || "#d4a017";
+  sg.zone = { side: "right", width: 30, effect: "up", ...(s.zone || {}), items: ((s.zone && s.zone.items) || []).map((x) => ({ ...x })) };
+  $("#sgSplit").checked = s.layout === "split"; $("#sgZSide").value = sg.zone.side; $("#sgZEff").value = sg.zone.effect; $("#sgZW").value = sg.zone.width; $("#sgZWv").textContent = sg.zone.width + "%"; sgRenderZone();
   sg.items = (s.items || []).map((x) => ({ ...x })); sgRenderItems(); sgRenderList();
   $("#sgPvCard").hidden = false; if (!keep) sgPvReset(); else sgPvFollow();
   if (!keep) { setMsg($("#sgEdMsg"), ""); $("#sgEd").scrollIntoView({ behavior: "smooth", block: "start" }); }
@@ -151,9 +153,10 @@ function sgItemHtml(it, i, kind) {
 function sgRenderItems() { if (typeof sgPv !== "undefined" && sgPv.mode === "pv" && !sgPv.cur && !$("#sgPvCard").hidden) setTimeout(sgPvNext, 50);
   $("#sgItems").innerHTML = sg.items.length ? sg.items.map((it, i) => sgItemHtml(it, i, "i")).join("") : `<p class="note">${esc(t("Ekran sa a poko gen anyen. Ajoute yon imaj, yon videyo, yon paj web oswa yon lyen YouTube."))}</p>`; }
 function sgRenderPosts() { $("#sgPosts").innerHTML = sg.posts.length ? sg.posts.map((it, i) => sgItemHtml(it, i, "p")).join("") : `<p class="note">${esc(t("Poko gen anons kominote."))}</p>`; }
-const sgList = (k) => (k === "p" ? sg.posts : k === "b" ? bc.items : sg.items);
+const sgList = (k) => (k === "p" ? sg.posts : k === "b" ? bc.items : k === "z" ? sg.zone.items : sg.items);
 const sgDirty = (k) => { if (k === "p") sg.pDirty = true; else if (k === "b") bc.dirty = true; else sg.dirty = true; };
-const sgRerender = (k) => (k === "p" ? sgRenderPosts() : k === "b" ? bcRender() : sgRenderItems());
+const sgRerender = (k) => (k === "p" ? sgRenderPosts() : k === "b" ? bcRender() : k === "z" ? sgRenderZone() : sgRenderItems());
+function sgRenderZone() { const box = $("#sgZItems"); if (box) box.innerHTML = sg.zone.items.length ? sg.zone.items.map((it, i) => sgItemHtml(it, i, "z")).join("") : `<p class="note">${esc(t("Ajoute imaj, videyo oswa anons tèks pou dezyèm zòn nan."))}</p>`; }
 // ---- «Tout ekran yo»: anons pou tout ekran yo (broadcast) ----
 let bc = { items: [], dirty: false, data: null };
 function bcRender() { const box = $("#bcItems"); if (box) box.innerHTML = bc.items.length ? bc.items.map((it, i) => sgItemHtml(it, i, "b")).join("") : `<p class="note">${esc(t("Ajoute anons ki pou parèt sou tout ekran yo."))}</p>`; }
@@ -190,6 +193,10 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     sgList(k).push(sgNewItem(u, extra)); $(inp).value = ""; sgDirty(k); sgRerender(k);
   };
   $("#sgAddItem").addEventListener("click", () => addFrom("#sgUrl", "i"));
+  $("#sgZAdd").addEventListener("click", () => { const u = $("#sgZUrl").value.trim(); if (!/^https?:\/\//i.test(u)) return toast(t("Kole yon lyen ki kòmanse ak http:// oswa https://, oswa chwazi yon fichye.")); const ty = sgGuess(u);
+    if (ty !== "image" && ty !== "video") return toast(t("Dezyèm zòn nan aksepte imaj, videyo ak anons tèks sèlman.")); sg.zone.items.push(sgNewItem(u)); $("#sgZUrl").value = ""; sg.dirty = true; sgRenderZone(); sgPvZone(true); });
+  $("#sgZText").addEventListener("click", () => { sg.zone.items.push({ ...sgNewItem(""), type: "text", title: t("Nouvo anons"), text: "", color: "#12355b", bg: "", durationSec: 8 }); sg.dirty = true; sgRenderZone(); sgPvZone(true); });
+  $("#sgZW").addEventListener("input", () => { $("#sgZWv").textContent = $("#sgZW").value + "%"; });
   const addText = (k, extra) => { sgList(k).push({ ...sgNewItem("", extra), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", bg: "", durationSec: 12 }); sgDirty(k); sgRerender(k); };
   $("#sgAddText").addEventListener("click", () => addText("i"));
   $("#sgAddPostText").addEventListener("click", () => addText("p", { business: $("#sgPBiz").value.trim() }));
@@ -220,7 +227,8 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     const body = { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, transition: $("#sgTrans").value,
       clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked, date: $("#sgDate").checked, progress: $("#sgProg").checked,
       community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3 },
-      ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), color: $("#sgTkColor").value }, items: sg.items };
+      ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), color: $("#sgTkColor").value }, items: sg.items,
+      layout: $("#sgSplit").checked ? "split" : "full", zone: { side: $("#sgZSide").value, width: +$("#sgZW").value, effect: $("#sgZEff").value, items: sg.zone.items } };
     try { setMsg($("#sgEdMsg"), "Ap sove…", true); const r = await api("PATCH", "/signage/screens/" + encodeURIComponent(sg.cur), body);
       const i = sg.screens.findIndex((x) => x.id === sg.cur); if (i >= 0) sg.screens[i] = r.screen; sg.dirty = false;
       setMsg($("#sgEdMsg"), "✓ Sove — ekran an ap mete l ajou nan mwens pase 30 segonn.", true); sgOpen(sg.cur, true); } catch (e) { setMsg($("#sgEdMsg"), e.message); }
@@ -352,7 +360,32 @@ function sgPvPick() {
   if (own.length) { sgPv.since++; return own[sgPv.own++ % own.length]; }
   return null;
 }
+// Dezyèm zòn nan nan preview a (ekran divize): pwòp woulman pa l, ak efè monte / desann / fondi
+let sgZ = { i: 0, timer: null };
+function sgPvZone(restart) {
+  const z = $("#sgPvZone"), m = $("#sgPvMedia"), on = $("#sgSplit").checked && sg.zone.items.some((x) => x.on !== false);
+  const w = +$("#sgZW").value || 30, left = $("#sgZSide").value === "left";
+  z.hidden = !on; z.style.width = w + "%"; z.style.left = left ? "0" : ""; z.style.right = left ? "" : "0";
+  m.style.left = on && left ? w + "%" : "0"; m.style.right = on && !left ? w + "%" : "0"; m.style.width = "auto";
+  if (!on) { clearTimeout(sgZ.timer); z.innerHTML = ""; return; }
+  if (restart || !z.firstElementChild) { clearTimeout(sgZ.timer); sgZNext(); }
+}
+function sgZNext() {
+  clearTimeout(sgZ.timer);
+  const z = $("#sgPvZone"), list = sg.zone.items.filter((x) => x.on !== false); if (!list.length || z.hidden) return;
+  const it = list[sgZ.i++ % list.length], eff = $("#sgZEff").value;
+  const el = document.createElement("div"); el.className = "z";
+  el.innerHTML = it.type === "text" ? `<div class="zt" style="background:${it.bg ? `linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),url('${esc(it.bg)}') center/cover` : esc(it.color || "#12355b")}"><h4>${esc(it.title || "")}</h4><p>${esc(it.text || "")}</p></div>`
+    : it.type === "video" ? `<video src="${esc(it.url)}" autoplay muted loop playsinline></video>` : `<img src="${esc(it.url)}" alt="">`;
+  const from = eff === "up" ? "translateY(100%)" : eff === "down" ? "translateY(-100%)" : "none";
+  el.style.transform = from; if (eff === "fade") el.style.opacity = "0";
+  const old = [...z.children]; z.appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = "none"; el.style.opacity = "1";
+    old.forEach((o) => { o.style.transform = eff === "up" ? "translateY(-100%)" : eff === "down" ? "translateY(100%)" : "none"; if (eff === "fade") o.style.opacity = "0"; setTimeout(() => o.remove(), 800); }); }));
+  if (list.length > 1) sgZ.timer = setTimeout(sgZNext, Math.max(3, +it.durationSec || 8) * 1000);
+}
 function sgPvOverlay() {
+  sgPvZone(false);
   const pv = $("#sgPv"); pv.classList.toggle("portrait", $("#sgOrient").value === "portrait");
   $("#sgPvLogo").hidden = !$("#sgLogo").checked;
   const nd = new Date(), tm = nd.toLocaleTimeString("fr", { hour: "2-digit", minute: "2-digit" });
@@ -388,7 +421,7 @@ function sgPvInfo() {
 }
 function sgPvNext() { if (sgPv.pos < sgPv.hist.length - 1) { sgPv.pos++; return sgPvShow(sgPv.hist[sgPv.pos]); } const it = sgPvPick(); if (it) { sgPv.hist.push(it); if (sgPv.hist.length > 50) sgPv.hist.shift(); sgPv.pos = sgPv.hist.length - 1; } sgPvShow(it); }
 function sgPvPrev() { if (sgPv.pos > 0) { sgPv.pos--; sgPvShow(sgPv.hist[sgPv.pos]); } }
-function sgPvReset() { Object.assign(sgPv, { own: 0, comm: 0, since: 0, hist: [], pos: -1 }); sgPvOverlay(); if (sgPv.mode === "pv") sgPvNext(); else sgPvFollow(true); }
+function sgPvReset() { sgZ.i = 0; sgPvZone(true); Object.assign(sgPv, { own: 0, comm: 0, since: 0, hist: [], pos: -1 }); sgPvOverlay(); if (sgPv.mode === "pv") sgPvNext(); else sgPvFollow(true); }
 /** «Swiv TV a»: montre atik TV a di l ap pase a (TV a voye non l chak 20 s). */
 function sgPvFollow(force) {
   const s = sg.screens.find((x) => x.id === sg.cur); if (!s) return;
