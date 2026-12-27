@@ -347,6 +347,21 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .sg-cols{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr)}@media (max-width:1100px){.sg-cols{grid-template-columns:minmax(0,1fr)}}
 .sg-pending{border:1px dashed #d4a017;border-radius:12px;padding:12px;margin-bottom:14px;background:rgba(212,160,23,.07)}.sg-pending h3{font-size:14px;margin:0 0 8px;color:#f5c542}
 .sg-prow{display:flex;align-items:center;gap:12px;padding:8px 4px}.sg-prow+.sg-prow{border-top:1px solid var(--line)}.sg-prow .dot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}.sg-prow .dot.ok{background:#22c55e;box-shadow:0 0 8px #22c55e}.sg-prow small{display:block;color:var(--dim)}
+.sg-pvwrap{display:flex;justify-content:center;background:#05060a;border-radius:12px;padding:10px}
+.sg-pv{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:6px;container-type:inline-size}
+.sg-pv.portrait{width:auto;height:520px;max-height:70vh;aspect-ratio:9/16}
+.sg-pvmedia,.sg-pvmedia>:not(.sg-pvtag){position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#000}
+.sg-pvlogo{position:absolute;top:2.2%;left:1.6%;width:13%;pointer-events:none}
+.sg-pvcorner{position:absolute;top:2.2%;right:1.6%;background:rgba(0,0,0,.55);border-radius:1.4cqw;padding:.6cqw 1.2cqw;display:flex;flex-direction:column;align-items:flex-end;color:#fff;font-size:1.6cqw;line-height:1.25}
+.sg-pvcorner b{font-size:2.4cqw}.sg-pvcorner:empty{display:none}
+.sg-pvtk{position:absolute;left:0;right:0;bottom:0;height:7.5%;display:flex;align-items:center;overflow:hidden;background:#d4a017}
+.sg-pvtk>div{white-space:nowrap;animation:sgtk 22s linear infinite;padding-left:100%;color:#fff;font-weight:800;font-size:3.6cqw;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+@keyframes sgtk{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.sg-pvidle{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:8%;color:#cbd0df;font-size:2.4cqw;background:#050508}
+.sg-pvidle.on{display:flex}
+.sg-pvbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.sg-pvinfo{font-size:13px;color:var(--dim);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.sg-pvtag{position:absolute;bottom:9%;left:1.6%;background:rgba(0,0,0,.6);color:#f5c542;font-size:1.5cqw;padding:.3cqw .9cqw;border-radius:.8cqw}
+.sg-left{display:flex;flex-direction:column;gap:20px;min-width:0}
 .sg-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
 .sg-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
 .sg-row:hover,.sg-row.on{border-color:var(--blue2)}.sg-row .dot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}.sg-row .dot.ok{background:#22c55e;box-shadow:0 0 8px #22c55e}
@@ -1269,6 +1284,28 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
     <main data-pane="sg" hidden>
       <div class="pagehead"><div><h1 style="display:flex;align-items:center;gap:14px"><img src="benpub.png" alt="BenPub" style="height:54px"> Ekran piblisite</h1><p>TV nan biznis yo: imaj, videyo, paj web ak YouTube an woulo, ak ticker, lè, meteyo, orè ak anons kominote.</p></div><span class="msg" id="sgMsg"></span></div>
       <div class="cols sg-cols">
+        <div class="sg-left">
+        <div class="card sg-pvcard" id="sgPvCard" hidden>
+          <div class="cardhead"><h2>Preview</h2><span class="note" id="sgPvNow"></span></div>
+          <div class="sg-pvwrap"><div class="sg-pv" id="sgPv">
+            <div class="sg-pvmedia" id="sgPvMedia"></div>
+            <img class="sg-pvlogo" id="sgPvLogo" src="benpub.png" alt="">
+            <div class="sg-pvcorner" id="sgPvCorner"><b id="sgPvClock"></b><span id="sgPvWx"></span></div>
+            <div class="sg-pvtk" id="sgPvTk"><div><span id="sgPvTkTxt"></span></div></div>
+            <div class="sg-pvidle" id="sgPvIdle"></div>
+          </div></div>
+          <div class="sg-pvbar">
+            <button class="btn small" type="button" id="sgPvPrev" title="Anvan">⏮</button>
+            <button class="btn small" type="button" id="sgPvPlay">⏸</button>
+            <button class="btn small" type="button" id="sgPvNext" title="Pwochen">⏭</button>
+            <span class="sg-pvinfo" id="sgPvInfo"></span>
+          </div>
+          <div class="sg-pvbar">
+            <div class="seg" id="sgPvMode" role="radiogroup"><button type="button" data-v="pv" class="on">Preview (avan w voye)</button><button type="button" data-v="tv">Swiv TV a</button></div>
+            <label class="inline note"><span class="sw"><input type="checkbox" id="sgPvAll"><i></i></span> Montre tout (pa gade orè a)</label>
+          </div>
+          <p class="note" id="sgPvNote">Preview a montre lis ki nan editè a kounye a, menm si w poko klike Sove. «Swiv TV a» montre sa TV a ap pase an dirèk.</p>
+        </div>
         <div class="card">
           <div class="cardhead"><h2>Ekran yo</h2><span class="note" id="sgCount"></span></div>
           <div id="sgPending" class="sg-pending" hidden></div>
@@ -1283,6 +1320,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
             <div class="btns"><button class="btn primary" type="button" id="sgClaim">Ajoute ekran an</button></div>
             <p class="note">Lyen pou enstale app la (Downloader): <b id="sgApk">github.com/bentechtvstick-glitch/bentech-backend/releases/download/apk-latest/BenPub.apk</b></p>
           </div>
+        </div>
         </div>
         <div class="card" id="sgEd" hidden>
           <div class="cardhead"><h2 id="sgEdTitle">Ekran</h2><span id="sgEdState"></span></div>
@@ -4742,6 +4780,7 @@ function sgOpen(id, keep) {
   $("#sgComm").checked = s.community?.on !== false; $("#sgEvery").value = s.community?.every || 3;
   $("#sgTkOn").checked = !!s.ticker?.on; $("#sgTk").value = s.ticker?.text || ""; $("#sgTkColor").value = s.ticker?.color || "#d4a017";
   sg.items = (s.items || []).map((x) => ({ ...x })); sgRenderItems(); sgRenderList();
+  $("#sgPvCard").hidden = false; if (!keep) sgPvReset(); else sgPvFollow();
   if (!keep) { setMsg($("#sgEdMsg"), ""); $("#sgEd").scrollIntoView({ behavior: "smooth", block: "start" }); }
 }
 function sgItemHtml(it, i, kind) {
@@ -4764,7 +4803,8 @@ function sgItemHtml(it, i, kind) {
     </div>
     <div class="sg-act"><button type="button" data-sgmv="-1" title="${esc(t("Monte"))}">↑</button><button type="button" data-sgmv="1" title="${esc(t("Desann"))}">↓</button><button type="button" data-sgrm title="${esc(t("Retire"))}">✕</button></div></div>`;
 }
-function sgRenderItems() { $("#sgItems").innerHTML = sg.items.length ? sg.items.map((it, i) => sgItemHtml(it, i, "i")).join("") : `<p class="note">${esc(t("Ekran sa a poko gen anyen. Ajoute yon imaj, yon videyo, yon paj web oswa yon lyen YouTube."))}</p>`; }
+function sgRenderItems() { if (typeof sgPv !== "undefined" && sgPv.mode === "pv" && !sgPv.cur && !$("#sgPvCard").hidden) setTimeout(sgPvNext, 50);
+  $("#sgItems").innerHTML = sg.items.length ? sg.items.map((it, i) => sgItemHtml(it, i, "i")).join("") : `<p class="note">${esc(t("Ekran sa a poko gen anyen. Ajoute yon imaj, yon videyo, yon paj web oswa yon lyen YouTube."))}</p>`; }
 function sgRenderPosts() { $("#sgPosts").innerHTML = sg.posts.length ? sg.posts.map((it, i) => sgItemHtml(it, i, "p")).join("") : `<p class="note">${esc(t("Poko gen anons kominote."))}</p>`; }
 const sgList = (k) => (k === "p" ? sg.posts : sg.items);
 const sgDirty = (k) => { if (k === "p") sg.pDirty = true; else sg.dirty = true; };
@@ -4839,6 +4879,98 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     try { const r = await api("POST", "/signage/screens/" + encodeURIComponent(sg.cur) + "/copy", { to }); toast(t("Lis la kopye sou {0} ekran.", r.copied)); loadSg(); } catch (e) { toast(e.message); }
   });
   setInterval(() => { if (!pane.hidden && document.visibilityState === "visible") loadSg(); }, 15000);
+}
+// ---- Preview BenPub: wè sa ekran an ap montre avan w voye l, oswa swiv TV a an dirèk ----
+const sgLabel = (it) => (it.title || "").trim() || (it.business || "").trim() || String(it.url || "").split("/").pop().slice(0, 60);
+const sgActive = (it, d) => {
+  if (it.on === false) return false;
+  if ((it.days || []).length && !it.days.includes(d.getDay())) return false;
+  const p = (n) => String(n).padStart(2, "0"), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  if (it.startDate && today < it.startDate) return false; if (it.endDate && today > it.endDate) return false;
+  if (!it.from && !it.to) return true;
+  const now = `${p(d.getHours())}:${p(d.getMinutes())}`, f = it.from || "00:00", tt = it.to || "23:59";
+  return f <= tt ? now >= f && now <= tt : now >= f || now <= tt;
+};
+const sgPv = { own: 0, comm: 0, since: 0, hist: [], pos: -1, cur: null, timer: null, playing: true, mode: "pv", left: 0, tick: null, lastTv: "" };
+function sgPvLists() {
+  const all = $("#sgPvAll").checked, d = new Date();
+  const own = sg.items.filter((x) => x.on !== false && (all || sgActive(x, d)));
+  const comm = $("#sgComm").checked ? sg.posts.filter((x) => x.on !== false && (all || sgActive(x, d))).map((x) => ({ ...x, community: true })) : [];
+  return { own, comm, every: Math.max(1, parseInt($("#sgEvery").value, 10) || 3) };
+}
+function sgPvPick() {
+  const { own, comm, every } = sgPvLists();
+  if (comm.length && (!own.length || sgPv.since >= every)) { sgPv.since = 0; return comm[sgPv.comm++ % comm.length]; }
+  if (own.length) { sgPv.since++; return own[sgPv.own++ % own.length]; }
+  return null;
+}
+function sgPvOverlay() {
+  const pv = $("#sgPv"); pv.classList.toggle("portrait", $("#sgOrient").value === "portrait");
+  $("#sgPvLogo").hidden = !$("#sgLogo").checked;
+  $("#sgPvClock").textContent = $("#sgClock").checked ? new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+  $("#sgPvWx").textContent = $("#sgWx").checked && $("#sgCity").value.trim() ? "⛅ " + $("#sgCity").value.trim() : "";
+  if (!$("#sgPvClock").textContent && !$("#sgPvWx").textContent) $("#sgPvCorner").style.display = "none"; else $("#sgPvCorner").style.display = "";
+  const tk = $("#sgTkOn").checked && $("#sgTk").value.trim();
+  $("#sgPvTk").hidden = !tk; $("#sgPvTk").style.background = $("#sgTkColor").value;
+  if (tk && $("#sgPvTkTxt").textContent !== $("#sgTk").value.trim()) $("#sgPvTkTxt").textContent = $("#sgTk").value.trim();
+}
+function sgPvShow(it) {
+  clearTimeout(sgPv.timer); sgPv.cur = it;
+  const m = $("#sgPvMedia"); m.innerHTML = ""; $("#sgPvIdle").classList.toggle("on", !it);
+  if (!it) { $("#sgPvIdle").textContent = t("Ekran sa a poko gen anyen pou l montre kounye a (gade orè yo)."); $("#sgPvInfo").textContent = ""; if (sgPv.mode === "pv") sgPv.timer = setTimeout(sgPvNext, 5000); return; }
+  if (it.type === "image") m.innerHTML = `<img src="${esc(it.url)}" alt="">`;
+  else if (it.type === "video") { m.innerHTML = `<video src="${esc(it.url)}" autoplay playsinline ${it.mute === false ? "" : "muted"}></video>`; const v = m.querySelector("video"); v.onended = () => sgPv.mode === "pv" && sgPv.playing && sgPvNext(); v.onerror = () => sgPv.mode === "pv" && (sgPv.timer = setTimeout(sgPvNext, 1500)); }
+  else if (it.type === "youtube") m.innerHTML = `<iframe src="https://www.youtube.com/embed/${sgYt(it.url)}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>`;
+  else m.innerHTML = `<iframe src="${esc(it.url)}" sandbox="allow-scripts allow-same-origin"></iframe>`;
+  if (it.community) m.insertAdjacentHTML("beforeend", `<span class="sg-pvtag">${esc(t("Anons kominote"))}${it.business ? " · " + esc(it.business) : ""}</span>`);
+  sgPv.left = it.type === "video" ? 0 : +it.durationSec || 10;
+  sgPvInfo();
+  if (sgPv.mode === "pv" && sgPv.playing && it.type !== "video") sgPv.timer = setTimeout(sgPvNext, sgPv.left * 1000);
+}
+function sgPvInfo() {
+  const it = sgPv.cur; if (!it) return;
+  const typ = t({ image: "Imaj", video: "Videyo", web: "Paj web", youtube: "YouTube" }[it.type] || it.type);
+  $("#sgPvInfo").textContent = `${typ} · ${sgLabel(it)}${sgPv.mode === "pv" && sgPv.left > 0 ? " · " + sgPv.left + " s" : ""}`;
+}
+function sgPvNext() { if (sgPv.pos < sgPv.hist.length - 1) { sgPv.pos++; return sgPvShow(sgPv.hist[sgPv.pos]); } const it = sgPvPick(); if (it) { sgPv.hist.push(it); if (sgPv.hist.length > 50) sgPv.hist.shift(); sgPv.pos = sgPv.hist.length - 1; } sgPvShow(it); }
+function sgPvPrev() { if (sgPv.pos > 0) { sgPv.pos--; sgPvShow(sgPv.hist[sgPv.pos]); } }
+function sgPvReset() { Object.assign(sgPv, { own: 0, comm: 0, since: 0, hist: [], pos: -1 }); sgPvOverlay(); if (sgPv.mode === "pv") sgPvNext(); else sgPvFollow(true); }
+/** «Swiv TV a»: montre atik TV a di l ap pase a (TV a voye non l chak 20 s). */
+function sgPvFollow(force) {
+  const s = sg.screens.find((x) => x.id === sg.cur); if (!s) return;
+  $("#sgPvNow").textContent = s.online ? (s.nowPlaying ? t("Sou TV a: {0}", s.nowPlaying) : t("Sou entènèt")) : t("TV a pa konekte");
+  if (sgPv.mode !== "tv") return;
+  if (!s.online) { sgPvShow(null); $("#sgPvIdle").textContent = t("TV a pa konekte kounye a."); return; }
+  if (!force && s.nowPlaying === sgPv.lastTv) return;
+  sgPv.lastTv = s.nowPlaying || "";
+  const all = [...(s.items || []), ...sg.posts.map((x) => ({ ...x, community: true }))];
+  sgPvShow(all.find((x) => sgLabel(x) === s.nowPlaying) || null);
+}
+{
+  $("#sgPvNext").addEventListener("click", () => { if (sgPv.mode === "tv") return; sgPvNext(); });
+  $("#sgPvPrev").addEventListener("click", () => { if (sgPv.mode === "tv") return; sgPvPrev(); });
+  $("#sgPvPlay").addEventListener("click", () => {
+    sgPv.playing = !sgPv.playing; $("#sgPvPlay").textContent = sgPv.playing ? "⏸" : "▶";
+    const v = $("#sgPvMedia video"); if (v) sgPv.playing ? v.play().catch(() => {}) : v.pause();
+    clearTimeout(sgPv.timer); if (sgPv.playing && sgPv.cur && sgPv.cur.type !== "video" && sgPv.mode === "pv") sgPv.timer = setTimeout(sgPvNext, Math.max(1, sgPv.left) * 1000);
+  });
+  $("#sgPvMode").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v]"); if (!b) return;
+    $$("#sgPvMode button").forEach((x) => x.classList.toggle("on", x === b)); sgPv.mode = b.dataset.v;
+    $("#sgPvPrev").disabled = $("#sgPvNext").disabled = $("#sgPvPlay").disabled = sgPv.mode === "tv";
+    clearTimeout(sgPv.timer); sgPvReset(); if (sgPv.mode === "tv") loadSg();
+  });
+  $("#sgPvAll").addEventListener("change", sgPvReset);
+  // Lè w chanje yon bagay nan editè a, preview a swiv touswit
+  $('main[data-pane="sg"]').addEventListener("input", (e) => { if (e.target.closest("#sgEd")) sgPvOverlay(); });
+  $('main[data-pane="sg"]').addEventListener("change", (e) => { if (e.target.closest("#sgEd")) sgPvOverlay(); });
+  setInterval(() => {
+    if ($("#sgPvCard").hidden || $('main[data-pane="sg"]').hidden) return;
+    sgPvOverlay();
+    if (sgPv.mode === "pv" && sgPv.playing && sgPv.left > 0) { sgPv.left--; sgPvInfo(); }
+  }, 1000);
+  // Swiv TV a: mande panel la chak 5 s
+  setInterval(() => { if (sgPv.mode === "tv" && !$("#sgPvCard").hidden && !$('main[data-pane="sg"]').hidden && document.visibilityState === "visible") loadSg(); }, 5000);
 }
 /** Menm règ ak sèvè a (src/graphics.js), pou preview a montre egzakteman sa TV a ap resevwa. */
 function gxNormalize(g) {
