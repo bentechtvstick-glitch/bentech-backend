@@ -88,14 +88,14 @@ async function loadSg() {
     sg.pending = r.pending || []; if (sgPendOpen && !sg.pending.some((w) => w.code === sgPendOpen)) sgPendOpen = null;
     if (!$("#sgPending").contains(document.activeElement)) sgRenderPending();
     sgAddHook?.();
-    sgRenderList(); if (!sg.pDirty) sgRenderPosts(); sgAccHook?.();
+    sgRenderList(); if (!sg.pDirty) sgRenderPosts(); sgAccHook?.(); if (!$("#flBox").contains(document.activeElement)) window.__flRender?.();
     if (sg.cur && !sg.dirty) { const s = sg.screens.find((x) => x.id === sg.cur); if (s) sgOpen(s.id, true); }
     else if (sg.cur) sgState();
   } catch (e) { setMsg($("#sgMsg"), e.message); }
 }
 function sgRenderList() {
   $("#sgCount").textContent = sg.screens.length ? t("{0} ekran · {1} sou entènèt", sg.screens.length, sg.screens.filter((s) => s.online).length) : "";
-  $("#sgList").innerHTML = sg.screens.length ? sg.screens.map((s) => `<button type="button" class="sg-row${s.id === sg.cur ? " on" : ""}" data-sg="${esc(s.id)}"><span class="dot${s.online ? " ok" : ""}"></span><span style="min-width:0;flex:1"><b>${esc(s.name || s.id)}</b><small>${esc([s.business, t("{0} atik", s.items.length), s.appVersion && "v" + s.appVersion + (sg.latest && sgBuild(s.appVersion) < sg.latest ? " ⚠" : ""), s.online ? (s.nowPlaying ? "▶ " + s.nowPlaying : t("sou entènèt")) : t("dènye fwa: {0}", sgAgo(s.lastSeen))].filter(Boolean).join(" · "))}</small></span></button>`).join("")
+  $("#sgList").innerHTML = sg.screens.length ? sg.screens.map((s) => `<button type="button" class="sg-row${s.id === sg.cur ? " on" : ""}" data-sg="${esc(s.id)}"><span class="dot${s.online ? " ok" : ""}"></span><span style="min-width:0;flex:1"><b>${esc(s.name || s.id)}</b><small>${esc([s.business, s.follow ? "🔗 " + t("swiv {0}", sgName(s.follow)) : t("{0} atik", s.items.length), s.appVersion && "v" + s.appVersion + (sg.latest && sgBuild(s.appVersion) < sg.latest ? " ⚠" : ""), s.online ? (s.nowPlaying ? "▶ " + s.nowPlaying : t("sou entènèt")) : t("dènye fwa: {0}", sgAgo(s.lastSeen))].filter(Boolean).join(" · "))}</small></span></button>`).join("")
     : `<p class="note">${esc(t("Poko gen ekran. Enstale app BenPub la sou yon TV, epi antre kòd li a anba a."))}</p>`;
 }
 const sgBuild = (v) => +(String(v || "").split(".")[1] || 0);
@@ -110,6 +110,16 @@ function sgState() {
     <button class="btn small" type="button" id="sgUpdOne">📲 ${esc(t("Voye mizajou"))}</button>
     ${s.updState ? `<span class="note">${esc(sgUpd(s.updState))}</span>` : ""}`;
 }
+const sgName = (id) => { const x = sg.screens.find((y) => y.id === id); return x ? x.name || x.id : id; };
+function sgFollowFill(s) {
+  const sel = $("#sgFollow"), first = sel.options[0].outerHTML;
+  sel.innerHTML = first + sg.screens.filter((x) => x.id !== s.id && x.follow !== s.id).map((x) => `<option value="${esc(x.id)}">${esc(x.name || x.id)}</option>`).join("");
+  sel.value = s.follow || ""; sgFollowNote();
+}
+function sgFollowNote() {
+  const f = $("#sgFollow").value, n = $("#sgFollowNote");
+  n.hidden = !f; if (f) n.textContent = t("Ekran sa a ap montre menm bagay ak «{0}». Pou chanje sa l montre, chanje «{0}». Lis ki anba a pa itilize toutotan l ap swiv.", sgName(f));
+}
 function sgOpen(id, keep) {
   const s = sg.screens.find((x) => x.id === id); if (!s) return;
   sg.cur = id; sg.dirty = false; $("#sgEd").hidden = false;
@@ -119,7 +129,7 @@ function sgOpen(id, keep) {
   $("#sgComm").checked = s.community?.on !== false; $("#sgEvery").value = s.community?.every || 3;
   $("#sgTkOn").checked = !!s.ticker?.on; $("#sgTk").value = s.ticker?.text || ""; $("#sgTkColor").value = s.ticker?.color || "#d4a017";
   sg.zone = { side: "right", width: 30, effect: "up", ...(s.zone || {}), items: ((s.zone && s.zone.items) || []).map((x) => ({ ...x })) };
-  $("#sgSplit").checked = s.layout === "split"; $("#sgZSide").value = sg.zone.side; $("#sgZEff").value = sg.zone.effect; $("#sgZW").value = sg.zone.width; $("#sgZWv").textContent = sg.zone.width + "%"; sgRenderZone();
+  sgFollowFill(s);   $("#sgSplit").checked = s.layout === "split"; $("#sgZSide").value = sg.zone.side; $("#sgZEff").value = sg.zone.effect; $("#sgZW").value = sg.zone.width; $("#sgZWv").textContent = sg.zone.width + "%"; sgRenderZone();
   sg.items = (s.items || []).map((x) => ({ ...x })); sgRenderItems(); sgRenderList();
   $("#sgPvCard").hidden = false; if (!keep) sgPvReset(); else sgPvFollow();
   if (!keep) { setMsg($("#sgEdMsg"), ""); $("#sgEd").scrollIntoView({ behavior: "smooth", block: "start" }); }
@@ -222,13 +232,32 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     try { const r = await api("POST", "/signage/claim", { code, name: $("#sgNewName").value.trim(), business: $("#sgNewBiz").value.trim(), city: $("#sgNewCity").value.trim(), copyFrom: $("#sgNewCopy").value, account: $("#sgNewAcc").value });
       ["#sgCode", "#sgNewName", "#sgNewBiz", "#sgNewCity"].forEach((x) => ($(x).value = "")); $("#sgNewCopy").value = ""; $("#sgNewAcc").value = ""; await sgAfterClaim(r); } catch (e) { toast(e.message); }
   });
+  $("#sgFollow").addEventListener("change", () => { sg.dirty = true; sgFollowNote(); });
+  // ---- Tout ekran yo montre menm bagay ----
+  const flRender = () => {
+    const sel = $("#flLeader"), keep = sel.value;
+    const followers = sg.screens.filter((x) => x.follow), leaders = [...new Set(followers.map((x) => x.follow))];
+    sel.innerHTML = `<option value="">${esc(t("— Chwazi ekran prensipal la —"))}</option>` + sg.screens.map((x) => `<option value="${esc(x.id)}">${esc(x.name || x.id)}${x.business ? " · " + esc(x.business) : ""}</option>`).join("");
+    sel.value = keep || (leaders.length === 1 ? leaders[0] : "");
+    $("#flState").innerHTML = followers.length ? `<span class="sg-sub active">${esc(t("{0} ekran ap swiv", followers.length))}</span>` : `<span class="sg-sub none">${esc(t("Pa aktif"))}</span>`;
+    $("#flMsg").innerHTML = followers.length ? leaders.map((l) => `<div class="note">🔗 ${esc(t("«{0}» → {1}", sgName(l), followers.filter((x) => x.follow === l).map((x) => x.name || x.id).join(", ")))}</div>`).join("") : "";
+  };
+  window.__flRender = flRender;
+  $("#flApply").addEventListener("click", async () => {
+    const leader = $("#flLeader").value; if (!leader) return setMsg($("#flMsg"), "Chwazi ekran prensipal la anvan.");
+    if (!confirm(t("Tout lòt ekran yo ap montre menm bagay ak «{0}». Ou dakò?", sgName(leader)))) return;
+    try { const r = await api("POST", "/signage/follow", { leader }); await loadSg(); flRender(); setMsg($("#flMsg"), t("✓ {0} ekran ap montre menm bagay ak «{1}» nan mwens pase 30 segonn.", r.changed, sgName(leader)), true); } catch (e) { setMsg($("#flMsg"), e.message); }
+  });
+  $("#flStop").addEventListener("click", async () => {
+    try { const r = await api("POST", "/signage/follow", { leader: "" }); await loadSg(); flRender(); setMsg($("#flMsg"), "✓ Fini: chak ekran retounen montre pwòp lis li.", true); } catch (e) { setMsg($("#flMsg"), e.message); }
+  });
   $("#sgSave").addEventListener("click", async () => {
     if (!sg.cur) return;
     const body = { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, transition: $("#sgTrans").value,
       clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked, date: $("#sgDate").checked, progress: $("#sgProg").checked,
       community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3 },
       ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), color: $("#sgTkColor").value }, items: sg.items,
-      layout: $("#sgSplit").checked ? "split" : "full", zone: { side: $("#sgZSide").value, width: +$("#sgZW").value, effect: $("#sgZEff").value, items: sg.zone.items } };
+      follow: $("#sgFollow").value,       layout: $("#sgSplit").checked ? "split" : "full", zone: { side: $("#sgZSide").value, width: +$("#sgZW").value, effect: $("#sgZEff").value, items: sg.zone.items } };
     try { setMsg($("#sgEdMsg"), "Ap sove…", true); const r = await api("PATCH", "/signage/screens/" + encodeURIComponent(sg.cur), body);
       const i = sg.screens.findIndex((x) => x.id === sg.cur); if (i >= 0) sg.screens[i] = r.screen; sg.dirty = false;
       setMsg($("#sgEdMsg"), "✓ Sove — ekran an ap mete l ajou nan mwens pase 30 segonn.", true); sgOpen(sg.cur, true); } catch (e) { setMsg($("#sgEdMsg"), e.message); }

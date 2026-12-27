@@ -115,6 +115,8 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
             <div style="display:flex;gap:8px"><input type="text" id="sgTk" maxlength="500" placeholder="Egz: 🍔 Spesyal jodi a: 2 burger pou $10 • Louvri 7 jou sou 7" style="flex:1"><input type="color" id="sgTkColor" value="#d4a017" title="Koulè bann nan" style="width:48px;padding:2px"></div></div>
           </div>
           <div class="sgsec"><div class="sgsec-h"><h3>Sa ekran an montre</h3></div>
+          <div class="field"><label for="sgFollow">🔗 Montre menm bagay ak yon lòt ekran</label><select id="sgFollow"><option value="">— Non, ekran sa a gen pwòp lis li —</option></select>
+            <p class="note" id="sgFollowNote" hidden></p></div>
           <div class="sg-additem">
             <input type="url" id="sgUrl" maxlength="600" placeholder="Lyen imaj, videyo, paj web oswa YouTube" style="flex:1;min-width:220px">
             <button class="btn small" type="button" data-upload="sgUrl">📤 Chwazi yon fichye</button>
@@ -164,6 +166,10 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
         <div class="card"><div class="cardhead"><h2>🖥 Tout ekran yo an dirèk</h2><span class="note" id="wallCount"></span></div>
           <p class="note">Chak kare montre sa TV a ap pase kounye a (mete l ajou chak 5 segonn). Klike yon ekran pou w louvri l.</p>
           <div id="wall" class="wall"></div></div>
+        <div class="card" id="flBox" style="margin-top:20px"><div class="cardhead"><h2>🔗 Tout ekran yo montre menm bagay</h2><span id="flState"></span></div>
+          <p class="note">Chwazi ekran prensipal la. Tout lòt ekran yo ap montre egzakteman sa l montre (foto, videyo, anons, ticker, ekran divize, efè). Chak fwa w chanje ekran prensipal la, tout lòt yo chanje poukont yo nan mwens pase 30 segonn.</p>
+          <div class="inline" style="flex-wrap:wrap;gap:8px"><select id="flLeader" style="flex:1;min-width:200px"></select><button class="btn primary" type="button" id="flApply">🔗 Aplike sou tout ekran yo</button><button class="btn" type="button" id="flStop">✕ Sispann (chak ekran gen pwòp lis li)</button></div>
+          <div class="msg" id="flMsg"></div></div>
         <div class="cols" style="margin-top:20px">
           <div class="card" id="bcBox"><div class="cardhead"><h2>📢 Anons pou tout ekran yo</h2><span id="bcState"></span></div>
             <p class="note">Egz: yon anons Nwèl, yon pwomosyon, oswa yon mesaj ijan. Li parèt sou tout ekran kliyan yo an menm tan.</p>

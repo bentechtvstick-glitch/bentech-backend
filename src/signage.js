@@ -75,6 +75,7 @@ function cleanScreen(s, b) {
       items: (Array.isArray(z.items) ? z.items : []).slice(0, 100).map(cleanItem).filter((i) => i && ["image", "text", "video"].includes(i.type)) };
   }
   if (b.blocked !== undefined) s.blocked = !!b.blocked;
+  if (b.follow !== undefined) s.follow = b.follow && b.follow !== s.id ? str(b.follow, 20) : "";
   return s;
 }
 
@@ -123,7 +124,13 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const items = b.items.filter((i) => i.on !== false).map((i) => ({ ...i, broadcast: true }));
     return b.mode === "takeover" ? { items, community: null, broadcast: b.id } : { items: [...items, ...(s.items || []).filter((i) => i.on !== false)], broadcast: b.id };
   };
-  const configFor = (s) => {
+  /** «Swiv yon ekran»: ekran sa a montre egzakteman sa ekran prensipal la montre (atik, zòn, ticker, efè…). */
+  const leaderOf = (s) => { let cur = s; const seen = new Set([s.id]);
+    for (let i = 0; i < 5 && cur.follow; i++) { const nx = byId(cur.follow); if (!nx || !nx.claimed || seen.has(nx.id)) break; seen.add(nx.id); cur = nx; }
+    return cur; };
+  const SHARED = ["items", "zone", "layout", "ticker", "transition", "clock", "weather", "logo", "date", "progress", "community"];
+  const configFor = (s0) => {
+    const L = leaderOf(s0), s = L === s0 ? s0 : { ...s0, ...Object.fromEntries(SHARED.map((k) => [k, L[k]])), city: s0.city || L.city };
     const posts = s.community?.on ? D().posts.filter((p) => p.on !== false && (p.status || "approved") === "approved" && (!p.screens?.length || p.screens.includes(s.id))) : [];
     const body = {
       id: s.id, name: s.name || "", business: s.business || "",
@@ -178,7 +185,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   // ---------------- Panel la ----------------
   const present = (s) => ({
     id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape",
-    clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
+    follow: s.follow || "", clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
     items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", updState: s.updState || "", ip: s.ip || "",
     online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "", createdAt: s.createdAt || 0,
   });
@@ -305,6 +312,18 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const comm = {};
     for (const sc of screens) for (const p of sc.plays) if (p.community) { const c = (comm[p.label] ||= { label: p.label, by: p.by, n: 0, screens: 0 }); c.n += p.n; c.screens++; }
     res.json({ ok: true, days, screens, community: Object.values(comm).sort((a, b) => b.n - a.n) });
+  });
+
+  /** «Tout ekran yo montre menm bagay»: tout ekran yo (oswa sa w chwazi yo) swiv ekran prensipal la. leader "" = sispann swiv. */
+  app.post("/api/signage/follow", authenticate, (req, res) => {
+    const leader = str(req.body?.leader, 20), L = leader && byId(leader);
+    if (leader && (!L || !L.claimed)) return res.status(404).json({ ok: false, error: "Ekran sa a pa egziste" });
+    if (L) L.follow = "";
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids : null;
+    const list = D().screens.filter((x) => x.claimed && x.id !== leader && (!ids || ids.includes(x.id)));
+    for (const sc of list) sc.follow = leader || "";
+    save(); auditLog("signage-follow", `${list.length} ekran → ${L ? L.name : "(pèsonn)"}`, req.user?.sub || "admin");
+    res.json({ ok: true, changed: list.length });
   });
 
   // ======================= Chanje tout ekran yo an menm tan =======================
