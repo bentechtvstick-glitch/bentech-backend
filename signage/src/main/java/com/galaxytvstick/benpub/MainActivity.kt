@@ -72,7 +72,7 @@ import java.util.concurrent.TimeUnit
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 class MainActivity : AppCompatActivity() {
-    private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
+    private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(45, TimeUnit.SECONDS).build()
     private val prefs by lazy { getSharedPreferences("benpub", MODE_PRIVATE) }
     private val dp by lazy { resources.displayMetrics.density }
 
@@ -362,7 +362,8 @@ class MainActivity : AppCompatActivity() {
             }
             val url = BuildConfig.API + "/signage/screens/$id/config?k=" + Uri.encode(key) +
                 "&sig=" + Uri.encode(cfg?.sig ?: "") + "&now=" + Uri.encode(current?.label ?: "") +
-                "&v=" + Uri.encode(BuildConfig.VERSION_NAME) + "&upd=" + Uri.encode(Updater.state)
+                "&v=" + Uri.encode(BuildConfig.VERSION_NAME) + "&upd=" + Uri.encode(Updater.state) + "&wait=1"
+            val t0 = System.currentTimeMillis(); var quickSame = false
             val r = withContext(Dispatchers.IO) {
                 runCatching { http.newCall(Request.Builder().url(url).build()).execute().use { it.code to (it.body?.string() ?: "") } }.getOrNull()
             }
@@ -376,16 +377,19 @@ class MainActivity : AppCompatActivity() {
                     val upd = o?.optLong("update") ?: 0L
                     if (upd > prefs.getLong("updDone", 0L)) { prefs.edit().putLong("updDone", upd).apply(); lifecycleScope.launch { Updater.check(this@MainActivity, http, force = true) } }
                     if (o != null && !o.optBoolean("claimed")) {
-                        clearContent()
+                        clearContent(); quickSame = System.currentTimeMillis() - t0 < 3000
                         val perm = if (KeepAliveService.needsOverlay(this)) "\n\n" + getString(R.string.perm) else ""
                         showCover(getString(R.string.pair_title), o.optString("code").chunked(3).joinToString(" "), getString(R.string.pair_where) + perm)
-                    } else if (o != null && !o.optBoolean("same")) {
+                    } else if (o != null && o.optBoolean("same")) {
+                        quickSame = System.currentTimeMillis() - t0 < 3000
+                    } else if (o != null) {
                         prefs.edit().putString("cfg", r.second).apply()
                         applyCfg(ScreenConfig.parse(o))
                     }
                 }
             }
-            delay(if (failures > 0) 15_000 else 20_000)
+            // Sèvè a kenbe demann lan jiskaske panel la chanje kichòy (jiska 25 s): chanjman yo rive nan 1–2 segonn.
+            delay(if (failures > 0) 15_000 else if (quickSame) 20_000 else 500)
         }
     }
 
