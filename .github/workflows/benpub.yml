@@ -1,0 +1,46 @@
+# BenPub (ekran piblisite) sèlman. Lè se sèlman BenPub ki chanje, app IPTV yo (Galaxy / Ben Tech) PA bati,
+# kidonk TV IPTV yo pa resevwa okenn "mizajou" pou anyen. Nou ranplase sèlman BenPub.apk ak version-benpub.json nan Releases.
+name: Build BenPub
+
+on:
+  push:
+    paths: ["signage/**", ".github/workflows/benpub.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build BenPub
+        run: |
+          set -o pipefail
+          gradle :signage:assembleRelease --no-daemon 2>&1 | tee build.log
+      - name: Report build errors
+        if: failure()
+        run: |
+          grep -E '^e: |error:|ERROR|AAPT|What went wrong|Unresolved|FAILED' build.log | sed "s#file://$GITHUB_WORKSPACE/##" | cut -c1-420 | awk '!seen[$0]++' | head -60 > errs.txt || true
+          [ -s errs.txt ] || tail -80 build.log > errs.txt
+          msg=$(sed 's/%/%25/g' errs.txt | sed ':a;N;$!ba;s/\n/%0A/g'); echo "::error title=build errors::$msg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BenPub-apk
+          path: signage/build/outputs/apk/release/*.apk
+      - name: Publish BenPub only
+        if: github.ref == 'refs/heads/android-app'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp signage/build/outputs/apk/release/signage-release.apk BenPub.apk
+          echo "{\"build\": $(cat signage/version.txt)}" > version-benpub.json
+          gh release upload apk-latest BenPub.apk version-benpub.json --clobber
