@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pair_title">Enter this code in the panel</string>
+    <string name="pair_where">Panel → BenPub (Screens) → Add a screen</string>
+    <string name="pair_wait">Waiting for the panel…</string>
+    <string name="offline">No internet. Retrying…</string>
+    <string name="idle">This screen has nothing to show yet.\nAdd images or videos in the panel.</string>
+    <string name="blocked">This screen is suspended.\nContact BenPub.</string>
+    <string name="perm">To let BenPub open by itself when the TV turns on: press OK to allow «Display over other apps».</string>
+    <string name="exit_again">Press Back again to close BenPub</string>
+    <string name="update">A new BenPub version is available. Installing…</string>
+</resources>

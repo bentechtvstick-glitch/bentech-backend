@@ -1,0 +1,412 @@
+package com.galaxytvstick.benpub
+
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.TextureView
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.AspectRatioFrameLayout
+import coil.ImageLoader
+import coil.decode.GifDecoder
+import coil.decode.ImageDecoderDecoder
+import coil.disk.DiskCache
+import coil.request.ImageRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.File
+import java.text.DateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+/**
+ * BenPub: yon sèl ekran plen. Li:
+ *  1. di panel la bonjou (id + kle), epi montre yon kòd 6 chif si panel la poko pran l;
+ *  2. mande panel la chak 20 s sa pou l montre;
+ *  3. fè atik yo pase youn apre lòt (imaj, videyo, paj web, YouTube), ak anons kominote yo chak N atik;
+ *  4. montre lè, meteyo, ticker ak logo anlè videyo a.
+ * Li sonje dènye lis la: si entènèt la koupe, ekran an kontinye montre sa l te genyen.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+class MainActivity : AppCompatActivity() {
+    private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
+    private val prefs by lazy { getSharedPreferences("benpub", MODE_PRIVATE) }
+    private val dp by lazy { resources.displayMetrics.density }
+
+    // Vi yo
+    private lateinit var root: FrameLayout
+    private lateinit var rot: FrameLayout       // tout kontni an (li vire 90° si TV a vètikal)
+    private lateinit var stage: FrameLayout
+    private lateinit var image: ImageView
+    private lateinit var videoBox: AspectRatioFrameLayout
+    private lateinit var texture: TextureView
+    private var web: WebView? = null
+    private lateinit var clockTv: TextView
+    private lateinit var wxTv: TextView
+    private lateinit var logoIv: ImageView
+    private lateinit var ticker: TickerView
+    private lateinit var tickerBar: FrameLayout
+    private lateinit var cover: LinearLayout     // ekran kòd / pa gen kontni / bloke
+    private lateinit var coverTitle: TextView
+    private lateinit var coverBig: TextView
+    private lateinit var coverNote: TextView
+
+    private lateinit var player: ExoPlayer
+    private lateinit var images: ImageLoader
+
+    private var cfg: ScreenConfig? = null
+    private var current: Item? = null
+    private var advanceJob: Job? = null
+    private var ownIdx = 0; private var commIdx = 0; private var sinceComm = 0
+    private var lastBack = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        buildUi()
+        setContentView(root)
+        images = ImageLoader.Builder(this)
+            .components { if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory()) else add(GifDecoder.Factory()) }
+            .diskCache { DiskCache.Builder().directory(File(cacheDir, "img")).maxSizeBytes(300L * 1024 * 1024).build() }
+            .crossfade(true).build()
+        player = buildPlayer()
+        KeepAliveService.start(this)
+        // Dènye lis la (pou ekran an kòmanse touswit, menm san entènèt)
+        prefs.getString("cfg", null)?.let { runCatching { applyCfg(ScreenConfig.parse(JSONObject(it))) } }
+        if (cfg == null) showCover(getString(R.string.pair_wait), "", "")
+        // Di panel la ki modèl ak ki vèsyon (yon fwa chak fwa app la louvri)
+        if (prefs.getString("id", null) != null) lifecycleScope.launch { hello() }
+        lifecycleScope.launch { pollLoop() }
+        lifecycleScope.launch { clockLoop() }
+        lifecycleScope.launch { while (isActive) { delay(90_000); Updater.check(this@MainActivity, http); delay(6 * 3600_000L) } }
+    }
+
+    override fun onStart() { super.onStart(); KeepAliveService.visible = true; hideBars() }
+    override fun onStop() { KeepAliveService.visible = false; super.onStop() }
+    override fun onDestroy() { advanceJob?.cancel(); player.release(); web?.destroy(); super.onDestroy() }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) hideBars() }
+
+    @Suppress("DEPRECATION")
+    private fun hideBars() {
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+    }
+
+    // ---------------------------------------------------------------- UI
+    private fun buildUi() {
+        val MP = ViewGroup.LayoutParams.MATCH_PARENT; val WC = ViewGroup.LayoutParams.WRAP_CONTENT
+        root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        rot = FrameLayout(this)
+        root.addView(rot, FrameLayout.LayoutParams(MP, MP))
+        stage = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        rot.addView(stage, FrameLayout.LayoutParams(MP, MP))
+        image = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; visibility = View.GONE }
+        stage.addView(image, FrameLayout.LayoutParams(MP, MP))
+        videoBox = AspectRatioFrameLayout(this).apply { resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT; visibility = View.GONE }
+        texture = TextureView(this)
+        videoBox.addView(texture, FrameLayout.LayoutParams(MP, MP))
+        stage.addView(videoBox, FrameLayout.LayoutParams(MP, MP, Gravity.CENTER))
+
+        // Logo agoch anlè, lè + meteyo adwat anlè
+        logoIv = ImageView(this).apply { setImageResource(R.drawable.benpub_logo); adjustViewBounds = true; alpha = 0.92f }
+        rot.addView(logoIv, FrameLayout.LayoutParams((150 * dp).toInt(), WC, Gravity.TOP or Gravity.START).apply { setMargins((18 * dp).toInt(), (14 * dp).toInt(), 0, 0) })
+        val corner = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.END
+            setPadding((14 * dp).toInt(), (8 * dp).toInt(), (14 * dp).toInt(), (8 * dp).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0x8C000000.toInt()); cornerRadius = 14 * dp }
+        }
+        clockTv = label(26f, true); wxTv = label(17f, false)
+        corner.addView(clockTv); corner.addView(wxTv)
+        rot.addView(corner, FrameLayout.LayoutParams(WC, WC, Gravity.TOP or Gravity.END).apply { setMargins(0, (14 * dp).toInt(), (18 * dp).toInt(), 0) })
+
+        // Ticker anba
+        tickerBar = FrameLayout(this).apply { visibility = View.GONE }
+        ticker = TickerView(this)
+        tickerBar.addView(ticker, FrameLayout.LayoutParams(MP, MP))
+        rot.addView(tickerBar, FrameLayout.LayoutParams(MP, (46 * dp).toInt(), Gravity.BOTTOM))
+
+        // Ekran kòd / mesaj
+        cover = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setBackgroundColor(0xF2050508.toInt()); visibility = View.GONE
+        }
+        cover.addView(ImageView(this).apply { setImageResource(R.drawable.benpub_logo); adjustViewBounds = true }, LinearLayout.LayoutParams((420 * dp).toInt(), WC).apply { bottomMargin = (18 * dp).toInt() })
+        coverTitle = label(26f, true).apply { gravity = Gravity.CENTER }
+        coverBig = label(92f, true).apply { gravity = Gravity.CENTER; setTextColor(0xFFF5C542.toInt()); letterSpacing = 0.18f }
+        coverNote = label(18f, false).apply { gravity = Gravity.CENTER; setTextColor(0xFFB8BCCB.toInt()) }
+        cover.addView(coverTitle); cover.addView(coverBig); cover.addView(coverNote)
+        rot.addView(cover, FrameLayout.LayoutParams(MP, MP))
+
+        root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or_, ob -> if (r - l != or_ - ol || b - t != ob - ot) layoutRotation() }
+    }
+
+    private fun label(sp: Float, bold: Boolean) = TextView(this).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); setTextColor(Color.WHITE)
+        if (bold) typeface = Typeface.DEFAULT_BOLD
+        setShadowLayer(6f, 0f, 2f, 0xAA000000.toInt())
+    }
+
+    /** TV ki kanpe (vètikal): nou vire tout kontni an 90° pou l parèt dwat. */
+    private fun layoutRotation() {
+        val w = root.width; val h = root.height; if (w == 0 || h == 0) return
+        val portrait = cfg?.portrait == true
+        val lp = rot.layoutParams as FrameLayout.LayoutParams
+        if (portrait) { lp.width = h; lp.height = w; lp.gravity = Gravity.CENTER; rot.rotation = 90f }
+        else { lp.width = w; lp.height = h; lp.gravity = Gravity.CENTER; rot.rotation = 0f }
+        rot.layoutParams = lp
+    }
+
+    private fun showCover(title: String, big: String, note: String) {
+        coverTitle.text = title; coverBig.text = big; coverBig.visibility = if (big.isEmpty()) View.GONE else View.VISIBLE
+        coverNote.text = note; cover.visibility = View.VISIBLE
+    }
+
+    // ---------------------------------------------------------------- Panel la
+    private suspend fun hello(): JSONObject? = withContext(Dispatchers.IO) {
+        @SuppressLint("HardwareIds")
+        val devId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "x"
+        val body = JSONObject().put("deviceId", devId).put("id", prefs.getString("id", "") ?: "")
+            .put("model", Build.MANUFACTURER + " " + Build.MODEL).put("appVersion", BuildConfig.VERSION_NAME)
+        runCatching {
+            http.newCall(Request.Builder().url(BuildConfig.API + "/signage/hello").post(body.toString().toRequestBody("application/json".toMediaType())).build())
+                .execute().use { if (it.isSuccessful) JSONObject(it.body!!.string()) else null }
+        }.getOrNull()
+    }
+
+    private suspend fun pollLoop() {
+        var failures = 0
+        while (lifecycleScope.isActive) {
+            var id = prefs.getString("id", null); var key = prefs.getString("key", null)
+            if (id == null || key == null) {
+                val h = hello()
+                if (h == null) { failures++; if (cfg == null) showCover(getString(R.string.offline), "", ""); delay(10_000); continue }
+                id = h.optString("id"); key = h.optString("key")
+                prefs.edit().putString("id", id).putString("key", key).apply()
+            }
+            val url = BuildConfig.API + "/signage/screens/$id/config?k=" + Uri.encode(key) +
+                "&sig=" + Uri.encode(cfg?.sig ?: "") + "&now=" + Uri.encode(current?.label ?: "")
+            val r = withContext(Dispatchers.IO) {
+                runCatching { http.newCall(Request.Builder().url(url).build()).execute().use { it.code to (it.body?.string() ?: "") } }.getOrNull()
+            }
+            when {
+                r == null -> { failures++; if (cfg == null) showCover(getString(R.string.offline), "", "") }
+                r.first == 404 -> { prefs.edit().remove("id").remove("key").remove("cfg").apply(); clearContent(); continue } // ekran an efase nan panel la
+                r.first == 200 -> {
+                    failures = 0
+                    val o = runCatching { JSONObject(r.second) }.getOrNull()
+                    if (o != null && !o.optBoolean("claimed")) {
+                        clearContent()
+                        val perm = if (KeepAliveService.needsOverlay(this)) "\n\n" + getString(R.string.perm) else ""
+                        showCover(getString(R.string.pair_title), o.optString("code").chunked(3).joinToString(" "), getString(R.string.pair_where) + perm)
+                    } else if (o != null && !o.optBoolean("same")) {
+                        prefs.edit().putString("cfg", r.second).apply()
+                        applyCfg(ScreenConfig.parse(o))
+                    }
+                }
+            }
+            delay(if (failures > 0) 15_000 else 20_000)
+        }
+    }
+
+    private fun clearContent() { cfg = null; current = null; advanceJob?.cancel(); player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; tickerBar.visibility = View.GONE }
+
+    /** Nouvo reglaj soti nan panel la. */
+    private fun applyCfg(c: ScreenConfig) {
+        val old = cfg; cfg = c
+        if (old?.portrait != c.portrait) layoutRotation()
+        logoIv.visibility = if (c.logo) View.VISIBLE else View.GONE
+        clockTv.visibility = if (c.clock) View.VISIBLE else View.GONE
+        updateClock()
+        if (c.ticker != null) { tickerBar.setBackgroundColor(c.ticker.color); ticker.set(c.ticker.text, c.ticker.speed); tickerBar.visibility = View.VISIBLE }
+        else tickerBar.visibility = View.GONE
+        if (c.blocked) { advanceJob?.cancel(); player.stop(); showCover(getString(R.string.blocked), "", ""); return }
+        // Si atik k ap pase a toujou nan lis la, kite l fini; sinon, pase nan pwochen an touswit
+        val still = current?.let { cur -> (c.items + c.community).any { it.id == cur.id && it.url == cur.url } } == true
+        if (!still || cover.visibility == View.VISIBLE) next()
+    }
+
+    // ---------------------------------------------------------------- Lekti
+    private fun pick(): Item? {
+        val c = cfg ?: return null
+        val now = Calendar.getInstance()
+        val own = c.items.filter { it.activeAt(now) }
+        val comm = c.community.filter { it.activeAt(now) }
+        if (comm.isNotEmpty() && (own.isEmpty() || sinceComm >= c.every)) { sinceComm = 0; return comm[commIdx++ % comm.size] }
+        if (own.isNotEmpty()) { sinceComm++; return own[ownIdx++ % own.size] }
+        return null
+    }
+
+    private fun next() {
+        advanceJob?.cancel()
+        val c = cfg ?: return
+        if (c.blocked) return
+        val it = pick()
+        if (it == null) {
+            current = null; player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE
+            showCover(c.business.ifBlank { c.name }, "", getString(R.string.idle))
+            advanceJob = lifecycleScope.launch { delay(30_000); next() } // tcheke orè a ankò
+            return
+        }
+        cover.visibility = View.GONE
+        current = it
+        when (it.type) {
+            "video" -> playVideo(it)
+            "web", "youtube" -> showWeb(it)
+            else -> showImage(it)
+        }
+        prefetch()
+    }
+
+    private fun later(sec: Int) { advanceJob?.cancel(); advanceJob = lifecycleScope.launch { delay(sec * 1000L); next() } }
+
+    private fun showImage(it: Item) {
+        player.stop(); videoBox.visibility = View.GONE; web?.visibility = View.GONE
+        image.visibility = View.VISIBLE
+        images.enqueue(ImageRequest.Builder(this).data(it.url).target(image).size(1920, 1080)
+            .listener(onError = { _, _ -> later(2) }).build())
+        later(it.durationSec)
+    }
+
+    /** Prepare imaj pwochen an davans pou l parèt san tann. */
+    private fun prefetch() {
+        val c = cfg ?: return
+        (c.items + c.community).filter { it.type == "image" }.take(30).forEach { images.enqueue(ImageRequest.Builder(this).data(it.url).size(1920, 1080).build()) }
+    }
+
+    private fun playVideo(it: Item) {
+        image.visibility = View.GONE; web?.visibility = View.GONE
+        videoBox.visibility = View.VISIBLE
+        player.volume = if (it.mute) 0f else 1f
+        player.setMediaItem(MediaItem.fromUri(it.url)); player.prepare(); player.play()
+        // Yon videyo fini poukont li; yon stream ki pa janm fini (m3u8) pase pou tan ki nan panel la
+        advanceJob?.cancel()
+        val live = it.url.contains(".m3u8", true)
+        advanceJob = lifecycleScope.launch { delay((if (live) it.durationSec else 3600).toLong() * 1000L); next() }
+    }
+
+    private fun buildPlayer(): ExoPlayer {
+        // Kach videyo (500 MB): yon videyo ki pase an woulo telechaje yon sèl fwa
+        val cache = videoCache(this)
+        val upstream = DefaultDataSource.Factory(this, OkHttpDataSource.Factory(http))
+        val ds = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(upstream).setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        return ExoPlayer.Builder(this).setMediaSourceFactory(DefaultMediaSourceFactory(ds)).build().apply {
+            setVideoTextureView(texture)
+            repeatMode = Player.REPEAT_MODE_OFF
+            addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED && current?.type == "video") next() }
+                override fun onPlayerError(error: PlaybackException) { if (current?.type == "video") later(2) }
+                override fun onVideoSizeChanged(v: VideoSize) { if (v.width > 0 && v.height > 0) videoBox.setAspectRatio(v.width * v.pixelWidthHeightRatio / v.height) }
+            })
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun webView(): WebView = web ?: WebView(this).also { w ->
+        w.setBackgroundColor(Color.BLACK)
+        w.settings.javaScriptEnabled = true; w.settings.domStorageEnabled = true
+        w.settings.mediaPlaybackRequiresUserGesture = false
+        w.settings.useWideViewPort = true; w.settings.loadWithOverviewMode = true
+        w.webViewClient = WebViewClient(); w.webChromeClient = WebChromeClient()
+        w.isFocusable = false
+        stage.addView(w, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        web = w
+    }
+
+    private fun showWeb(it: Item) {
+        player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE
+        val w = webView(); w.visibility = View.VISIBLE
+        if (it.type == "youtube") {
+            val id = Regex("(?:v=|youtu\\.be/|embed/|shorts/|live/)([\\w-]{11})").find(it.url)?.groupValues?.get(1) ?: ""
+            val mute = if (it.mute) 1 else 0
+            val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%}</style></head>
+                <body><iframe src="https://www.youtube.com/embed/$id?autoplay=1&mute=$mute&controls=0&loop=1&playlist=$id&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3" allow="autoplay; encrypted-media"></iframe></body></html>"""
+            w.loadDataWithBaseURL("https://panel.galaxytvstick.net/", html, "text/html", "utf-8", null)
+        } else w.loadUrl(it.url)
+        later(it.durationSec)
+    }
+
+    // ---------------------------------------------------------------- Lè ak meteyo
+    private fun updateClock() {
+        val c = cfg
+        clockTv.text = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date())
+        val w = c?.weather
+        if (w != null) {
+            val f = Locale.getDefault().country.equals("US", true) || Locale.getDefault().country.isEmpty()
+            wxTv.text = "${w.icon} ${if (f) "${w.tempF}°F" else "${w.tempC}°C"}"; wxTv.visibility = View.VISIBLE
+        } else wxTv.visibility = View.GONE
+        (clockTv.parent as View).visibility = if ((c?.clock == true) || w != null) View.VISIBLE else View.GONE
+    }
+
+    private suspend fun clockLoop() { while (lifecycleScope.isActive) { updateClock(); delay(15_000) } }
+
+    // ---------------------------------------------------------------- Remòt
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                if (cover.visibility == View.VISIBLE && KeepAliveService.needsOverlay(this)) {
+                    runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+                    return true
+                }
+            }
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_NEXT -> { next(); return true }
+            KeyEvent.KEYCODE_BACK -> {
+                // Yon ekran piblisite pa dwe fèmen pa aksidan: peze Back 2 fwa
+                val now = System.currentTimeMillis()
+                if (now - lastBack < 2500) { finish(); return true }
+                lastBack = now; Toast.makeText(this, R.string.exit_again, Toast.LENGTH_SHORT).show(); return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    companion object {
+        private var cache: SimpleCache? = null
+        /** Yon sèl kach pou tout pwosesis la (SimpleCache pa aksepte 2 kopi sou menm dosye a). */
+        @Synchronized fun videoCache(c: android.content.Context): SimpleCache = cache ?: SimpleCache(
+            File(c.cacheDir, "video"), LeastRecentlyUsedCacheEvictor(500L * 1024 * 1024), StandaloneDatabaseProvider(c.applicationContext)
+        ).also { cache = it }
+    }
+}

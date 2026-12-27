@@ -1,0 +1,69 @@
+package com.galaxytvstick.benpub
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Calendar
+
+/** Yon atik ekran an montre: imaj, videyo, paj web oswa YouTube, ak orè li. */
+data class Item(
+    val id: String, val type: String, val url: String, val title: String, val business: String,
+    val durationSec: Int, val days: Set<Int>, val from: String, val to: String,
+    val startDate: String, val endDate: String, val mute: Boolean, val community: Boolean = false,
+) {
+    /** Èske atik la dwe pase kounye a (jou, lè, dat)? Lè TV a se lè lokal biznis la. */
+    fun activeAt(c: Calendar): Boolean {
+        val dow = c.get(Calendar.DAY_OF_WEEK) - 1 // 0 = dimanch, menm jan ak panel la
+        if (days.isNotEmpty() && dow !in days) return false
+        val today = "%04d-%02d-%02d".format(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
+        if (startDate.isNotEmpty() && today < startDate) return false
+        if (endDate.isNotEmpty() && today > endDate) return false
+        if (from.isEmpty() && to.isEmpty()) return true
+        val now = "%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
+        val f = from.ifEmpty { "00:00" }; val t = to.ifEmpty { "23:59" }
+        return if (f <= t) now in f..t else now >= f || now <= t // orè ki travèse minwi (egz: 22:00 → 02:00)
+    }
+
+    val label: String get() = title.ifBlank { business.ifBlank { url.substringAfterLast('/').take(60) } }
+
+    companion object {
+        fun parse(o: JSONObject, community: Boolean = false): Item? {
+            val url = o.optString("url"); if (!url.startsWith("http")) return null
+            val d = o.optJSONArray("days") ?: JSONArray()
+            return Item(
+                o.optString("id"), o.optString("type", "image"), url, o.optString("title"), o.optString("business"),
+                o.optInt("durationSec", 10).coerceIn(3, 3600), (0 until d.length()).map { d.optInt(it) }.toSet(),
+                o.optString("from"), o.optString("to"), o.optString("startDate"), o.optString("endDate"),
+                o.optBoolean("mute", true), community,
+            )
+        }
+    }
+}
+
+data class Ticker(val text: String, val speed: Int, val color: Int)
+data class Weather(val city: String, val tempC: Int, val tempF: Int, val icon: String)
+
+data class ScreenConfig(
+    val sig: String, val name: String, val business: String, val portrait: Boolean,
+    val clock: Boolean, val logo: Boolean, val weather: Weather?, val ticker: Ticker?,
+    val items: List<Item>, val community: List<Item>, val every: Int, val blocked: Boolean,
+) {
+    companion object {
+        fun parse(o: JSONObject): ScreenConfig {
+            val arr = { a: JSONArray?, comm: Boolean -> (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONObject(it)?.let { x -> Item.parse(x, comm) } } }
+            val c = o.optJSONObject("community")
+            val tk = o.optJSONObject("ticker")
+            val wx = o.optJSONObject("weather")
+            return ScreenConfig(
+                o.optString("sig"), o.optString("name"), o.optString("business"), o.optString("orientation") == "portrait",
+                o.optBoolean("clock", true), o.optBoolean("logo", true),
+                wx?.let { Weather(it.optString("city"), it.optInt("tempC"), it.optInt("tempF"), it.optString("icon")) },
+                tk?.takeIf { it.optString("text").isNotBlank() }?.let {
+                    Ticker(it.optString("text"), it.optInt("speed", 5).coerceIn(1, 10),
+                        runCatching { android.graphics.Color.parseColor(it.optString("color", "#d4a017")) }.getOrDefault(0xFFD4A017.toInt()))
+                },
+                arr(o.optJSONArray("items"), false), arr(c?.optJSONArray("items"), true), c?.optInt("every", 3)?.coerceIn(1, 20) ?: 3,
+                o.optBoolean("blocked", false),
+            )
+        }
+    }
+}
