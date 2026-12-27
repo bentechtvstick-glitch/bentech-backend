@@ -345,6 +345,8 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .anibox.gxcol .gxhead p.note{display:none}
 .gxfoldall{display:flex;gap:8px;justify-content:flex-end;margin-bottom:-4px}
 .sg-cols{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr)}@media (max-width:1100px){.sg-cols{grid-template-columns:minmax(0,1fr)}}
+.sg-pending{border:1px dashed #d4a017;border-radius:12px;padding:12px;margin-bottom:14px;background:rgba(212,160,23,.07)}.sg-pending h3{font-size:14px;margin:0 0 8px;color:#f5c542}
+.sg-prow{display:flex;align-items:center;gap:12px;padding:8px 4px}.sg-prow+.sg-prow{border-top:1px solid var(--line)}.sg-prow .dot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}.sg-prow .dot.ok{background:#22c55e;box-shadow:0 0 8px #22c55e}.sg-prow small{display:block;color:var(--dim)}
 .sg-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
 .sg-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
 .sg-row:hover,.sg-row.on{border-color:var(--blue2)}.sg-row .dot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}.sg-row .dot.ok{background:#22c55e;box-shadow:0 0 8px #22c55e}
@@ -1269,6 +1271,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
       <div class="cols sg-cols">
         <div class="card">
           <div class="cardhead"><h2>Ekran yo</h2><span class="note" id="sgCount"></span></div>
+          <div id="sgPending" class="sg-pending" hidden></div>
           <div id="sgList" class="sg-list"></div>
           <div class="sg-add">
             <h3>Ajoute yon ekran</h3>
@@ -4715,7 +4718,10 @@ async function loadSg() {
   try {
     const [r, p] = await Promise.all([api("GET", "/signage/screens"), api("GET", "/signage/posts")]);
     sg.screens = r.screens || []; if (!sg.posts.length || !sg.pDirty) sg.posts = p.posts || [];
-    $("#sgWaiting").textContent = r.waiting ? t("{0} TV ap tann yon kòd kounye a.", r.waiting) : "";
+    $("#sgWaiting").textContent = "";
+    const pend = r.pending || [];
+    $("#sgPending").hidden = !pend.length;
+    $("#sgPending").innerHTML = pend.length ? `<h3>${esc(t("Nouvo TV ki ap tann ({0})", pend.length))}</h3>` + pend.map((w) => `<div class="sg-prow"><span class="dot${w.online ? " ok" : ""}"></span><span style="flex:1;min-width:0"><b class="mono" style="font-size:18px;letter-spacing:.12em">${esc(String(w.code || "").replace(/(\d{3})(\d{3})/, "$1 $2"))}</b><small>${esc([w.model, w.appVersion && "v" + w.appVersion, w.ip, w.online ? t("sou entènèt") : t("dènye fwa: {0}", sgAgo(w.lastSeen))].filter(Boolean).join(" · "))}</small></span><button class="btn primary small" type="button" data-sgtake="${esc(w.code)}">+ ${esc(t("Ajoute"))}</button></div>`).join("") : "";
     sgRenderList(); if (!sg.pDirty) sgRenderPosts();
     if (sg.cur && !sg.dirty) { const s = sg.screens.find((x) => x.id === sg.cur); if (s) sgOpen(s.id, true); }
     else if (sg.cur) sgState();
@@ -4792,6 +4798,14 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   };
   $("#sgAddItem").addEventListener("click", () => addFrom("#sgUrl", "i"));
   $("#sgAddPost").addEventListener("click", () => addFrom("#sgPUrl", "p", { business: $("#sgPBiz").value.trim() }));
+  // Yon TV ki parèt nan «Nouvo TV ki ap tann»: yon sèl klik pou mete l nan panel la
+  $("#sgPending").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-sgtake]"); if (!b) return;
+    const name = prompt(t("Non ekran an"), t("Ekran {0}", sg.screens.length + 1)); if (name === null) return;
+    try { b.disabled = true; const r = await api("POST", "/signage/claim", { code: b.dataset.sgtake, name: name.trim() });
+      toast(t("Ekran an ajoute! Ajoute sa pou l montre kounye a.")); sg.cur = r.screen.id; sg.dirty = false; await loadSg(); sgOpen(r.screen.id); }
+    catch (err) { b.disabled = false; toast(err.message); }
+  });
   $("#sgClaim").addEventListener("click", async () => {
     const code = $("#sgCode").value.replace(/\D/g, ""); if (code.length !== 6) return toast(t("Antre 6 chif kòd ki sou TV a."));
     try { const r = await api("POST", "/signage/claim", { code, name: $("#sgNewName").value.trim(), business: $("#sgNewBiz").value.trim(), city: $("#sgNewCity").value.trim() });

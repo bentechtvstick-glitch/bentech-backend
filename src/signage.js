@@ -112,6 +112,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
       D().screens.push(s);
     }
     s.model = str(b.model, 60); s.appVersion = str(b.appVersion, 20); s.lastSeen = Date.now();
+    s.ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
     save();
     res.json({ ok: true, id: s.id, key: s.key, claimed: !!s.claimed, code: s.claimed ? null : s.code });
   });
@@ -137,7 +138,11 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {} }) {
   });
 
   app.get("/api/signage/screens", authenticate, (req, res) => {
-    res.json({ ok: true, screens: D().screens.filter((s) => s.claimed).map(present), waiting: D().screens.filter((s) => !s.claimed && online(s)).length });
+    // TV ki fèk enstale BenPub yo parèt touswit nan panel la (menm jan ak Galaxy / Ben Tech): ou jis klike «Ajoute»
+    const waiting = D().screens.filter((s) => !s.claimed && Date.now() - (s.lastSeen || 0) < 10 * 60_000)
+      .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0))
+      .map((s) => ({ code: s.code, model: s.model || "", appVersion: s.appVersion || "", ip: s.ip || "", online: online(s), lastSeen: s.lastSeen || 0 }));
+    res.json({ ok: true, screens: D().screens.filter((s) => s.claimed).map(present), waiting: waiting.length, pending: waiting });
   });
 
   /** Antre kòd 6 chif ki sou TV a pou mete l nan panel la. */
