@@ -351,9 +351,9 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .sg-pv{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:6px;container-type:inline-size}
 .sg-pv.portrait{width:auto;height:520px;max-height:70vh;aspect-ratio:9/16}
 .sg-pvmedia,.sg-pvmedia>:not(.sg-pvtag){position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#000}
-.sg-pvlogo{position:absolute;top:2.2%;left:1.6%;width:13%;pointer-events:none}
-.sg-pvcorner{position:absolute;top:2.2%;right:1.6%;background:rgba(0,0,0,.55);border-radius:1.4cqw;padding:.6cqw 1.2cqw;display:flex;flex-direction:column;align-items:flex-end;color:#fff;font-size:1.6cqw;line-height:1.25}
-.sg-pvcorner b{font-size:2.4cqw}.sg-pvcorner:empty{display:none}
+.sg-pvlogo{position:absolute;top:3%;left:4%;height:11%;width:auto;pointer-events:none;filter:drop-shadow(0 2px 10px rgba(0,0,0,.6))}
+.sg-pvcorner{position:absolute;top:3%;right:4%;display:flex;flex-direction:column;align-items:flex-end;color:#fff;font-size:1.6cqw;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.6);line-height:1.3}
+.sg-pvcorner b{font-size:1.7cqw;font-weight:700}.sg-pvcorner:empty{display:none}
 .sg-pvtk{position:absolute;left:0;right:0;bottom:0;height:7.5%;display:flex;align-items:center;overflow:hidden;background:#d4a017}
 .sg-pvtk>div{white-space:nowrap;animation:sgtk 22s linear infinite;padding-left:100%;color:#fff;font-weight:800;font-size:3.6cqw;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 @keyframes sgtk{from{transform:translateX(0)}to{transform:translateX(-100%)}}
@@ -364,10 +364,16 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .sg-left{display:flex;flex-direction:column;gap:20px;min-width:0}
 .sg-thtext{background:#f8fafc center/cover;color:#111;font-size:11px;font-weight:700;padding:4px;text-align:center;line-height:1.15}.sg-thtext span{background:rgba(255,255,255,.85);border-radius:4px;padding:2px 4px}
 .sg-meta textarea{width:100%;min-height:52px;resize:vertical}
-.sg-pvtext{position:absolute;inset:0;background:#1f2937 center/cover;display:flex;align-items:center;justify-content:center}
-.sg-pvtext::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}
-.sg-card{position:relative;width:46%;background:rgba(255,255,255,.95);border-radius:1.4cqw;border-top:.9cqw solid #e11d48;padding:2.4cqw 2.8cqw;color:#111;box-shadow:0 1cqw 4cqw rgba(0,0,0,.45)}
-.sg-card h4{margin:0 0 1.2cqw;font-size:3.6cqw;line-height:1.1}.sg-card p{margin:0;font-size:2cqw;line-height:1.35;white-space:pre-line}.sg-card small{display:block;margin-top:1.8cqw;padding-top:1.2cqw;border-top:1px solid #ddd;font-size:1.3cqw;color:#555}
+.sg-pvtext{position:absolute;inset:0;display:flex;align-items:center;overflow:hidden}
+.sg-pvtext .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:sgkb var(--kb,20s) ease-out forwards}
+.sg-pvtext .wash{position:absolute;inset:0;background:radial-gradient(circle at 75% 35%,rgba(255,255,255,.18),transparent 55%),radial-gradient(circle at 15% 90%,rgba(0,0,0,.35),transparent 60%)}
+.sg-pvtext.has .wash{background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 60%)}
+.sg-card{position:relative;margin-left:6%;width:46%;background:rgba(255,255,255,.94);color:#15161a;border-radius:1.2cqw;padding:3.4cqw;box-shadow:inset 0 .9cqw 0 var(--c,#c8102e),0 2cqw 5cqw rgba(0,0,0,.35)}
+.sg-card h4{margin:0 0 1.6cqw;font-size:4.6cqw;line-height:1.03;font-weight:800;letter-spacing:-.02em}.sg-card p{margin:0;font-size:2.3cqw;line-height:1.32;white-space:pre-line}.sg-card .lk{margin-top:2cqw;font-size:1.5cqw;font-weight:600;color:#4a4c53}.sg-card small{display:block;margin-top:2.4cqw;padding-top:1.4cqw;border-top:1px solid #dcd8ce;font-size:1.1cqw;color:#6b6d74}.sg-card small b{color:#15161a}
+.sg-pvfoto{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:#000}.sg-pvfoto .blur{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(3cqw) brightness(.45)}.sg-pvfoto .main{position:relative;max-width:100%;max-height:100%;object-fit:contain}
+.sg-pvfoto .cap{position:absolute;left:0;right:0;bottom:0;padding:4% 6% 5%;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-weight:800;font-size:3.6cqw;line-height:1.1}
+.sg-pvbarp{position:absolute;left:0;right:0;bottom:0;height:.6cqw;background:rgba(255,255,255,.15);z-index:2}.sg-pvbarp i{display:block;height:100%;width:0;background:#f2b705}.sg-pvbarp i.run{animation:sgfill linear forwards}@keyframes sgfill{to{width:100%}}
+.sg-sw{display:inline-flex;gap:5px;margin-right:6px}.sg-sw button{width:26px;height:26px;border-radius:7px;border:2px solid var(--line2);cursor:pointer;padding:0}.sg-sw button.on{outline:2px solid #fff;outline-offset:2px}
 .sg-pvmedia.fx-fade{animation:sgfade .6s ease}.sg-pvmedia.fx-slide{animation:sgslide .6s ease}.sg-pvmedia.fx-zoom>:not(.sg-pvtag){animation:sgkb var(--kb,10s) linear forwards}
 @keyframes sgfade{from{opacity:0}to{opacity:1}}@keyframes sgslide{from{transform:translateX(100%)}to{transform:none}}@keyframes sgkb{from{transform:scale(1)}to{transform:scale(1.1)}}
 .sg-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
@@ -1299,6 +1305,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
             <div class="sg-pvmedia" id="sgPvMedia"></div>
             <img class="sg-pvlogo" id="sgPvLogo" src="benpub.png" alt="">
             <div class="sg-pvcorner" id="sgPvCorner"><b id="sgPvClock"></b><span id="sgPvWx"></span></div>
+            <div class="sg-pvbarp" id="sgPvProg"><i></i></div>
             <div class="sg-pvtk" id="sgPvTk"><div><span id="sgPvTkTxt"></span></div></div>
             <div class="sg-pvidle" id="sgPvIdle"></div>
           </div></div>
@@ -1341,6 +1348,8 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
             <label class="inline"><span class="sw"><input type="checkbox" id="sgClock"><i></i></span> Lè</label>
             <label class="inline"><span class="sw"><input type="checkbox" id="sgWx"><i></i></span> Meteyo</label>
             <label class="inline"><span class="sw"><input type="checkbox" id="sgLogo"><i></i></span> Logo BenPub</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgDate"><i></i></span> Jou ak dat</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgProg"><i></i></span> Ba pwogrè</label>
             <label class="inline"><span class="sw"><input type="checkbox" id="sgComm"><i></i></span> Anons kominote, 1 chak <input type="number" id="sgEvery" min="1" max="20" value="3" style="width:64px"> atik</label>
           </div>
           <div class="field"><label class="inline"><span class="sw"><input type="checkbox" id="sgTkOn"><i></i></span> Ticker anba ekran an</label>
@@ -4758,6 +4767,8 @@ for (const [paneName, KEY] of [["tk", "tkFold"], ["ads", "adFold"], ["cy", "cyFo
 }
 // ================= BenPub: ekran piblisite (tankou Bulletin) =================
 const SG_DAYS = ["Dim", "Len", "Mad", "Mèk", "Jed", "Van", "Sam"];
+const SG_COLORS = [["#12355b", "Ble"], ["#c8102e", "Wouj"], ["#f2b705", "Jòn"], ["#1b1b1f", "Nwa"], ["#ffffff", "Blan"], ["#0f7a5c", "Vèt"]];
+const SG_DAYS_L = ["Dimanch", "Lendi", "Madi", "Mèkredi", "Jedi", "Vandredi", "Samdi"], SG_MON = ["janvye", "fevriye", "mas", "avril", "me", "jen", "jiyè", "out", "septanm", "oktòb", "novanm", "desanm"];
 const SG_ICON = { image: "🖼️", video: "🎬", web: "🌐", youtube: "▶️" };
 const sgGuess = (u) => { u = String(u || "").toLowerCase(); if (/youtube\.com|youtu\.be/.test(u)) return "youtube"; if (/\.(mp4|webm|mov|m4v|m3u8|mkv)(\?|#|$)/.test(u)) return "video"; if (/\.(png|jpe?g|gif|webp|bmp)(\?|#|$)/.test(u)) return "image"; return "web"; };
 const sgYt = (u) => (String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || [])[1] || "";
@@ -4798,7 +4809,7 @@ function sgOpen(id, keep) {
   sg.cur = id; sg.dirty = false; $("#sgEd").hidden = false;
   $("#sgEdTitle").textContent = s.name || s.id; sgState();
   $("#sgName").value = s.name || ""; $("#sgBiz").value = s.business || ""; $("#sgCity").value = s.city || ""; $("#sgOrient").value = s.orientation || "landscape"; $("#sgTrans").value = s.transition || "fade";
-  $("#sgClock").checked = s.clock !== false; $("#sgWx").checked = !!s.weather; $("#sgLogo").checked = s.logo !== false;
+  $("#sgClock").checked = s.clock !== false; $("#sgWx").checked = !!s.weather; $("#sgLogo").checked = s.logo !== false; $("#sgDate").checked = s.date !== false; $("#sgProg").checked = s.progress !== false;
   $("#sgComm").checked = s.community?.on !== false; $("#sgEvery").value = s.community?.every || 3;
   $("#sgTkOn").checked = !!s.ticker?.on; $("#sgTk").value = s.ticker?.text || ""; $("#sgTkColor").value = s.ticker?.color || "#d4a017";
   sg.items = (s.items || []).map((x) => ({ ...x })); sgRenderItems(); sgRenderList();
@@ -4819,9 +4830,10 @@ function sgItemHtml(it, i, kind) {
         <label class="inline" title="${esc(t("Konbyen segonn li rete sou ekran an"))}"><input type="number" data-f="durationSec" min="3" max="3600" value="${+it.durationSec || 10}"> s</label>
         <label class="inline"><span class="sw"><input type="checkbox" data-f="on"${it.on !== false ? " checked" : ""}><i></i></span></label></div>
       ${it.type === "text" ? `<textarea data-f="text" maxlength="400" rows="2" placeholder="${esc(t("Mesaj la (egz: Pote yon plat pou pataje. Tout fanmi yo envite.)"))}">${esc(it.text || "")}</textarea>
-      <div class="l1"><label class="inline" title="${esc(t("Koulè"))}"><input type="color" data-f="color" value="${esc(it.color || "#e11d48")}" style="width:42px;height:32px;padding:2px"></label>
+      <input type="text" data-f="lk" maxlength="120" value="${esc(it.lk || "")}" placeholder="${esc(t("Sit, telefòn oswa adrès (si ou vle)"))}">
+      <div class="l1"><span class="sg-sw">${SG_COLORS.map(([c, l]) => `<button type="button" data-sgcol="${c}" title="${esc(t(l))}" style="background:${c}"${(it.color || "").toLowerCase() === c ? ' class="on"' : ""}></button>`).join("")}</span><label class="inline" title="${esc(t("Koulè"))}"><input type="color" data-f="color" value="${esc(it.color || "#e11d48")}" style="width:42px;height:32px;padding:2px"></label>
         <input type="url" id="sgbg-${kind}-${i}" data-f="bg" value="${esc(it.bg || "")}" placeholder="${esc(t("Foto dèyè (opsyonèl)"))}" style="flex:1;min-width:140px;height:32px">
-        <button class="btn small" type="button" data-upload="sgbg-${kind}-${i}">📤</button><span class="note" data-upmsg="sgbg-${kind}-${i}"></span></div>` : `<div class="sg-url">${esc(it.url)}</div>`}
+        <button class="btn small" type="button" data-upload="sgbg-${kind}-${i}">📤</button><span class="note" data-upmsg="sgbg-${kind}-${i}"></span></div>` : `<div class="sg-url">${esc(it.url)}</div>${it.type === "image" ? `<input type="text" data-f="caption" maxlength="120" value="${esc(it.caption || "")}" placeholder="${esc(t("Ti tèks anba foto a (si ou vle)"))}">` : ""}`}
       <div class="l1"><div class="sg-days" title="${esc(t("Ki jou (pa chwazi anyen = chak jou)"))}">${days}</div>
         <label class="inline">${esc(t("De"))} <input type="time" data-f="from" value="${esc(it.from || "")}"></label><label class="inline">${esc(t("a"))} <input type="time" data-f="to" value="${esc(it.to || "")}"></label></div>
       <div class="l1"><label class="inline">${esc(t("Kòmanse"))} <input type="date" data-f="startDate" value="${esc(it.startDate || "")}"></label><label class="inline">${esc(t("Fini"))} <input type="date" data-f="endDate" value="${esc(it.endDate || "")}"></label>
@@ -4841,6 +4853,8 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     const row = e.target.closest("[data-sg]"); if (row) { if (sg.dirty && row.dataset.sg !== sg.cur && !confirm(t("Ou gen chanjman ou poko sove. Kite yo?"))) return; return sgOpen(row.dataset.sg); }
     const box = e.target.closest("[data-sgi]"); if (!box) return;
     const k = box.dataset.sgk, L = sgList(k), i = +box.dataset.sgi, it = L[i]; if (!it) return;
+    const cb = e.target.closest("[data-sgcol]");
+    if (cb) { it.color = cb.dataset.sgcol; sgDirty(k); const ci = box.querySelector('[data-f="color"]'); if (ci) ci.value = it.color; box.querySelectorAll("[data-sgcol]").forEach((x) => x.classList.toggle("on", x === cb)); const th = box.querySelector(".sg-thtext"); if (th) th.style.borderTopColor = it.color; if (sgPv.cur === it && sgPv.mode === "pv") sgPvShow(it, true); return; }
     const d = e.target.closest("[data-sgday]");
     if (d) { const n = +d.dataset.sgday; it.days = (it.days || []).includes(n) ? it.days.filter((x) => x !== n) : [...(it.days || []), n].sort(); d.classList.toggle("on"); sgDirty(k); return; }
     const mv = e.target.closest("[data-sgmv]");
@@ -4865,7 +4879,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     sgList(k).push(sgNewItem(u, extra)); $(inp).value = ""; sgDirty(k); if (k === "p") sgRenderPosts(); else sgRenderItems();
   };
   $("#sgAddItem").addEventListener("click", () => addFrom("#sgUrl", "i"));
-  const addText = (k, extra) => { sgList(k).push({ ...sgNewItem("", extra), type: "text", title: t("Nouvo anons"), text: "", color: "#e11d48", bg: "", durationSec: 12 }); sgDirty(k); if (k === "p") sgRenderPosts(); else sgRenderItems(); };
+  const addText = (k, extra) => { sgList(k).push({ ...sgNewItem("", extra), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", bg: "", durationSec: 12 }); sgDirty(k); if (k === "p") sgRenderPosts(); else sgRenderItems(); };
   $("#sgAddText").addEventListener("click", () => addText("i"));
   $("#sgAddPostText").addEventListener("click", () => addText("p", { business: $("#sgPBiz").value.trim() }));
   $("#sgAddPost").addEventListener("click", () => addFrom("#sgPUrl", "p", { business: $("#sgPBiz").value.trim() }));
@@ -4886,7 +4900,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   $("#sgSave").addEventListener("click", async () => {
     if (!sg.cur) return;
     const body = { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, transition: $("#sgTrans").value,
-      clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked,
+      clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked, date: $("#sgDate").checked, progress: $("#sgProg").checked,
       community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3 },
       ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), color: $("#sgTkColor").value }, items: sg.items };
     try { setMsg($("#sgEdMsg"), "Ap sove…", true); const r = await api("PATCH", "/signage/screens/" + encodeURIComponent(sg.cur), body);
@@ -4944,25 +4958,29 @@ function sgPvPick() {
 function sgPvOverlay() {
   const pv = $("#sgPv"); pv.classList.toggle("portrait", $("#sgOrient").value === "portrait");
   $("#sgPvLogo").hidden = !$("#sgLogo").checked;
-  $("#sgPvClock").textContent = $("#sgClock").checked ? new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+  const nd = new Date(), tm = nd.toLocaleTimeString("fr", { hour: "2-digit", minute: "2-digit" });
+  $("#sgPvClock").textContent = [$("#sgDate").checked ? `${t(SG_DAYS_L[nd.getDay()])} ${nd.getDate()} ${t(SG_MON[nd.getMonth()])}` : "", $("#sgClock").checked ? tm : ""].filter(Boolean).join(" · ");
   $("#sgPvWx").textContent = $("#sgWx").checked && $("#sgCity").value.trim() ? "⛅ " + $("#sgCity").value.trim() : "";
   if (!$("#sgPvClock").textContent && !$("#sgPvWx").textContent) $("#sgPvCorner").style.display = "none"; else $("#sgPvCorner").style.display = "";
   const tk = $("#sgTkOn").checked && $("#sgTk").value.trim();
-  $("#sgPvTk").hidden = !tk; $("#sgPvTk").style.background = $("#sgTkColor").value;
+  $("#sgPvTk").hidden = !tk; $("#sgPvProg").style.bottom = tk ? "7.5%" : "0"; $("#sgPvTk").style.background = $("#sgTkColor").value;
   if (tk && $("#sgPvTkTxt").textContent !== $("#sgTk").value.trim()) $("#sgPvTkTxt").textContent = $("#sgTk").value.trim();
 }
 function sgPvShow(it, same) {
   clearTimeout(sgPv.timer); sgPv.cur = it;
   const m = $("#sgPvMedia"); m.innerHTML = ""; $("#sgPvIdle").classList.toggle("on", !it);
   if (!it) { $("#sgPvIdle").textContent = t("Ekran sa a poko gen anyen pou l montre kounye a (gade orè yo)."); $("#sgPvInfo").textContent = ""; if (sgPv.mode === "pv") sgPv.timer = setTimeout(sgPvNext, 5000); return; }
-  if (it.type === "image") m.innerHTML = `<img src="${esc(it.url)}" alt="">`;
-  else if (it.type === "video") { m.innerHTML = `<video src="${esc(it.url)}" autoplay playsinline ${it.mute === false ? "" : "muted"}></video>`; const v = m.querySelector("video"); v.onended = () => sgPv.mode === "pv" && sgPv.playing && sgPvNext(); v.onerror = () => sgPv.mode === "pv" && (sgPv.timer = setTimeout(sgPvNext, 1500)); }
-  else if (it.type === "text") m.innerHTML = `<div class="sg-pvtext" style="${it.bg ? `background-image:url('${esc(it.bg)}')` : ""}"><div class="sg-card" style="border-top-color:${esc(it.color || "#e11d48")}"><h4>${esc(it.title || "")}</h4><p>${esc(it.text || "")}</p>${it.business || $("#sgBiz").value ? `<small>${esc(t("Anons pa"))} <b>${esc(it.business || $("#sgBiz").value)}</b></small>` : ""}</div></div>`;
+  if (it.type === "video") { m.innerHTML = `<video src="${esc(it.url)}" autoplay playsinline ${it.mute === false ? "" : "muted"}></video>`; const v = m.querySelector("video"); v.onended = () => sgPv.mode === "pv" && sgPv.playing && sgPvNext(); v.onerror = () => sgPv.mode === "pv" && (sgPv.timer = setTimeout(sgPvNext, 1500)); }
+  else if (it.type === "text") { const c = it.color || "#12355b", bar = c.toLowerCase() === "#ffffff" ? "#c8102e" : c, by = it.business || $("#sgBiz").value;
+    m.innerHTML = `<div class="sg-pvtext${it.bg ? " has" : ""}" style="background:${esc(c)};--c:${esc(bar)}">${it.bg ? `<img class="bg" src="${esc(it.bg)}" alt="" style="--kb:${(+it.durationSec || 10) + 8}s">` : ""}<div class="wash"></div><div class="sg-card"><h4>${esc(it.title || "")}</h4>${it.text ? `<p>${esc(it.text)}</p>` : ""}${it.lk ? `<div class="lk">${esc(it.lk)}</div>` : ""}${by ? `<small>${esc(t("Anons pa"))} <b>${esc(by)}</b></small>` : ""}</div></div>`; }
+  else if (it.type === "image") m.innerHTML = `<div class="sg-pvfoto"><img class="blur" src="${esc(it.url)}" alt=""><img class="main" src="${esc(it.url)}" alt="">${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ""}</div>`;
   else if (it.type === "youtube") m.innerHTML = `<iframe src="https://www.youtube.com/embed/${sgYt(it.url)}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>`;
   else m.innerHTML = `<iframe src="${esc(it.url)}" sandbox="allow-scripts allow-same-origin"></iframe>`;
   const fx = $("#sgTrans").value; if (!same && fx !== "none") { m.classList.remove("fx-fade", "fx-slide", "fx-zoom"); void m.offsetWidth; m.classList.add("fx-" + fx); if (fx === "zoom") m.style.setProperty("--kb", (+it.durationSec || 10) + "s"); }
   if (it.community) m.insertAdjacentHTML("beforeend", `<span class="sg-pvtag">${esc(t("Anons kominote"))}${it.business ? " · " + esc(it.business) : ""}</span>`);
   sgPv.left = it.type === "video" ? 0 : +it.durationSec || 10;
+  const pb = $("#sgPvProg"); pb.hidden = !$("#sgProg").checked; const pi = pb.querySelector("i"); pi.classList.remove("run"); void pi.offsetWidth;
+  if (sgPv.left > 0 && sgPv.mode === "pv") { pi.style.animationDuration = sgPv.left + "s"; pi.classList.add("run"); }
   sgPvInfo();
   if (sgPv.mode === "pv" && sgPv.playing && it.type !== "video") sgPv.timer = setTimeout(sgPvNext, sgPv.left * 1000);
 }
