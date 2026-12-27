@@ -422,8 +422,32 @@ class OverlayController(
         }
     }
 
+    /**
+     * Fenèt mesaj. Si gen yon imaj, nou telechaje l ANVAN nou louvri fenèt la (pa anndan l), pou l toujou parèt.
+     * Si imaj la pa ka louvri, fenèt la di poukisa (egz: HTTP 404), pou yo ka konnen sa k pase.
+     */
     private fun showDialog(title: String, message: String, imageUrl: String?, onClose: () -> Unit) {
         dialogShowing = true
+        if (imageUrl == null) { buildDialog(title, message, null, onClose); return }
+        scope.launch {
+            val req = coil.request.ImageRequest.Builder(activity)
+                .data(imageUrl)
+                .size(1280, 720) // yon foto telefòn (4000×3000) twò gwo pou TV a
+                .allowHardware(false)
+                .build()
+            val r = runCatching { coil.Coil.imageLoader(activity).execute(req) }.getOrNull()
+            val d = (r as? coil.request.SuccessResult)?.drawable
+            if (activity.isFinishing || activity.isDestroyed) { dialogShowing = false; return@launch }
+            if (d != null) buildDialog(title, message, d, onClose)
+            else {
+                val why = (r as? coil.request.ErrorResult)?.throwable?.let { t -> (t.message ?: t.javaClass.simpleName).take(80) } ?: "?"
+                android.util.Log.w("Overlay", "message image failed: $imageUrl — $why")
+                buildDialog(title, (message + "\n\n" + activity.getString(R.string.message_image_failed, why)).trim(), null, onClose)
+            }
+        }
+    }
+
+    private fun buildDialog(title: String, message: String, image: android.graphics.drawable.Drawable?, onClose: () -> Unit) {
         val ps = PanelState.config.popupStyle
         val builder = AlertDialog.Builder(activity, R.style.Theme_Galaxy_Dialog)
         if (ps != null && title.isNotBlank()) {
@@ -437,30 +461,24 @@ class OverlayController(
                 applyStyle()
             })
         } else builder.setTitle(title)
+        if (message.isNotBlank()) builder.setMessage(message)
         builder
-            .setMessage(message)
             .setPositiveButton(R.string.ok) { d, _ -> d.dismiss() }
             .setOnDismissListener {
+                (image as? android.graphics.drawable.Animatable)?.stop()
                 dialogShowing = false
                 onClose()
             }
-        if (imageUrl != null) {
+        if (image != null) {
             val img = android.widget.ImageView(activity).apply {
                 adjustViewBounds = true
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                 maxHeight = (activity.resources.displayMetrics.heightPixels * 0.55f).toInt()
-                setPadding(40, 20, 40, 0)
-                minimumHeight = (activity.resources.displayMetrics.heightPixels * 0.25f).toInt()
-                // Yon foto telefòn (4000×3000) twò gwo pou TV a: rale l nan gwosè ekran an, sinon li pa parèt ditou
-                load(imageUrl) {
-                    size(1280, 720)
-                    allowHardware(false)
-                    listener(
-                        onSuccess = { _, _ -> minimumHeight = 0 },
-                        onError = { _, r -> android.util.Log.w("Overlay", "message image failed: $imageUrl", r.throwable); visibility = android.view.View.GONE }
-                    )
-                }
+                setPadding(40, 24, 40, 0)
+                setImageDrawable(image)
             }
             builder.setView(img)
+            (image as? android.graphics.drawable.Animatable)?.start() // GIF la jwe
         }
         builder.show()
     }

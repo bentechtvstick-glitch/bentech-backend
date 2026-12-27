@@ -248,4 +248,5 @@
     <string name="autostart_perm_title">Autorisation de démarrage automatique</string>
     <string name="autostart_perm_msg">Pour s’ouvrir seule quand la TV s’allume, l’appareil demande l’autorisation «Afficher par-dessus les autres applis». Allez dans Paramètres → Applications → Accès spécial → Afficher par-dessus les autres applis → %1$s → Autoriser. Si l’appareil n’a pas ce réglage, l’appli s’ouvre seulement si l’appareil le permet.</string>
     <string name="autostart_perm_toast">Activez «Afficher par-dessus les autres applis» pour %1$s, puis appuyez sur Retour.</string>
+    <string name="message_image_failed">(L’image n’a pas pu s’ouvrir : %1$s)</string>
 </resources>
