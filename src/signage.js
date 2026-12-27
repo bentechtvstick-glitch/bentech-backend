@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import fs from "node:fs";
 import { fetchWeather } from "./graphics.js";
+import { createNotifier } from "./notify.js";
 
 const ONLINE_MS = 75_000;   // TV a tcheke panel la chak 20 s
 const TYPES = ["image", "video", "web", "youtube", "text"];
@@ -75,6 +76,12 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     db.data.signage ||= { screens: [], posts: [] };
     db.data.signage.screens ||= []; db.data.signage.posts ||= []; db.data.signage.accounts ||= [];
     db.data.signage.secret ||= crypto.randomBytes(32).toString("hex");
+    // Plan abònman yo (ou ka chanje yo nan panel la). Pri a se pa ekran, pa mwa.
+    db.data.signage.plans ||= [
+      { id: "basic", name: "Basic", screens: 1, community: false, price: 20 },
+      { id: "pro", name: "Pro", screens: 3, community: true, price: 15 },
+    ];
+    db.data.signage.trialDays ??= 7;
     return db.data.signage;
   };
   const save = () => db.write().catch(() => {});
@@ -251,7 +258,16 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     if (ok.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(ok), Buffer.from(sig))) return null;
     try { const o = JSON.parse(Buffer.from(b, "base64url").toString()); return o.exp > Date.now() ? o : null; } catch { return null; }
   };
-  const acct = (a) => ({ id: a.id, code: a.code, name: a.name, screens: a.screens || [], canPost: a.canPost !== false, createdAt: a.createdAt || 0, lastLogin: a.lastLogin || 0 });
+  const DAY = 24 * 3600_000;
+  const planOf = (a) => D().plans.find((p) => p.id === a.plan) || D().plans[0] || { id: "", name: "", screens: 99, community: true, price: 0 };
+  /** Abònman: «trial» (esè gratis), «active», «expired». Lè l fini, biznis la pa ka konekte ankò (ekran an kontinye mache). */
+  const subOf = (a) => {
+    const exp = a.expiresAt || 0, left = exp ? Math.ceil((exp - Date.now()) / DAY) : null;
+    return { plan: planOf(a).id, planName: planOf(a).name, expiresAt: exp, daysLeft: left, trial: !!a.trial,
+      state: !exp ? "none" : Date.now() > exp ? "expired" : a.trial ? "trial" : "active" };
+  };
+  const acct = (a) => ({ id: a.id, code: a.code, name: a.name, phone: a.phone || "", screens: a.screens || [], canPost: a.canPost !== false, createdAt: a.createdAt || 0, lastLogin: a.lastLogin || 0,
+    sub: subOf(a), payments: (a.payments || []).slice(-12) });
 
   // --- Panel la (ou) ---
   app.get("/api/signage/accounts", authenticate, (req, res) => res.json({ ok: true, accounts: D().accounts.map(acct) }));
@@ -260,7 +276,10 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     if (!name) return res.status(400).json({ ok: false, error: "Ekri non biznis la." });
     const ids = new Set(D().screens.map((x) => x.id));
     const pin = newPin(), salt = rid(16);
-    const a = { id: "A" + rid(7), code: newAcctCode(), name, salt, pinHash: hashPin(pin, salt), screens: (Array.isArray(b.screens) ? b.screens : []).filter((x) => ids.has(x)), canPost: b.canPost !== false, ver: 1, createdAt: Date.now() };
+    const plan = D().plans.find((p) => p.id === b.plan) || D().plans[0];
+    const trialDays = b.trial === false ? 0 : num(b.trialDays ?? D().trialDays, 7, 0, 90);
+    const a = { id: "A" + rid(7), code: newAcctCode(), name, phone: str(b.phone, 30), salt, pinHash: hashPin(pin, salt), screens: (Array.isArray(b.screens) ? b.screens : []).filter((x) => ids.has(x)).slice(0, plan?.screens || 99),
+      canPost: b.canPost !== false, ver: 1, createdAt: Date.now(), plan: plan?.id || "", trial: trialDays > 0, expiresAt: Date.now() + (trialDays > 0 ? trialDays : 0) * DAY, payments: [] };
     D().accounts.push(a); save(); auditLog("benpub-account", `${a.code} ${a.name}`, req.user?.sub || "admin");
     res.status(201).json({ ok: true, account: acct(a), pin });
   });
@@ -268,7 +287,14 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const a = D().accounts.find((x) => x.id === req.params.id); if (!a) return res.status(404).json({ ok: false, error: "Kont sa a pa egziste" });
     const b = req.body || {}; const ids = new Set(D().screens.map((x) => x.id));
     if (b.name !== undefined) a.name = str(b.name, 60) || a.name;
-    if (b.screens !== undefined) a.screens = (Array.isArray(b.screens) ? b.screens : []).filter((x) => ids.has(x));
+    if (b.plan !== undefined && D().plans.some((p) => p.id === b.plan)) a.plan = b.plan;
+    if (b.phone !== undefined) a.phone = str(b.phone, 30);
+    if (b.expiresAt !== undefined) { const t = Date.parse(b.expiresAt); if (Number.isFinite(t)) { a.expiresAt = t; a.trial = false; } }
+    if (b.screens !== undefined) {
+      const list = (Array.isArray(b.screens) ? b.screens : []).filter((x) => ids.has(x)), max = planOf(a).screens || 99;
+      if (list.length > max) return res.status(400).json({ ok: false, error: `Plan ${planOf(a).name} la gen dwa ${max} ekran sèlman. Chanje plan an an premye.` });
+      a.screens = list;
+    }
     if (b.canPost !== undefined) a.canPost = !!b.canPost;
     save(); res.json({ ok: true, account: acct(a) });
   });
@@ -277,6 +303,29 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const a = D().accounts.find((x) => x.id === req.params.id); if (!a) return res.status(404).json({ ok: false, error: "Kont sa a pa egziste" });
     const pin = newPin(); a.salt = rid(16); a.pinHash = hashPin(pin, a.salt); a.ver = (a.ver || 1) + 1;
     save(); res.json({ ok: true, pin });
+  });
+  /** «💵 Renouvle»: ou resevwa lajan an (kach, Zelle, MonCash…). Nou ajoute mwa yo apre dat ekspirasyon an (oswa apre jodi a si l te fini). */
+  app.post("/api/signage/accounts/:id/renew", authenticate, (req, res) => {
+    const a = D().accounts.find((x) => x.id === req.params.id); if (!a) return res.status(404).json({ ok: false, error: "Kont sa a pa egziste" });
+    const months = num(req.body?.months, 1, 1, 36), plan = D().plans.find((p) => p.id === req.body?.plan) || planOf(a);
+    const start = Math.max(Date.now(), a.trial ? Date.now() : a.expiresAt || 0);
+    const d = new Date(start); d.setMonth(d.getMonth() + months);
+    const screens = Math.max(1, (a.screens || []).length);
+    const amount = req.body?.amount !== undefined && req.body.amount !== "" ? Math.max(0, Number(req.body.amount) || 0) : Math.round(plan.price * screens * months * 100) / 100;
+    a.plan = plan.id; a.trial = false; a.expiresAt = d.getTime(); a.remind = {};
+    (a.payments ||= []).push({ at: Date.now(), months, amount, plan: plan.id, screens, note: str(req.body?.note, 80), by: req.user?.sub || "admin" });
+    save(); auditLog("benpub-renew", `${a.code} ${a.name}: ${months} mwa, $${amount}`, req.user?.sub || "admin");
+    res.json({ ok: true, account: acct(a) });
+  });
+  app.get("/api/signage/plans", authenticate, (req, res) => res.json({ ok: true, plans: D().plans, trialDays: D().trialDays }));
+  app.put("/api/signage/plans", authenticate, (req, res) => {
+    const list = (Array.isArray(req.body?.plans) ? req.body.plans : []).slice(0, 10).map((p, i) => ({
+      id: str(p.id, 20).toLowerCase().replace(/[^a-z0-9-]/g, "") || "plan" + (i + 1), name: str(p.name, 30) || "Plan " + (i + 1),
+      screens: num(p.screens, 1, 1, 100), community: !!p.community, price: Math.max(0, Math.round((Number(p.price) || 0) * 100) / 100),
+    }));
+    if (!list.length) return res.status(400).json({ ok: false, error: "Fòk gen omwen yon plan." });
+    D().plans = list; D().trialDays = num(req.body?.trialDays, 7, 0, 90);
+    save(); res.json({ ok: true, plans: D().plans, trialDays: D().trialDays });
   });
   app.delete("/api/signage/accounts/:id", authenticate, (req, res) => {
     const i = D().accounts.findIndex((x) => x.id === req.params.id); if (i < 0) return res.status(404).json({ ok: false, error: "Kont sa a pa egziste" });
@@ -297,20 +346,23 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const code = String(req.body?.code || "").trim().toUpperCase().replace(/^BP-?/, "BP-"), pin = String(req.body?.pin || "").replace(/\D/g, "");
     const a = D().accounts.find((x) => x.code === code);
     if (!a || !pin || hashPin(pin, a.salt) !== a.pinHash) { t[0]++; tries.set(ip, t); return res.status(401).json({ ok: false, error: "Kòd la oswa PIN nan pa bon." }); }
-    tries.delete(ip); a.lastLogin = Date.now(); save();
+    tries.delete(ip);
+    if (subOf(a).state === "expired") return res.status(402).json({ ok: false, expired: true, error: "Abònman BenPub ou a fini. Kontakte BenPub pou renouvle l." });
+    a.lastLogin = Date.now(); save();
     res.json({ ok: true, token: sign({ a: a.id, v: a.ver || 1, exp: Date.now() + 60 * 24 * 3600_000 }), name: a.name });
   });
   const biz = (req, res, next) => {
     const o = unsign(String(req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
     const a = o && D().accounts.find((x) => x.id === o.a && (x.ver || 1) === o.v);
     if (!a) return res.status(401).json({ ok: false, error: "Konekte ankò." });
+    if (subOf(a).state === "expired") return res.status(402).json({ ok: false, expired: true, error: "Abònman BenPub ou a fini. Kontakte BenPub pou renouvle l." });
     req.acct = a; next();
   };
   const bizScreen = (s) => ({ id: s.id, name: s.name, business: s.business, online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "",
     orientation: s.orientation || "landscape", items: s.items || [], ticker: s.ticker || { on: false, text: "", color: "#d4a017" }, transition: s.transition || "fade" });
   app.get("/api/benpub/me", biz, (req, res) => {
     const a = req.acct;
-    res.json({ ok: true, name: a.name, code: a.code, canPost: a.canPost !== false,
+    res.json({ ok: true, name: a.name, code: a.code, canPost: a.canPost !== false && planOf(a).community !== false, sub: subOf(a),
       screens: D().screens.filter((s) => s.claimed && (a.screens || []).includes(s.id)).map(bizScreen),
       posts: D().posts.filter((p) => p.by === a.id) });
   });
@@ -326,7 +378,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   });
   /** Biznis la voye yon anons kominote: li tann apwobasyon ou anvan l pase sou lòt ekran yo. */
   app.post("/api/benpub/posts", biz, (req, res) => {
-    const a = req.acct; if (a.canPost === false) return res.status(403).json({ ok: false, error: "Kont ou pa ka voye anons kominote." });
+    const a = req.acct; if (a.canPost === false || planOf(a).community === false) return res.status(403).json({ ok: false, error: "Plan ou a pa gen anons kominote. Pran plan Pro a." });
     if (D().posts.filter((p) => p.by === a.id && p.status === "pending").length >= 10) return res.status(429).json({ ok: false, error: "Ou gen 10 anons k ap tann deja." });
     const it = cleanItem({ ...(req.body || {}), business: a.name }); if (!it) return res.status(400).json({ ok: false, error: "Anons lan pa konplè." });
     Object.assign(it, { status: "pending", by: a.id, postedAt: Date.now(), screens: [] });
@@ -353,4 +405,22 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       res.json({ ok: true, url: `${proto}://${req.headers.host}/media/${name}`, size }); });
     out.on("error", () => { if (!failed) { failed = true; res.status(500).json({ ok: false, error: "Pa ka sove fichye a." }); } });
   });
+
+  // Rapèl: 7 jou ak 1 jou anvan abònman yon biznis fini (sou telefòn ou si notifikasyon yo limen, ak nan panel la)
+  const notifier = createNotifier(db);
+  const remind = () => {
+    for (const a of D().accounts) {
+      const sub = subOf(a); if (sub.state === "none" || sub.state === "expired" || sub.daysLeft == null) continue;
+      a.remind ||= {};
+      for (const d of [7, 1]) {
+        if (sub.daysLeft <= d && !a.remind[d]) {
+          a.remind[d] = Date.now();
+          const when = new Date(sub.expiresAt).toLocaleDateString("fr");
+          notifier.sendText(`BenPub: ${a.name}`, `${sub.trial ? "Esè gratis" : "Abònman"} ${a.name} (${a.code}) fini nan ${sub.daysLeft} jou (${when}). Renouvle l nan panel la → BenPub → Kont biznis.`, { priority: d === 1 ? 4 : 3, tags: "moneybag" }).catch(() => {});
+          save();
+        }
+      }
+    }
+  };
+  setTimeout(remind, 60_000).unref?.(); setInterval(remind, 3600_000).unref?.();
 }

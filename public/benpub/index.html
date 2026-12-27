@@ -62,6 +62,8 @@ const EN = { "Kòd biznis ou": "Your business code", "PIN 6 chif": "6-digit PIN"
   "Anons ou voye sou ekran lòt biznis yo. BenPub apwouve yo anvan yo pase.": "Ads you send to other businesses' screens. BenPub approves them before they play.",
   "Voye anons lan": "Send the post", "Ap tann apwobasyon": "Waiting for approval", "Apwouve": "Approved", "Refize": "Rejected", "Ou poko voye anons.": "You have not sent any posts yet.",
   "Lyen an": "The link", "Nouvo anons": "New announcement", "Konekte ankò.": "Sign in again.", "Kole lyen an (YouTube, sit entènèt, foto oswa videyo):": "Paste the link (YouTube, website, photo or video):",
+  "Esè gratis ou a fini nan {0} jou.": "Your free trial ends in {0} days.", "Abònman ou a fini nan {0} jou.": "Your subscription ends in {0} days.", "Kontakte BenPub pou renouvle l.": "Contact BenPub to renew it.",
+  "Abònman ou a fini.": "Your subscription has ended.", "Plan ou a pa gen anons kominote. Mande BenPub pou plan Pro a.": "Your plan has no community posts. Ask BenPub for the Pro plan.",
   "Imaj": "Image", "Videyo": "Video", "Paj web": "Web page", "YouTube": "YouTube", "Anons tèks": "Text announcement", "Efase atik sa a?": "Delete this item?", "Kite chanjman yo?": "Discard your changes?" };
 let lang = st.get("bp_lang") || ((navigator.language || "").startsWith("en") ? "en" : "ht");
 const t = (k) => (lang === "en" && EN[k]) || k;
@@ -78,6 +80,7 @@ async function api(m, p, body, raw) {
   const r = await fetch(API + p, { method: m, headers: { Authorization: "Bearer " + (st.get("bp_tok") || ""), ...(raw ? { "Content-Type": raw.type || "application/octet-stream" } : body ? { "Content-Type": "application/json" } : {}) }, body: raw || (body ? JSON.stringify(body) : undefined) });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && p !== "/login") { st.del("bp_tok"); me = null; render(); throw new Error(t("Konekte ankò.")); }
+  if (r.status === 402) { st.del("bp_tok"); me = null; render(); const e = $("#lerr"); if (e) e.textContent = j.error || t("Abònman ou a fini."); throw new Error(j.error || t("Abònman ou a fini.")); }
   if (!r.ok) throw new Error(j.error || "Erè " + r.status);
   return j;
 }
@@ -148,6 +151,7 @@ function screenTab() {
   if (!me.screens.length) return `<div class="box"><p>${t("Ou poko gen ekran. Mande moun ki ba w BenPub la.")}</p></div>`;
   const s = me.screens.find((x) => x.id === cur) || me.screens[0];
   return `${me.screens.length > 1 ? `<div class="tabs">${me.screens.map((x) => `<button type="button" data-scr="${esc(x.id)}"${x.id === s.id ? ' class="on"' : ""}>${esc(x.name || x.id)}</button>`).join("")}</div>` : ""}
+    ${me.sub && me.sub.daysLeft != null && me.sub.daysLeft <= 7 ? `<div class="box" style="border-color:var(--warn);background:rgba(255,176,32,.1)">⚠️ ${esc((me.sub.trial ? t("Esè gratis ou a fini nan {0} jou.") : t("Abònman ou a fini nan {0} jou.")).replace("{0}", me.sub.daysLeft))} ${t("Kontakte BenPub pou renouvle l.")}</div>` : ""}
     <div class="box"><div class="scr"><span class="dot${s.online ? " ok" : ""}"></span><h2 style="margin:0;flex:1">${esc(s.name || s.id)}</h2><span class="note">${esc(s.online ? t("Sou entènèt") : t("Pa konekte"))}</span></div>
       ${s.online && s.nowPlaying ? `<p class="note">${t("Sou TV a kounye a:")} <b>${esc(s.nowPlaying)}</b></p>` : ""}</div>
     <div class="box"><h2>${t("Sa ekran an montre")}</h2>
@@ -160,6 +164,7 @@ function screenTab() {
 function postsTab() {
   const mine = me.posts || [];
   return `<div class="box"><h2>${t("Anons kominote")}</h2><p class="note">${t("Anons ou voye sou ekran lòt biznis yo. BenPub apwouve yo anvan yo pase.")}</p>
+    ${me.canPost ? "" : `<p class="note">⭐ ${t("Plan ou a pa gen anons kominote. Mande BenPub pou plan Pro a.")}</p>`}
     ${me.canPost ? `<div class="row"><span class="btn file pri">${t("+ Foto / Videyo")}<input type="file" accept="image/*,video/*" data-up="post"></span><button type="button" data-padd="text">${t("+ Anons tèks")}</button></div>` : ""}
     ${draftPost ? `<div style="margin-top:10px">${itemHtml(draftPost, 0, 1, "d")}<button class="pri" type="button" id="sendPost" style="width:100%;margin-top:6px">${t("Voye anons lan")}</button></div>` : ""}
     ${mine.length ? mine.map((p, i) => itemHtml(p, i, mine.length, "p")).join("") : `<p class="note">${t("Ou poko voye anons.")}</p>`}</div>`;

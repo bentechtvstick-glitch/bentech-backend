@@ -387,6 +387,9 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .sg-acc .chips button{height:28px;font-size:12px}.sg-acc .chips button.on{background:var(--blue2);border-color:transparent;color:#fff}
 .sg-accnew{border:1px dashed #d4a017;background:rgba(212,160,23,.08);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}.sg-accnew .big{font:700 22px var(--mono);letter-spacing:.08em;color:#f5c542}
 .sg-st{font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:999px}.sg-st.pending{background:rgba(255,176,32,.18);color:var(--warn)}.sg-st.rejected{background:rgba(255,90,106,.18);color:var(--bad)}.sg-st.approved{background:rgba(47,208,138,.18);color:var(--ok)}
+.sg-sub{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase}.sg-sub.trial{background:rgba(87,166,255,.18);color:#8fc1ff}.sg-sub.active{background:rgba(47,208,138,.18);color:var(--ok)}.sg-sub.soon{background:rgba(255,176,32,.18);color:var(--warn)}.sg-sub.expired{background:rgba(255,90,106,.18);color:var(--bad)}.sg-sub.none{background:rgba(155,166,201,.15);color:var(--dim)}
+.sg-renew{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border-radius:10px;background:rgba(212,160,23,.08);border:1px dashed #d4a017}
+.sg-plans{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.sg-plans summary{cursor:pointer;font-weight:700}.sg-plan{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .sg-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
 .sg-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
 .sg-row:hover,.sg-row.on{border-color:var(--blue2)}.sg-row .dot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}.sg-row .dot.ok{background:#22c55e;box-shadow:0 0 8px #22c55e}
@@ -1408,9 +1411,15 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
       </div>
       <div class="card" style="margin-top:20px" id="sgAccCard">
         <div class="cardhead"><h2>Kont biznis</h2><span class="note">Chak biznis konekte sou telefòn li nan <b style="user-select:all">panel.galaxytvstick.net/benpub</b> pou l chanje ekran pa l, epi voye anons kominote ou apwouve.</span></div>
-        <div class="sg-additem"><input type="text" id="sgAccName" maxlength="60" placeholder="Non biznis la (egz: Lakay Resto)" style="flex:1;min-width:200px"><button class="btn primary small" type="button" id="sgAccAdd">+ Kreye kont lan</button></div>
+        <div class="sg-additem"><input type="text" id="sgAccName" maxlength="60" placeholder="Non biznis la (egz: Lakay Resto)" style="flex:1;min-width:200px"><input type="text" id="sgAccPhone" maxlength="30" placeholder="Telefòn / WhatsApp" style="width:170px"><select id="sgAccPlan" style="width:auto"></select>
+          <label class="inline note"><span class="sw"><input type="checkbox" id="sgAccTrial" checked><i></i></span> <span id="sgAccTrialTx">Esè gratis</span></label><button class="btn primary small" type="button" id="sgAccAdd">+ Kreye kont lan</button></div>
         <div id="sgAccNew" class="sg-accnew" hidden></div>
         <div id="sgAccList" class="sg-items"></div>
+        <details class="sg-plans"><summary>💲 Plan ak pri</summary>
+          <p class="note">Pri a se pa ekran, pa mwa. Egz: plan Pro $15 × 2 ekran × 3 mwa = $90.</p>
+          <div id="sgPlans"></div>
+          <div class="inline" style="margin-top:8px"><button class="btn small" type="button" id="sgPlanAdd">+ Ajoute yon plan</button><label class="inline note">Esè gratis <input type="number" id="sgTrialDays" min="0" max="90" style="width:70px"> jou</label><span style="flex:1"></span><button class="btn primary small" type="button" id="sgPlansSave">Sove plan yo</button></div>
+        </details>
       </div>
     </main>
     <main data-pane="cy" hidden>
@@ -4952,12 +4961,32 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     catch (err) { toast(err.message); }
   }, true);
   // ---- Kont biznis ----
-  let sgAccs = [];
-  async function sgLoadAccs() { try { sgAccs = (await api("GET", "/signage/accounts")).accounts || []; sgRenderAccs(); } catch {} }
+  let sgAccs = [], sgPlans = [], sgTrial = 7, sgRenewOpen = null;
+  async function sgLoadAccs() {
+    try { const [r, p] = await Promise.all([api("GET", "/signage/accounts"), api("GET", "/signage/plans")]); sgAccs = r.accounts || []; sgPlans = p.plans || []; sgTrial = p.trialDays ?? 7; sgRenderPlans(); sgRenderAccs(); } catch {}
+  }
+  const sgMoney = (n) => "$" + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-US");
+  const sgDate = (ms) => (ms ? new Date(ms).toLocaleDateString(lang === "en" ? "en-US" : "fr", { day: "numeric", month: "short", year: "numeric" }) : "");
+  function sgSubPill(sub) {
+    if (!sub || sub.state === "none") return `<span class="sg-sub none">${esc(t("San abònman"))}</span>`;
+    if (sub.state === "expired") return `<span class="sg-sub expired">${esc(t("Fini depi {0}", sgDate(sub.expiresAt)))}</span>`;
+    const soon = sub.daysLeft <= 7;
+    return `<span class="sg-sub ${sub.trial ? "trial" : soon ? "soon" : "active"}">${esc(sub.trial ? t("Esè gratis · {0} jou", sub.daysLeft) : soon ? t("Fini nan {0} jou", sub.daysLeft) : t("Aktif jiska {0}", sgDate(sub.expiresAt)))}</span>`;
+  }
+  function sgRenderPlans() {
+    $("#sgAccPlan").innerHTML = sgPlans.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} · ${sgMoney(p.price)}/${esc(t("ekran"))}/${esc(t("mwa"))}</option>`).join("");
+    $("#sgAccTrialTx").textContent = t("Esè gratis {0} jou", sgTrial); $("#sgTrialDays").value = sgTrial;
+    $("#sgPlans").innerHTML = sgPlans.map((p, i) => `<div class="sg-plan" data-pl="${i}"><input type="text" data-pf="name" value="${esc(p.name)}" maxlength="30" style="width:130px"><label class="inline note">${esc(t("Maks ekran"))} <input type="number" data-pf="screens" min="1" max="100" value="${+p.screens || 1}" style="width:70px"></label>
+      <label class="inline note">${esc(t("Pri pa ekran pa mwa"))} $<input type="number" data-pf="price" min="0" step="0.01" value="${+p.price || 0}" style="width:90px"></label><label class="inline note"><span class="sw"><input type="checkbox" data-pf="community"${p.community ? " checked" : ""}><i></i></span> ${esc(t("Anons kominote"))}</label><button class="btn small" type="button" data-plrm title="${esc(t("Retire"))}">✕</button></div>`).join("");
+  }
   function sgRenderAccs() {
-    $("#sgAccList").innerHTML = sgAccs.length ? sgAccs.map((a) => `<div class="sg-acc" data-acc="${esc(a.id)}"><div class="l1"><b style="flex:1">${esc(a.name)}</b><span class="mono">${esc(a.code)}</span><span class="note">${esc(a.lastLogin ? t("dènye koneksyon: {0}", sgAgo(a.lastLogin)) : t("poko konekte"))}</span></div>
+    $("#sgAccList").innerHTML = sgAccs.length ? sgAccs.map((a) => { const pl = sgPlans.find((p) => p.id === a.sub?.plan) || sgPlans[0] || { price: 0, screens: 1 }, nsc = Math.max(1, a.screens.length), paid = (a.payments || []).reduce((n, x) => n + (+x.amount || 0), 0);
+      return `<div class="sg-acc" data-acc="${esc(a.id)}"><div class="l1"><b style="flex:1">${esc(a.name)}</b>${a.phone ? `<span class="note">📞 ${esc(a.phone)}</span>` : ""}<span class="mono">${esc(a.code)}</span><span class="note">${esc(a.lastLogin ? t("dènye koneksyon: {0}", sgAgo(a.lastLogin)) : t("poko konekte"))}</span></div>
+      <div class="l1">${sgSubPill(a.sub)}<select data-accplan style="width:auto;height:36px;padding:0 10px;font-size:13px">${sgPlans.map((p) => `<option value="${esc(p.id)}"${p.id === a.sub?.plan ? " selected" : ""}>${esc(p.name)} (${esc(t("maks {0} ekran", p.screens))})</option>`).join("")}</select>
+        <span class="note">${esc(t("{0} × {1} ekran = {2}/mwa", sgMoney(pl.price), nsc, sgMoney(pl.price * nsc)))}</span><span style="flex:1"></span>${paid ? `<span class="note" title="${esc((a.payments || []).map((x) => sgDate(x.at) + ": " + sgMoney(x.amount) + " · " + x.months + " " + t("mwa") + (x.note ? " · " + x.note : "")).join("\n"))}">💵 ${esc(t("{0} peman · {1}", (a.payments || []).length, sgMoney(paid)))}</span>` : ""}<button class="btn small primary" type="button" data-accrenew>💵 ${esc(t("Renouvle"))}</button></div>
+      ${sgRenewOpen === a.id ? `<div class="sg-renew"><b>${esc(t("Li peye pou:"))}</b><select data-rnmonths style="width:auto">${[1, 3, 6, 12].map((m) => `<option value="${m}">${m} ${esc(t("mwa"))}</option>`).join("")}</select><span class="note">${esc(t("Montan"))} $<input type="number" data-rnamount min="0" step="0.01" value="${pl.price * nsc}" style="width:100px"></span><input type="text" data-rnnote maxlength="80" placeholder="${esc(t("Nòt (egz: Zelle, kach, MonCash)"))}" style="width:200px"><button class="btn small primary" type="button" data-rnok>✓ ${esc(t("Mwen resevwa lajan an"))}</button><button class="btn small" type="button" data-rnx>${esc(t("Anile"))}</button></div>` : ""}
       <div class="l1"><span class="note">${esc(t("Ekran li ka chanje:"))}</span><span class="chips">${sg.screens.map((s) => `<button type="button" class="chip${a.screens.includes(s.id) ? " on" : ""}" data-accscr="${esc(s.id)}">${esc(s.name || s.id)}</button>`).join("") || `<span class="note">${esc(t("Ajoute yon ekran an premye."))}</span>`}</span></div>
-      <div class="l1"><label class="inline note"><span class="sw"><input type="checkbox" data-accpost${a.canPost ? " checked" : ""}><i></i></span> ${esc(t("Ka voye anons kominote"))}</label><span style="flex:1"></span><button class="btn small" type="button" data-accpin>🔑 ${esc(t("Nouvo PIN"))}</button><button class="btn small danger" type="button" data-accdel>${esc(t("Efase"))}</button></div></div>`).join("")
+      <div class="l1"><label class="inline note"><span class="sw"><input type="checkbox" data-accpost${a.canPost ? " checked" : ""}><i></i></span> ${esc(t("Ka voye anons kominote"))}</label><span style="flex:1"></span><button class="btn small" type="button" data-accpin>🔑 ${esc(t("Nouvo PIN"))}</button><button class="btn small danger" type="button" data-accdel>${esc(t("Efase"))}</button></div></div>`; }).join("")
       : `<p class="note">${esc(t("Poko gen kont biznis."))}</p>`;
   }
   let sgAccLoaded = false; sgAccHook = () => { if (!sgAccLoaded) { sgAccLoaded = true; sgLoadAccs(); } else sgRenderAccs(); };
@@ -4971,20 +5000,37 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   $("#sgAccAdd").addEventListener("click", async () => {
     const name = $("#sgAccName").value.trim(); if (!name) return toast(t("Ekri non biznis la."));
     const scr = sg.cur ? [sg.cur] : [];
-    try { const r = await api("POST", "/signage/accounts", { name, screens: scr }); $("#sgAccName").value = ""; sgShowPin(r.account, r.pin); sgLoadAccs(); } catch (e) { toast(e.message); }
+    try { const r = await api("POST", "/signage/accounts", { name, screens: scr, phone: $("#sgAccPhone").value.trim(), plan: $("#sgAccPlan").value, trial: $("#sgAccTrial").checked }); $("#sgAccName").value = ""; $("#sgAccPhone").value = ""; sgShowPin(r.account, r.pin); sgLoadAccs(); } catch (e) { toast(e.message); }
   });
   $("#sgAccList").addEventListener("click", async (e) => {
     const box = e.target.closest("[data-acc]"); if (!box) return; const a = sgAccs.find((x) => x.id === box.dataset.acc); if (!a) return;
     const sc = e.target.closest("[data-accscr]");
     try {
+      if (e.target.closest("[data-accrenew]")) { sgRenewOpen = sgRenewOpen === a.id ? null : a.id; return sgRenderAccs(); }
+      if (e.target.closest("[data-rnx]")) { sgRenewOpen = null; return sgRenderAccs(); }
+      if (e.target.closest("[data-rnok]")) {
+        const months = +box.querySelector("[data-rnmonths]").value, amount = box.querySelector("[data-rnamount]").value, note = box.querySelector("[data-rnnote]").value.trim();
+        const r = await api("POST", "/signage/accounts/" + a.id + "/renew", { months, amount, note }); Object.assign(a, r.account); sgRenewOpen = null; sgRenderAccs();
+        return toast(t("✓ {0} renouvle jiska {1}.", a.name, sgDate(a.sub.expiresAt)));
+      }
       if (sc) { const id = sc.dataset.accscr, screens = a.screens.includes(id) ? a.screens.filter((x) => x !== id) : [...a.screens, id]; Object.assign(a, (await api("PATCH", "/signage/accounts/" + a.id, { screens })).account); return sgRenderAccs(); }
       if (e.target.closest("[data-accpin]")) { if (!confirm(t("Bay «{0}» yon nouvo PIN? Ansyen an p ap mache ankò.", a.name))) return; const r = await api("POST", "/signage/accounts/" + a.id + "/pin"); return sgShowPin(a, r.pin); }
       if (e.target.closest("[data-accdel]")) { if (!confirm(t("Efase kont «{0}»? Biznis la p ap ka konekte ankò.", a.name))) return; await api("DELETE", "/signage/accounts/" + a.id); return sgLoadAccs(); }
     } catch (err) { toast(err.message); }
   });
   $("#sgAccList").addEventListener("change", async (e) => {
+    const bx = e.target.closest("[data-acc]");
+    if (bx && e.target.matches("[data-accplan]")) { try { const r = await api("PATCH", "/signage/accounts/" + bx.dataset.acc, { plan: e.target.value }); const a = sgAccs.find((x) => x.id === bx.dataset.acc); Object.assign(a, r.account); sgRenderAccs(); } catch (err) { toast(err.message); sgRenderAccs(); } return; }
+    if (bx && e.target.matches("[data-rnmonths]")) { const a = sgAccs.find((x) => x.id === bx.dataset.acc), pl = sgPlans.find((p) => p.id === a.sub?.plan) || sgPlans[0]; bx.querySelector("[data-rnamount]").value = Math.round(pl.price * Math.max(1, a.screens.length) * +e.target.value * 100) / 100; return; }
     const box = e.target.closest("[data-acc]"); if (!box || !e.target.matches("[data-accpost]")) return;
     try { await api("PATCH", "/signage/accounts/" + box.dataset.acc, { canPost: e.target.checked }); } catch (err) { toast(err.message); }
+  });
+  $("#sgPlans").addEventListener("input", (e) => { const row = e.target.closest("[data-pl]"), f = e.target.dataset.pf; if (!row || !f) return; const p = sgPlans[+row.dataset.pl]; p[f] = f === "community" ? e.target.checked : f === "name" ? e.target.value : +e.target.value; });
+  $("#sgPlans").addEventListener("change", (e) => { const row = e.target.closest("[data-pl]"); if (row && e.target.dataset.pf === "community") sgPlans[+row.dataset.pl].community = e.target.checked; });
+  $("#sgPlans").addEventListener("click", (e) => { const row = e.target.closest("[data-pl]"); if (row && e.target.closest("[data-plrm]")) { sgPlans.splice(+row.dataset.pl, 1); sgRenderPlans(); } });
+  $("#sgPlanAdd").addEventListener("click", () => { sgPlans.push({ id: "plan" + (sgPlans.length + 1) + Math.random().toString(36).slice(2, 5), name: t("Nouvo plan"), screens: 1, community: true, price: 0 }); sgRenderPlans(); });
+  $("#sgPlansSave").addEventListener("click", async () => {
+    try { const r = await api("PUT", "/signage/plans", { plans: sgPlans, trialDays: +$("#sgTrialDays").value || 0 }); sgPlans = r.plans; sgTrial = r.trialDays; sgRenderPlans(); sgRenderAccs(); toast(t("✓ Plan yo sove.")); } catch (e) { toast(e.message); }
   });
   const sgSendUpd = async (ids) => {
     try { const r = await api("POST", "/signage/update", ids ? { ids } : {}); toast(t("Mizajou voye bay {0} ekran ({1} sou entènèt). Yo ap tcheke l nan mwens pase 20 segonn.", r.sent, r.online)); setTimeout(loadSg, 1500); }
