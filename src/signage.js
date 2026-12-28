@@ -4,6 +4,7 @@
 // Panel la jere tout ekran yo. TV a pa bezwen MAC ni playlist IPTV: li parèt ak yon kòd 6 chif, ou antre kòd la nan panel la.
 import crypto from "node:crypto";
 import path from "node:path";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import fs from "node:fs";
@@ -75,7 +76,8 @@ function cleanScreen(s, b, by = "") {
   // Istwa tout chanjman ekran an: ki moun, ki lè, ki reglaj (pou w ka konnen poukisa yon bagay chanje)
   // Istwa ticker a: ki moun ki chanje l, ki lè (pou w ka konnen poukisa l disparèt)
   if (by && JSON.stringify(s.ticker || null) !== tkBefore) {
-    const tk = s.ticker || {}; s.tkLog = [{ at: Date.now(), by, on: !!tk.on, n: tk.text ? tk.text.split(/\s*•\s*/).filter(Boolean).length : 0 }, ...(s.tkLog || [])].slice(0, 8);
+    const tk = s.ticker || {}, old = JSON.parse(tkBefore) || {};
+    s.tkLog = [{ at: Date.now(), by, on: !!tk.on, n: tk.text ? tk.text.split(/\s*•\s*/).filter(Boolean).length : 0, prev: old.text || "", prevOn: !!old.on }, ...(s.tkLog || [])].slice(0, 8);
   }
   if (b.community !== undefined) s.community = { on: !!b.community?.on, every: num(b.community?.every, 3, 1, 20), qr: !!b.community?.qr };
   if (b.logo !== undefined) s.logo = b.logo !== false;
@@ -308,6 +310,20 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const to = (Array.isArray(req.body?.to) ? req.body.to : []).map(byId).filter((x) => x && x !== s && x.claimed);
     for (const t of to) { t.items = (s.items || []).map((i) => ({ ...i, id: rid() })); t.chLog = [{ at: Date.now(), by: "copy:" + (s.name || s.id), f: ["items"] }, ...(t.chLog || [])].slice(0, 20); }
     save(); res.json({ ok: true, copied: to.length });
+  });
+
+  /** Ansyen ticker ekran sa a nan kopi otomatik yo (sèlman li, pa janm chanje anyen). */
+  app.get("/api/signage/screens/:id/old-tickers", authenticate, async (req, res) => {
+    const id = req.params.id, out = [];
+    const dbFile = path.resolve(process.env.DB_FILE || "./db.json"), dir = process.env.BACKUP_DIR || path.join(path.dirname(dbFile), "backups");
+    let files = []; try { files = fs.readdirSync(dir).filter((f) => /^galaxy-auto-.*\.json\.gz$/.test(f)).sort().reverse().slice(0, 10); } catch {}
+    for (const f of files) {
+      try { const j = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, f))).toString("utf8"));
+        const sc = (j.data?.signage?.screens || []).find((x) => x.id === id); const tk = sc?.ticker;
+        if (tk?.text) out.push({ from: "backup", at: Date.parse(j.savedAt) || fs.statSync(path.join(dir, f)).mtimeMs, text: tk.text, on: !!tk.on }); } catch {}
+    }
+    const s = byId(id); for (const l of s?.tkLog || []) if (l.prev) out.push({ from: "log", at: l.at, text: l.prev, on: !!l.prevOn, by: l.by });
+    const seen = new Set(); res.json({ ok: true, tickers: out.sort((a, b) => b.at - a.at).filter((x) => !seen.has(x.text) && seen.add(x.text)) });
   });
 
   app.delete("/api/signage/screens/:id", authenticate, (req, res) => {

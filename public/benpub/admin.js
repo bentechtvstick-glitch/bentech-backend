@@ -185,7 +185,7 @@ function sgOpen(id, keep) {
   { const sp = +(s.ticker?.speed || 5); $("#sgTkSpeed").value = sp <= 3 ? "3" : sp >= 8 ? "8" : "5"; }
   tkMsgs = tkSplit(s.ticker?.text || ""); tkRender();
   sg.zone = { side: "right", width: 30, effect: "up", ...(s.zone || {}), items: ((s.zone && s.zone.items) || []).map((x) => ({ ...x })) };
-  sgFollowFill(s); setTimeout(sgLogRender); $("#sgSplit").checked = s.layout === "split"; $("#sgZSide").value = sg.zone.side; $("#sgZEff").value = sg.zone.effect; $("#sgZW").value = sg.zone.width; $("#sgZWv").textContent = sg.zone.width + "%"; sgRenderZone();
+  sgFollowFill(s); setTimeout(sgLogRender); $("#sgTkOld").open = false; $("#sgSplit").checked = s.layout === "split"; $("#sgZSide").value = sg.zone.side; $("#sgZEff").value = sg.zone.effect; $("#sgZW").value = sg.zone.width; $("#sgZWv").textContent = sg.zone.width + "%"; sgRenderZone();
   sg.items = (s.items || []).map((x) => ({ ...x })); sgRenderItems(); sgRenderList();
   $("#sgPvCard").hidden = false; if (!keep) sgPvReset(); else sgPvFollow();
   if (!keep) { setMsg($("#sgEdMsg"), ""); $("#sgEd").scrollIntoView({ behavior: "smooth", block: "start" }); }
@@ -328,6 +328,18 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   });
   $("#sgTkList").addEventListener("input", (e) => { const i = e.target.dataset.tki; if (i === undefined) return; tkMsgs[+i] = e.target.value; tkSync(); tkInfo(); sg.dirty = true; });
   $("#sgTkOn").addEventListener("change", tkInfo);
+  // ↩ Ansyen ticker yo (istwa + kopi otomatik)
+  let tkOld = [];
+  $("#sgTkOld").addEventListener("toggle", async () => {
+    if (!$("#sgTkOld").open || !sg.cur) return; const box = $("#sgTkOldList"); box.textContent = t("Ap chèche…");
+    try { const r = await api("GET", "/signage/screens/" + encodeURIComponent(sg.cur) + "/old-tickers"); tkOld = r.tickers || [];
+      box.innerHTML = tkOld.length ? tkOld.map((o, i) => `<div class="tk-old"><div><b>${esc(new Date(o.at).toLocaleString())}</b> · ${esc(o.from === "backup" ? t("kopi otomatik") : t("istwa"))} · ${esc(t("{0} mesaj", tkSplit(o.text).length))}</div><div class="tk-oldtx">${esc(tkSplit(o.text).join("  •  "))}</div><button class="btn small" type="button" data-tkold="${i}">${esc(t("Mete l nan editè a"))}</button></div>`).join("")
+        : esc(t("Pa jwenn okenn ansyen ticker pou ekran sa a. (Istwa a kòmanse jodi a; kopi otomatik yo fèt yon fwa pa jou si sèvè a pèmèt li.)"));
+    } catch (e) { box.textContent = e.message; }
+  });
+  $("#sgTkOldList").addEventListener("click", (e) => { const b = e.target.closest("[data-tkold]"); if (!b) return; const o = tkOld[+b.dataset.tkold]; if (!o) return;
+    tkMsgs = tkSplit(o.text); $("#sgTkOn").checked = true; tkRender(); sg.dirty = true; $("#sgTkList").scrollIntoView({ behavior: "smooth", block: "center" });
+    setMsg($("#sgEdMsg"), "Ansyen ticker a nan editè a. Klike Sove pou remete l sou TV a.", true); });
   $("#sgTkList").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
     if (d.tkdel !== undefined) tkMsgs.splice(+d.tkdel, 1);
     else if (d.tkup !== undefined) { const i = +d.tkup; [tkMsgs[i - 1], tkMsgs[i]] = [tkMsgs[i], tkMsgs[i - 1]]; }
