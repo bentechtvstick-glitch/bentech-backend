@@ -113,7 +113,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   let adminHtml = null;
   app.get(["/benpub/admin", "/benpub/admin/"], (req, res) => {
     try { adminHtml ||= fs.readFileSync(path.join(pub, "admin.html"), "utf8").replace(/(\/benpub\/admin(?:-i18n)?\.(?:js|css))"/g, `$1?v=${BUILD}"`)
-      .replace("<b>BenPub · Admin</b>", `<b>BenPub · Admin</b><small class="bp-build" title="${BUILT_AT.toISOString()}">v ${BUILD}</small>`); }
+      .replace("<b>BenPub · Admin</b>", `<b>BenPub · Admin</b><small class="bp-build" title="${BUILD}">${BUILT_AT.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>`); }
     catch { return res.sendFile(path.join(pub, "admin.html")); }
     res.set("Cache-Control", "no-cache").type("html").send(adminHtml);
   });
