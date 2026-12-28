@@ -868,6 +868,8 @@ window.BENPUB_I18N = {
   "Mete l nan editè a": ["Put it in the editor", "Mettre dans l’éditeur", "Poner en el editor"],
   "Pa jwenn okenn ansyen ticker pou ekran sa a. (Istwa a kòmanse jodi a; kopi otomatik yo fèt yon fwa pa jou si sèvè a pèmèt li.)": ["No previous ticker found for this screen. (History starts today; automatic backups run once a day if the server allows it.)", "Aucun ancien bandeau trouvé. (L’historique commence aujourd’hui ; les sauvegardes automatiques ont lieu une fois par jour si le serveur le permet.)", "No se encontró ninguna cinta anterior. (El historial empieza hoy; las copias automáticas se hacen una vez al día si el servidor lo permite.)"],
   "Ansyen ticker a nan editè a. Klike Sove pou remete l sou TV a.": ["The old ticker is in the editor. Click Save to put it back on the TV.", "L’ancien bandeau est dans l’éditeur. Cliquez Enregistrer pour le remettre sur la TV.", "La cinta anterior está en el editor. Pulse Guardar para volver a ponerla en la TV."],
+  "Transparans": ["Transparency", "Transparence", "Transparencia"],
+  "Logo BenPub: transparans": ["BenPub logo: transparency", "Logo BenPub : transparence", "Logo BenPub: transparencia"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

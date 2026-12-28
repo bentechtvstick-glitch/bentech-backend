@@ -167,7 +167,7 @@ function apply(c) {
   if (c.lang && TXA[c.lang]) T = TXA[c.lang]; else if (!c.lang) T = TX || T; // lang panel la chwazi pou ekran sa a
   const old = cfg; cfg = c; store.set("bp_cfg", JSON.stringify(c));
   $("#rot").classList.toggle("portrait", c.orientation === "portrait");
-  $("#logo").hidden = c.logo === false;
+  $("#logo").hidden = c.logo === false; $("#logo").style.opacity = (c.logoOp ?? 92) / 100; $("#logo").style.height = (11 * (c.logoSz ?? 100) / 100) + "%";
   const tk = c.ticker && c.ticker.text;
   $("#tk").hidden = !tk; if (tk) { $("#tk").style.background = c.ticker.color || "#d4a017"; const d = $("#tk div"); if (d.textContent !== c.ticker.text) d.textContent = c.ticker.text; d.style.setProperty("--tks", Math.max(8, 60 - (c.ticker.speed || 5) * 5) + "s"); }
   $("#rot").classList.toggle("hastk", !!tk); $("#prog").style.bottom = tk ? "7.5%" : "0"; $("#prog").hidden = c.progress === false; zoneApply(c);

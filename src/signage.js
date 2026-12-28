@@ -61,7 +61,7 @@ export function guessType(url) {
   return "web";
 }
 
-const LOGGED = ["name", "business", "city", "orientation", "lang", "clock", "weather", "ticker", "community", "logo", "progress", "date", "transition", "items", "layout", "zone", "blocked", "follow"];
+const LOGGED = ["name", "business", "city", "orientation", "lang", "clock", "weather", "ticker", "community", "logo", "logoOp", "logoSz", "progress", "date", "transition", "items", "layout", "zone", "blocked", "follow"];
 function cleanScreen(s, b, by = "") {
   const tkBefore = JSON.stringify(s.ticker || null);
   const before = by ? Object.fromEntries(LOGGED.map((k) => [k, JSON.stringify(s[k] ?? null)])) : null;
@@ -81,6 +81,8 @@ function cleanScreen(s, b, by = "") {
   }
   if (b.community !== undefined) s.community = { on: !!b.community?.on, every: num(b.community?.every, 3, 1, 20), qr: !!b.community?.qr };
   if (b.logo !== undefined) s.logo = b.logo !== false;
+  if (b.logoOp !== undefined) s.logoOp = num(b.logoOp, 92, 10, 100); // transparans logo a (pou l pa kache sa k sou ekran an)
+  if (b.logoSz !== undefined) s.logoSz = num(b.logoSz, 100, 50, 150);
   if (b.progress !== undefined) s.progress = b.progress !== false;
   if (b.date !== undefined) s.date = b.date !== false;
   if (b.transition !== undefined) s.transition = TRANSITIONS.includes(b.transition) ? b.transition : "fade";
@@ -162,14 +164,14 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   const leaderOf = (s) => { let cur = s; const seen = new Set([s.id]);
     for (let i = 0; i < 5 && cur.follow; i++) { const nx = byId(cur.follow); if (!nx || !nx.claimed || seen.has(nx.id)) break; seen.add(nx.id); cur = nx; }
     return cur; };
-  const SHARED = ["items", "zone", "layout", "ticker", "transition", "clock", "weather", "logo", "date", "progress", "community", "lang"];
+  const SHARED = ["items", "zone", "layout", "ticker", "transition", "clock", "weather", "logo", "date", "progress", "community", "lang", "logoOp", "logoSz"];
   const configFor = (s0) => {
     const L = leaderOf(s0), s = L === s0 ? s0 : { ...s0, ...Object.fromEntries(SHARED.map((k) => [k, L[k]])), city: s0.city || L.city };
     const posts = s.community?.on ? D().posts.filter((p) => p.on !== false && (p.status || "approved") === "approved" && (!p.screens?.length || p.screens.includes(s.id))) : [];
     const body = {
       id: s.id, name: s.name || "", business: s.business || "",
       orientation: s.orientation || "landscape", lang: s.lang || "",
-      clock: s.clock !== false, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false,
+      clock: s.clock !== false, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false,
       weather: s.weather && s.city ? weatherFor(s.city) : null,
       ticker: s.ticker?.on && s.ticker.text ? s.ticker : null,
       items: (s.items || []).filter((i) => i.on !== false),
@@ -233,7 +235,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   // ---------------- Panel la ----------------
   const present = (s) => ({
     id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape", lang: s.lang || "", tkLog: s.tkLog || [], chLog: s.chLog || [],
-    follow: s.follow || "", clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
+    follow: s.follow || "", clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
     items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", updState: s.updState || "", ip: s.ip || "",
     online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "", createdAt: s.createdAt || 0,
   });
@@ -392,7 +394,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   });
 
   // ======================= Chanje tout ekran yo an menm tan =======================
-  const BULK = ["transition", "clock", "weather", "logo", "date", "progress", "ticker", "community", "orientation", "lang"];
+  const BULK = ["transition", "clock", "weather", "logo", "date", "progress", "ticker", "community", "orientation", "lang", "logoOp", "logoSz"];
   app.post("/api/signage/bulk", authenticate, (req, res) => {
     const set = req.body?.set || {}, ids = Array.isArray(req.body?.ids) ? req.body.ids : null, body = {};
     for (const k of BULK) if (set[k] !== undefined) body[k] = set[k];
