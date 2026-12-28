@@ -458,7 +458,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun showImage(it: Item) {
         player.stop(); hideMedia()
-        imageBlur.visibility = View.VISIBLE; image.visibility = View.VISIBLE; fx(image, it)
+        // Kijan foto a chita: tout foto a ak fon flou, plen ekran (koupe), oswa rale
+        image.scaleType = when (it.fit) { "fill" -> ImageView.ScaleType.CENTER_CROP; "stretch" -> ImageView.ScaleType.FIT_XY; else -> ImageView.ScaleType.FIT_CENTER }
+        imageBlur.visibility = if (it.fit == "fit") View.VISIBLE else View.GONE; image.visibility = View.VISIBLE; fx(image, it)
         // Yon ti kopi (48×27) ki agrandi = fon flou, menm sou ansyen Fire Stick (pa bezwen RenderEffect)
         images.enqueue(ImageRequest.Builder(this).data(it.url).target(imageBlur).size(48, 27).crossfade(false).build())
         images.enqueue(ImageRequest.Builder(this).data(it.url).target(image).size(1920, 1080)
@@ -503,14 +505,20 @@ class MainActivity : AppCompatActivity() {
 
     /** Efè slideshow ant chak atik (panel la chwazi l): fondi, glise, zoom dousman, oswa anyen. */
     private fun fx(v: View, it: Item) {
-        v.animate().cancel(); v.alpha = 1f; v.translationX = 0f; v.scaleX = 1f; v.scaleY = 1f
-        when (cfg?.transition ?: "fade") {
+        val bs = if (v === image && it.type == "image" && it.fit == "fit") it.size / 100f else 1f // gwosè foto a sou ekran an
+        v.animate().cancel(); v.alpha = 1f; v.translationX = 0f; v.translationY = 0f; v.scaleX = bs; v.scaleY = bs
+        val dec = android.view.animation.DecelerateInterpolator()
+        val h = (stage.height.takeIf { x -> x > 0 } ?: 1080).toFloat()
+        when (it.fx.ifEmpty { cfg?.transition ?: "fade" }) {
             "fade" -> { v.alpha = 0f; v.animate().alpha(1f).setDuration(600).start() }
-            "slide" -> { v.translationX = (stage.width.takeIf { w -> w > 0 } ?: 1920).toFloat(); v.animate().translationX(0f).setDuration(650).setInterpolator(android.view.animation.DecelerateInterpolator()).start() }
+            "slide" -> { v.translationX = (stage.width.takeIf { w -> w > 0 } ?: 1920).toFloat(); v.animate().translationX(0f).setDuration(650).setInterpolator(dec).start() }
+            "up" -> { v.translationY = h; v.animate().translationY(0f).setDuration(650).setInterpolator(dec).start() }
+            "down" -> { v.translationY = -h; v.animate().translationY(0f).setDuration(650).setInterpolator(dec).start() }
+            "zoomin" -> { v.alpha = 0f; v.scaleX = bs * 0.6f; v.scaleY = bs * 0.6f; v.animate().alpha(1f).scaleX(bs).scaleY(bs).setDuration(650).setInterpolator(dec).start() }
             "zoom" -> { v.alpha = 0f; v.animate().alpha(1f).setDuration(600).start(); if (v === image) kenBurns(v, it) }
         }
     }
-    private fun kenBurns(v: View, it: Item) { v.animate().cancel(); v.scaleX = 1.02f; v.scaleY = 1.02f; v.animate().scaleX(1.12f).scaleY(1.12f).setDuration((it.durationSec + 8) * 1000L).setInterpolator(android.view.animation.DecelerateInterpolator()).start() }
+    private fun kenBurns(v: View, it: Item) { val bs = if (it.fit == "fit") it.size / 100f else 1f; v.animate().cancel(); v.scaleX = 1.02f * bs; v.scaleY = 1.02f * bs; v.animate().scaleX(1.12f * bs).scaleY(1.12f * bs).setDuration((it.durationSec + 8) * 1000L).setInterpolator(android.view.animation.DecelerateInterpolator()).start() }
 
     /** Prepare imaj pwochen an davans pou l parèt san tann. */
     private fun prefetch() {

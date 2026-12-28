@@ -11,6 +11,7 @@ data class Item(
     val startDate: String, val endDate: String, val mute: Boolean, val community: Boolean = false,
     val text: String = "", val color: Int = 0xFFE11D48.toInt(), val bg: String = "",
     val lk: String = "", val caption: String = "",
+    val fit: String = "fit", val size: Int = 100, val fx: String = "",
 ) {
     /** Èske atik la dwe pase kounye a (jou, lè, dat)? Lè TV a se lè lokal biznis la. */
     fun activeAt(c: Calendar): Boolean {
@@ -40,6 +41,7 @@ data class Item(
                 o.optString("text"), runCatching { android.graphics.Color.parseColor(o.optString("color", "#e11d48")) }.getOrDefault(0xFFE11D48.toInt()),
                 o.optString("bg").takeIf { it.startsWith("http") } ?: "",
                 o.optString("lk"), o.optString("caption"),
+                o.optString("fit", "fit").ifEmpty { "fit" }, o.optInt("size", 100).coerceIn(40, 100), o.optString("fx"),
             )
         }
     }
