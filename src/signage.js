@@ -164,13 +164,13 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   const leaderOf = (s) => { let cur = s; const seen = new Set([s.id]);
     for (let i = 0; i < 5 && cur.follow; i++) { const nx = byId(cur.follow); if (!nx || !nx.claimed || seen.has(nx.id)) break; seen.add(nx.id); cur = nx; }
     return cur; };
-  const SHARED = ["items", "zone", "layout", "ticker", "transition", "clock", "weather", "logo", "date", "progress", "community", "lang", "logoOp", "logoSz"];
+  const SHARED = ["items", "zone", "layout", "ticker", "transition", "clock", "weather", "logo", "date", "progress", "community", "logoOp", "logoSz"];
   const configFor = (s0) => {
     const L = leaderOf(s0), s = L === s0 ? s0 : { ...s0, ...Object.fromEntries(SHARED.map((k) => [k, L[k]])), city: s0.city || L.city };
     const posts = s.community?.on ? D().posts.filter((p) => p.on !== false && (p.status || "approved") === "approved" && (!p.screens?.length || p.screens.includes(s.id))) : [];
     const body = {
       id: s.id, name: s.name || "", business: s.business || "",
-      orientation: s.orientation || "landscape", lang: s.lang || "",
+      orientation: s.orientation || "landscape", lang: s0.lang || L.lang || "", // lang ekran sa a si l genyen youn, sinon lang ekran prensipal la
       clock: s.clock !== false, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false,
       weather: s.weather && s.city ? weatherFor(s.city) : null,
       ticker: s.ticker?.on && s.ticker.text ? s.ticker : null,
