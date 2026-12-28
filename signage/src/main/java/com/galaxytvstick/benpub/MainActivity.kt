@@ -524,6 +524,9 @@ class MainActivity : AppCompatActivity() {
         val white = it.color == Color.WHITE
         textBox.setBackgroundColor(it.color)
         cardStripe.setBackgroundColor(if (white) 0xFFC8102E.toInt() else it.color)
+        (card.background as? android.graphics.drawable.GradientDrawable)?.setColor(it.cb)
+        cardTitle.setTextColor(it.tc); cardBody.setTextColor(it.tc)
+        val sub = (it.tc and 0x00FFFFFF) or 0xB3000000.toInt(); cardLk.setTextColor(sub); cardBy.setTextColor((it.tc and 0x00FFFFFF) or 0x99000000.toInt())
         (card.layoutParams as FrameLayout.LayoutParams).apply { width = (w * 0.46f).toInt().coerceAtMost((900 * dp).toInt()); marginStart = (w * 0.06f).toInt() }
         val pad = (w * 0.034f).toInt(); (cardTitle.parent as View).setPadding(pad, pad, pad, (pad * 0.8f).toInt())
         cardTitle.setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.046f); cardTitle.text = it.title; cardTitle.visibility = if (it.title.isBlank()) View.GONE else View.VISIBLE
@@ -534,7 +537,7 @@ class MainActivity : AppCompatActivity() {
         val by = it.business.ifBlank { cfg?.business ?: "" }
         cardBy.setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.011f); cardBy.setPadding(0, (w * 0.012f).toInt(), 0, 0)
         @Suppress("DEPRECATION")
-        cardBy.text = if (by.isNotBlank()) android.text.Html.fromHtml(tvRes().getString(R.string.posted_by, "<b><font color='#15161a'>" + android.text.TextUtils.htmlEncode(by) + "</font></b>")) else ""
+        cardBy.text = if (by.isNotBlank()) android.text.Html.fromHtml(tvRes().getString(R.string.posted_by, "<b><font color='" + String.format("#%06X", it.tc and 0xFFFFFF) + "'>" + android.text.TextUtils.htmlEncode(by) + "</font></b>")) else ""
         cardBy.visibility = if (by.isBlank()) View.GONE else View.VISIBLE
         (cardBy.parent as LinearLayout).getChildAt(3).visibility = cardBy.visibility
         card.requestLayout()
