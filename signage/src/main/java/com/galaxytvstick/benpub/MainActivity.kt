@@ -508,7 +508,7 @@ class MainActivity : AppCompatActivity() {
         // Yon ti kopi (48×27) ki agrandi = fon flou, menm sou ansyen Fire Stick (pa bezwen RenderEffect)
         images.enqueue(ImageRequest.Builder(this).data(it.url).target(imageBlur).size(48, 27).crossfade(false).build())
         images.enqueue(ImageRequest.Builder(this).data(it.url).target(image).size(1920, 1080)
-            .listener(onError = { _, _ -> later(2) }).build())
+            .listener(onError = { _, _ -> later(2) }, onSuccess = { _, r -> if (it.fit == "fill") cropAt(r.drawable, it) }).build())
         if (it.caption.isNotBlank()) {
             val w = stage.width.takeIf { x -> x > 0 } ?: resources.displayMetrics.widthPixels
             caption.text = it.caption; caption.setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.036f)
@@ -551,6 +551,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Efè slideshow ant chak atik (panel la chwazi l): fondi, glise, zoom dousman, oswa anyen. */
+    /** «Plen ekran»: koupe foto a, men kenbe pati panel la chwazi (↔ ↕) olye toujou koupe nan mitan. */
+    private fun cropAt(d: android.graphics.drawable.Drawable, it: Item) {
+        val vw = image.width.toFloat().takeIf { x -> x > 0 } ?: return; val vh = image.height.toFloat().takeIf { x -> x > 0 } ?: return
+        val dw = d.intrinsicWidth.toFloat().takeIf { x -> x > 0 } ?: return; val dh = d.intrinsicHeight.toFloat().takeIf { x -> x > 0 } ?: return
+        val sc = maxOf(vw / dw, vh / dh)
+        val m = android.graphics.Matrix(); m.setScale(sc, sc); m.postTranslate((vw - dw * sc) * it.px / 100f, (vh - dh * sc) * it.py / 100f)
+        image.scaleType = ImageView.ScaleType.MATRIX; image.imageMatrix = m
+    }
+
     /** Gwosè foto a sou ekran an: «Tout foto a» × gwosè %, × zoom. */
     private fun baseScale(it: Item) = (if (it.fit == "fit") it.size / 100f else 1f) * (it.zoom / 100f)
 
