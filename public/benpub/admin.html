@@ -49,6 +49,7 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
             <div class="sg-pvcorner" id="sgPvCorner"><b id="sgPvClock"></b><span id="sgPvWx"></span></div>
             <div class="sg-pvbarp" id="sgPvProg"><i></i></div>
             <div class="sg-pvtk" id="sgPvTk"><div><span id="sgPvTkTxt"></span></div></div>
+            <div class="sg-pvqr" id="sgPvQr" hidden><div class="q"></div><span></span></div>
             <div class="sg-pvidle" id="sgPvIdle"></div>
           </div></div>
           <div class="sg-pvbar">
@@ -99,6 +100,7 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
             <label class="inline"><span class="sw"><input type="checkbox" id="sgDate"><i></i></span> Jou ak dat</label>
             <label class="inline"><span class="sw"><input type="checkbox" id="sgProg"><i></i></span> Ba pwogrè</label>
             <label class="inline"><span class="sw"><input type="checkbox" id="sgComm"><i></i></span> Anons kominote, 1 chak <input type="number" id="sgEvery" min="1" max="20" value="3" style="width:64px"> atik</label>
+            <label class="inline"><span class="sw"><input type="checkbox" id="sgQr"><i></i></span> 📱 Kòd QR pou moun poste anons (anba adwat)</label>
           </div>
           </div>
           <div class="sgsec"><div class="sgsec-h"><h3>Ekran divize an 2</h3></div>
@@ -143,6 +145,14 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
       </div>
       <div class="card" style="margin-top:20px">
         <div class="cardhead"><h2>Anons kominote</h2><span class="note">Yon biznis poste yon anons, li pase sou ekran tout lòt biznis ki limen «Anons kominote».</span></div>
+        <details class="pp-box" id="ppBox"><summary>📱 Moun nan kominote a ka poste (kòd QR sou TV a)</summary>
+          <p class="note">Nenpòt moun ka voye yon anons depi paj sa a, san kont. Chak anons rete «Ap tann» jiskaske w apwouve l anba a. Pou kòd QR la parèt sou yon TV, limen «Kòd QR pou moun poste» nan seksyon Aparans ekran an.</p>
+          <label class="inline"><span class="sw"><input type="checkbox" id="ppOn" checked><i></i></span> Paj piblik la louvri</label>
+          <div class="row2"><div class="field"><label for="ppCta">Tèks bò kòd QR la sou TV a</label><input type="text" id="ppCta" maxlength="60" placeholder="📱 Poste anons ou isit"></div>
+            <div class="field"><label for="ppNote">Nòt sou paj la (si w vle)</label><input type="text" id="ppNote" maxlength="300" placeholder="Egz: Pa gen pwomosyon alkòl. Nou apwouve nan 24 è."></div></div>
+          <div class="inline" style="flex-wrap:wrap;gap:8px"><code id="ppLink"></code><button class="btn small" type="button" id="ppCopy">📋 Kopye lyen an</button><a class="btn small" id="ppOpen" target="_blank" rel="noopener">↗ Louvri paj la</a><button class="btn small primary" type="button" id="ppSave">Sove</button></div>
+          <div class="msg" id="ppMsg"></div>
+        </details>
         <div class="sg-additem">
           <input type="text" id="sgPBiz" maxlength="60" placeholder="Biznis ki poste a" style="width:180px">
           <input type="url" id="sgPUrl" maxlength="600" placeholder="Lyen imaj, videyo, paj web oswa YouTube" style="flex:1;min-width:220px">
@@ -215,6 +225,7 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
     </main>
 </div>
 <div class="toast" id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="/benpub/admin-i18n.js"></script>
 <script src="/benpub/admin.js"></script>
 </body></html>

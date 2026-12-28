@@ -132,13 +132,23 @@ function tkRender() {
     <button class="btn small" type="button" data-tkup="${i}" title="${esc(t("Monte"))}"${i ? "" : " disabled"}>↑</button><button class="btn small" type="button" data-tkdn="${i}" title="${esc(t("Desann"))}"${i < tkMsgs.length - 1 ? "" : " disabled"}>↓</button><button class="btn small" type="button" data-tkdel="${i}" title="${esc(t("Efase"))}">✕</button></div>`).join("");
   tkSync();
 }
+/** Kòd QR (SVG) — bibliyotèk qrcode-generator (cdnjs). */
+const qrSvg = (txt) => { try { const q = qrcode(0, "M"); q.addData(txt); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { return ""; } };
+const PP_URL = (id) => location.origin + "/benpub/post" + (id ? "?s=" + encodeURIComponent(id) : "");
+let ppData = { on: true, cta: "📱 Poste anons ou isit", note: "" };
+function sgPvQr() {
+  const b = $("#sgPvQr"); if (!b) return; const on = $("#sgQr").checked && ppData.on !== false && !!sg.cur;
+  b.hidden = !on; if (!on) return;
+  const url = PP_URL(sg.cur); if (b.dataset.u !== url) { b.dataset.u = url; b.querySelector(".q").innerHTML = qrSvg(url); }
+  b.querySelector("span").textContent = ppData.cta || t("📱 Poste anons ou isit");
+}
 function sgOpen(id, keep) {
   const s = sg.screens.find((x) => x.id === id); if (!s) return;
   sg.cur = id; sg.dirty = false; $("#sgEd").hidden = false;
   $("#sgEdTitle").textContent = s.name || s.id; sgState();
   $("#sgName").value = s.name || ""; $("#sgBiz").value = s.business || ""; $("#sgCity").value = s.city || ""; $("#sgOrient").value = s.orientation || "landscape"; $("#sgTrans").value = s.transition || "fade";
   $("#sgClock").checked = s.clock !== false; $("#sgWx").checked = !!s.weather; $("#sgLogo").checked = s.logo !== false; $("#sgDate").checked = s.date !== false; $("#sgProg").checked = s.progress !== false;
-  $("#sgComm").checked = s.community?.on !== false; $("#sgEvery").value = s.community?.every || 3;
+  $("#sgComm").checked = s.community?.on !== false; $("#sgEvery").value = s.community?.every || 3; $("#sgQr").checked = !!s.community?.qr;
   $("#sgTkOn").checked = !!s.ticker?.on; $("#sgTk").value = s.ticker?.text || ""; $("#sgTkColor").value = s.ticker?.color || "#d4a017";
   { const sp = +(s.ticker?.speed || 5); $("#sgTkSpeed").value = sp <= 3 ? "3" : sp >= 8 ? "8" : "5"; }
   tkMsgs = tkSplit(s.ticker?.text || ""); tkRender();
@@ -162,6 +172,7 @@ function sgItemHtml(it, i, kind) {
         <input type="text" data-f="title" value="${esc(it.title || "")}" placeholder="${esc(t("Tit (opsyonèl)"))}">
         <label class="inline" title="${esc(t("Konbyen segonn li rete sou ekran an"))}"><input type="number" data-f="durationSec" min="3" max="3600" value="${+it.durationSec || 10}"> s</label>
         <label class="inline"><span class="sw"><input type="checkbox" data-f="on"${it.on !== false ? " checked" : ""}><i></i></span></label></div>
+      ${kind === "p" && it.by === "public" ? `<div class="sg-from">📱 ${esc(t("Moun nan kominote a"))}${it.contact ? " · " + esc(it.contact) : ""}${it.from ? " · " + esc(t("depi ekran {0}", sgName(it.from))) : ""}${it.postedAt ? " · " + esc(new Date(it.postedAt).toLocaleString()) : ""}${it.type === "image" && it.text ? `<br>${esc(it.text)}` : ""}</div>` : ""}
       ${it.type === "text" ? `<textarea data-f="text" maxlength="400" rows="2" placeholder="${esc(t("Mesaj la (egz: Pote yon plat pou pataje. Tout fanmi yo envite.)"))}">${esc(it.text || "")}</textarea>
       <input type="text" data-f="lk" maxlength="120" value="${esc(it.lk || "")}" placeholder="${esc(t("Sit, telefòn oswa adrès (si ou vle)"))}">
       <div class="l1"><span class="sg-sw">${SG_COLORS.map(([c, l]) => `<button type="button" data-sgcol="${c}" title="${esc(t(l))}" style="background:${c}"${(it.color || "").toLowerCase() === c ? ' class="on"' : ""}></button>`).join("")}</span><label class="inline" title="${esc(t("Koulè"))}"><input type="color" data-f="color" value="${esc(it.color || "#e11d48")}" style="width:42px;height:32px;padding:2px"></label>
@@ -265,6 +276,14 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
       ["#sgCode", "#sgNewName", "#sgNewBiz", "#sgNewCity"].forEach((x) => ($(x).value = "")); $("#sgNewCopy").value = ""; $("#sgNewAcc").value = ""; await sgAfterClaim(r); } catch (e) { toast(e.message); }
   });
   $("#sgFollow").addEventListener("change", () => { sg.dirty = true; sgFollowNote(); });
+  $("#sgQr").addEventListener("change", () => { sg.dirty = true; sgPvQr(); });
+  // ---- Paj piblik pou moun poste ----
+  const ppPaint = () => { $("#ppOn").checked = ppData.on !== false; $("#ppCta").value = ppData.cta || ""; $("#ppNote").value = ppData.note || ""; $("#ppLink").textContent = PP_URL(""); $("#ppOpen").href = PP_URL(""); };
+  api("GET", "/signage/publicpost").then((r) => { ppData = r.publicPost || ppData; ppPaint(); sgPvQr(); }).catch(() => ppPaint());
+  $("#ppCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(PP_URL("")); toast(t("Lyen an kopye!")); } catch { prompt(t("Kopye lyen an:"), PP_URL("")); } });
+  $("#ppSave").addEventListener("click", async () => {
+    try { const r = await api("PUT", "/signage/publicpost", { on: $("#ppOn").checked, cta: $("#ppCta").value.trim(), note: $("#ppNote").value.trim() }); ppData = r.publicPost; ppPaint(); sgPvQr(); setMsg($("#ppMsg"), "✓ Sove.", true); } catch (e) { setMsg($("#ppMsg"), e.message); }
+  });
   $("#sgTkList").addEventListener("input", (e) => { const i = e.target.dataset.tki; if (i === undefined) return; tkMsgs[+i] = e.target.value; tkSync(); sg.dirty = true; });
   $("#sgTkList").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
     if (d.tkdel !== undefined) tkMsgs.splice(+d.tkdel, 1);
@@ -296,7 +315,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     if (!sg.cur) return;
     const body = { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, transition: $("#sgTrans").value,
       clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked, date: $("#sgDate").checked, progress: $("#sgProg").checked,
-      community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3 },
+      community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3, qr: $("#sgQr").checked },
       ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), speed: +$("#sgTkSpeed").value, color: $("#sgTkColor").value }, items: sg.items,
       follow: $("#sgFollow").value,       layout: $("#sgSplit").checked ? "split" : "full", zone: { side: $("#sgZSide").value, width: +$("#sgZW").value, effect: $("#sgZEff").value, items: sg.zone.items } };
     try { setMsg($("#sgEdMsg"), "Ap sove…", true); const r = await api("PATCH", "/signage/screens/" + encodeURIComponent(sg.cur), body);
@@ -465,6 +484,7 @@ function sgPvOverlay() {
   $("#sgPvWx").textContent = $("#sgWx").checked && $("#sgCity").value.trim() ? "⛅ " + $("#sgCity").value.trim() : "";
   if (!$("#sgPvClock").textContent && !$("#sgPvWx").textContent) $("#sgPvCorner").style.display = "none"; else $("#sgPvCorner").style.display = "";
   const tk = $("#sgTkOn").checked && $("#sgTk").value.trim();
+  sgPvQr();
   $("#sgPvTk").hidden = !tk; $("#sgPvProg").style.bottom = tk ? "7.5%" : "0"; $("#sgPvZone").style.bottom = tk ? "7.5%" : "0"; $("#sgPvTk").style.background = $("#sgTkColor").value;
   if (tk && $("#sgPvTkTxt").textContent !== $("#sgTk").value.trim()) $("#sgPvTkTxt").textContent = $("#sgTk").value.trim();
 }

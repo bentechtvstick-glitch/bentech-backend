@@ -10,7 +10,8 @@ import fs from "node:fs";
 import { fetchWeather } from "./graphics.js";
 import { createNotifier } from "./notify.js";
 
-const ONLINE_MS = 75_000;   // TV a tcheke panel la chak 20 s
+const ONLINE_MS = 75_000;
+const PUBLIC_BASE = (process.env.BENPUB_PUBLIC_URL || "https://panel.galaxytvstick.net").replace(/\/+$/, "");   // TV a tcheke panel la chak 20 s
 const TYPES = ["image", "video", "web", "youtube", "text"];
 const TRANSITIONS = ["fade", "slide", "zoom", "none"];
 const DAYS = [0, 1, 2, 3, 4, 5, 6]; // 0 = dimanch
@@ -65,7 +66,7 @@ function cleanScreen(s, b) {
   if (b.clock !== undefined) s.clock = !!b.clock;
   if (b.weather !== undefined) s.weather = !!b.weather;
   if (b.ticker !== undefined) s.ticker = { on: !!b.ticker?.on, text: str(b.ticker?.text, 500), speed: num(b.ticker?.speed, 5, 1, 10), color: /^#[0-9a-f]{6}$/i.test(b.ticker?.color || "") ? b.ticker.color : "#d4a017" };
-  if (b.community !== undefined) s.community = { on: !!b.community?.on, every: num(b.community?.every, 3, 1, 20) };
+  if (b.community !== undefined) s.community = { on: !!b.community?.on, every: num(b.community?.every, 3, 1, 20), qr: !!b.community?.qr };
   if (b.logo !== undefined) s.logo = b.logo !== false;
   if (b.progress !== undefined) s.progress = b.progress !== false;
   if (b.date !== undefined) s.date = b.date !== false;
@@ -157,7 +158,9 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       weather: s.weather && s.city ? weatherFor(s.city) : null,
       ticker: s.ticker?.on && s.ticker.text ? s.ticker : null,
       items: (s.items || []).filter((i) => i.on !== false),
-      community: posts.length ? { every: s.community.every || 3, items: posts } : null,
+      community: posts.length ? { every: s.community.every || 3, items: posts.map(({ contact, from, ...p }) => p) } : null,
+      // Kòd QR sou TV a: moun nan kominote a eskane l pou voye yon anons (apwobasyon admin anvan l parèt)
+      qr: s.community?.qr && D().publicPost?.on !== false ? { url: `${PUBLIC_BASE}/benpub/post?s=${encodeURIComponent(s0.id)}`, text: D().publicPost?.cta || "📱 Poste anons ou isit" } : null,
       ...broadcastFor(s),
       zone: s.layout === "split" && (s.zone?.items || []).some((i) => i.on !== false) ? { ...s.zone, items: s.zone.items.filter((i) => i.on !== false) } : null,
       blocked: !!s.blocked,
@@ -312,6 +315,8 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       it.status = ["pending", "approved", "rejected"].includes(p.status) ? p.status : "approved";
       if (p.by) it.by = str(p.by, 20);
       if (p.postedAt) it.postedAt = +p.postedAt || 0;
+      if (p.contact) it.contact = str(p.contact, 120);
+      if (p.from) it.from = str(p.from, 20);
       return it;
     }).filter(Boolean);
     save(); res.json({ ok: true, posts: D().posts });
@@ -530,10 +535,12 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   });
   /** Foto oswa videyo biznis la voye depi telefòn li (maks 60 MB). */
   const TYPES_UP = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
-  app.post("/api/benpub/media", biz, (req, res) => {
+  app.post("/api/benpub/media", biz, (req, res) => upload(req, res, 60, false));
+  /** Sove yon fichye ki vini dirèk nan kò demann lan. */
+  function upload(req, res, mb, imagesOnly) {
     const ext = TYPES_UP[String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase()];
-    if (!ext) return res.status(400).json({ ok: false, error: "Chwazi yon foto (JPG, PNG) oswa yon videyo (MP4, MOV)." });
-    const MAX = 60 * 1024 * 1024; if (Number(req.headers["content-length"] || 0) > MAX) return res.status(413).json({ ok: false, error: "Fichye a twò gwo (maks 60 MB)." });
+    if (!ext || (imagesOnly && !/^(png|jpg|gif|webp)$/.test(ext))) return res.status(400).json({ ok: false, error: imagesOnly ? "Chwazi yon foto (JPG oswa PNG)." : "Chwazi yon foto (JPG, PNG) oswa yon videyo (MP4, MOV)." });
+    const MAX = mb * 1024 * 1024; if (Number(req.headers["content-length"] || 0) > MAX) return res.status(413).json({ ok: false, error: `Fichye a twò gwo (maks ${mb} MB).` });
     try { fs.mkdirSync(mediaDir, { recursive: true }); } catch {}
     const name = `bp-${Date.now().toString(36)}-${rid(8)}.${ext}`, file = path.join(mediaDir, name), out = fs.createWriteStream(file);
     let size = 0, failed = false; const src = req.raw && typeof req.raw.pipe === "function" ? req.raw : req;
@@ -543,6 +550,45 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0];
       res.json({ ok: true, url: `${proto}://${req.headers.host}/media/${name}`, size }); });
     out.on("error", () => { if (!failed) { failed = true; res.status(500).json({ ok: false, error: "Pa ka sove fichye a." }); } });
+  }
+
+  // ---------------- Moun nan kominote a (paj piblik, san kont) ----------------
+  // Nenpòt moun ka voye yon anons depi kòd QR ki sou TV a. Li rete «Ap tann» jiskaske admin nan apwouve l.
+  const pubHits = new Map(); // IP → [kantite, depi]
+  const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+  const pubLimit = (req, max) => { const ip = ipOf(req), t = pubHits.get(ip) || [0, Date.now()]; if (Date.now() - t[1] > 3600_000) { t[0] = 0; t[1] = Date.now(); } t[0]++; pubHits.set(ip, t); return t[0] > max; };
+  app.get("/benpub/post", (req, res) => res.sendFile(path.join(pub, "post.html")));
+  app.get("/api/benpub/public/info", (req, res) => {
+    const pp = D().publicPost || {}, sc = byId(String(req.query.s || ""));
+    res.json({ ok: true, open: pp.on !== false, screen: sc && sc.claimed ? { name: sc.business || sc.name || "" } : null, note: pp.note || "" });
+  });
+  app.post("/api/benpub/public/media", (req, res) => {
+    if (D().publicPost?.on === false) return res.status(403).json({ ok: false, error: "Piblikasyon fèmen pou kounye a." });
+    if (pubLimit(req, 30)) return res.status(429).json({ ok: false, error: "Twòp fichye. Eseye ankò pita." });
+    upload(req, res, 12, true);
+  });
+  app.post("/api/benpub/public/posts", (req, res) => {
+    const pp = D().publicPost || {}; if (pp.on === false) return res.status(403).json({ ok: false, error: "Piblikasyon fèmen pou kounye a." });
+    const b = req.body || {};
+    if (b.website) return res.json({ ok: true }); // pyèj pou robo (chan kache)
+    if (pubLimit(req, 12)) return res.status(429).json({ ok: false, error: "Ou voye twòp anons. Eseye ankò pita." });
+    const name = str(b.name, 60), title = str(b.title, 80), text = str(b.text, 400), contact = str(b.contact, 120);
+    if (!name || !title) return res.status(400).json({ ok: false, error: "Mete non w ak yon tit." });
+    if (D().posts.filter((p) => p.by === "public" && p.status === "pending").length >= 100) return res.status(429).json({ ok: false, error: "Gen twòp anons k ap tann. Eseye ankò demen." });
+    const img = isUrl(b.url) && /\/media\/bp-/.test(b.url) ? str(b.url, 600) : ""; // sèlman foto ki voye isit la
+    const sc = byId(str(b.s, 20));
+    const it = cleanItem(img ? { type: "image", url: img, title, caption: text.slice(0, 120), business: name, durationSec: 10 }
+      : { type: "text", title, text, business: name, color: /^#[0-9a-f]{6}$/i.test(b.color || "") ? b.color : "#12355b", durationSec: 10 });
+    if (!it) return res.status(400).json({ ok: false, error: "Anons lan pa konplè." });
+    if (img && text) it.text = text; // admin nan wè tout mesaj la
+    Object.assign(it, { status: "pending", by: "public", postedAt: Date.now(), screens: [], contact, from: sc ? sc.id : "" });
+    D().posts.push(it); save(); auditLog("benpub-public-post", `${name} → ${title}`, "public");
+    res.status(201).json({ ok: true });
+  });
+  app.get("/api/signage/publicpost", authenticate, (req, res) => res.json({ ok: true, publicPost: { on: true, cta: "📱 Poste anons ou isit", note: "", ...(D().publicPost || {}) } }));
+  app.put("/api/signage/publicpost", authenticate, (req, res) => {
+    const b = req.body || {}; D().publicPost = { on: b.on !== false, cta: str(b.cta, 60) || "📱 Poste anons ou isit", note: str(b.note, 300) };
+    save(); res.json({ ok: true, publicPost: D().publicPost });
   });
 
   // Rapèl: 7 jou ak 1 jou anvan abònman yon biznis fini (sou telefòn ou si notifikasyon yo limen, ak nan panel la)
