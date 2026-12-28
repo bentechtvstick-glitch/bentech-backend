@@ -69,6 +69,7 @@ data class ScreenConfig(
     val zone: Zone? = null,
     val qr: Qr? = null,
     val lang: String = "",
+    val logoOp: Int = 92, val logoSz: Int = 100, // transparans ak gwosè logo a
 ) {
     companion object {
         fun parse(o: JSONObject): ScreenConfig {
@@ -89,6 +90,7 @@ data class ScreenConfig(
                 o.optJSONObject("zone")?.let { z -> Zone(z.optString("side") == "left", z.optInt("width", 30).coerceIn(20, 50), z.optString("effect", "up"), arr(z.optJSONArray("items"), false)) }?.takeIf { it.items.isNotEmpty() },
                 o.optJSONObject("qr")?.let { q -> Qr(q.optString("url"), q.optString("text")) }?.takeIf { it.url.startsWith("http") },
                 o.optString("lang").takeIf { it in setOf("ht", "en", "fr", "es") } ?: "",
+                o.optInt("logoOp", 92).coerceIn(10, 100), o.optInt("logoSz", 100).coerceIn(50, 150),
             )
         }
     }

@@ -444,6 +444,8 @@ class MainActivity : AppCompatActivity() {
         if (old?.portrait != c.portrait) layoutRotation()
         applyZone(c.zone); layoutZone()
         logoIv.visibility = if (c.logo) View.VISIBLE else View.GONE
+        logoIv.alpha = c.logoOp / 100f
+        (logoIv.layoutParams as FrameLayout.LayoutParams).let { lp -> val h = (80 * dp * c.logoSz / 100f).toInt(); if (lp.height != h) { lp.height = h; logoIv.layoutParams = lp } }
         updateClock()
         if (c.ticker != null) { tickerBar.setBackgroundColor(c.ticker.color); ticker.set(c.ticker.text, c.ticker.speed); tickerBar.visibility = View.VISIBLE }
         else tickerBar.visibility = View.GONE
