@@ -275,6 +275,8 @@ class MainActivity : AppCompatActivity() {
             slp.width = w - zw; slp.gravity = if (z.left) Gravity.END else Gravity.START
             zoneBox.visibility = View.VISIBLE
         }
+        // Ticker a rete anba sou tout lajè ekran an: zòn nan kanpe anlè l pou anyen pa kache dèyè l
+        zlp.bottomMargin = if (cfg?.ticker != null) (46 * resources.displayMetrics.density).toInt() else 0
         stage.layoutParams = slp; zoneBox.layoutParams = zlp
     }
 
@@ -399,7 +401,7 @@ class MainActivity : AppCompatActivity() {
     private fun applyCfg(c: ScreenConfig) {
         val old = cfg; cfg = c
         if (old?.portrait != c.portrait) layoutRotation()
-        applyZone(c.zone)
+        applyZone(c.zone); layoutZone()
         logoIv.visibility = if (c.logo) View.VISIBLE else View.GONE
         updateClock()
         if (c.ticker != null) { tickerBar.setBackgroundColor(c.ticker.color); ticker.set(c.ticker.text, c.ticker.speed); tickerBar.visibility = View.VISIBLE }
