@@ -173,6 +173,9 @@ function apply(c) {
   $("#rot").classList.toggle("hastk", !!tk); $("#prog").style.bottom = tk ? "7.5%" : "0"; $("#prog").hidden = c.progress === false; zoneApply(c);
   clock();
   const still = cur && [...(c.items || []), ...((c.community && c.community.items) || [])].some((x) => x.id === cur.id && x.url === cur.url);
+  // Yon atik ki fèk ajoute nan panel la (oswa yon nouvo anons pou tout ekran yo): montre l touswit
+  if (old) { const was = new Set((old.items || []).map((x) => x.id)), d = new Date(), o = (c.items || []).filter((x) => active(x, d));
+    const k = o.findIndex((x) => !was.has(x.id)); if (k >= 0) { own = k; since = 0; return next(); } }
   if (!still || !$("#cover").hidden || !old) next();
 }
 // Ekran divize: dezyèm zòn nan gen pwòp woulman pa l (monte, desann, oswa fondi)
