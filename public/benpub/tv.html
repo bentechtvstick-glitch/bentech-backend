@@ -22,8 +22,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-appl
 .txt.has .wash{background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 60%)}
 .card{position:relative;margin-left:6%;width:46%;max-width:900px;background:rgba(255,255,255,.94);color:#15161a;border-radius:1.2cqw;padding:3.4cqw;box-shadow:inset 0 .9cqw 0 var(--c,#c8102e),0 2cqw 5cqw rgba(0,0,0,.35)}
 .card h2{margin:0 0 1.6cqw;font-size:4.6cqw;line-height:1.03;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
-.card p{margin:0;font-size:2.3cqw;line-height:1.32;white-space:pre-line;overflow-wrap:anywhere}.card .lk{margin-top:2cqw;font-size:1.5cqw;font-weight:600;color:#4a4c53}
-.card small{display:block;margin-top:2.4cqw;padding-top:1.4cqw;border-top:1px solid #dcd8ce;font-size:1.1cqw;color:#6b6d74}.card small b{color:#15161a}
+.card p{margin:0;font-size:2.3cqw;line-height:1.32;white-space:pre-line;overflow-wrap:anywhere}.card .lk{margin-top:2cqw;font-size:1.5cqw;font-weight:600;color:inherit;opacity:.75}
+.card small{display:block;margin-top:2.4cqw;padding-top:1.4cqw;border-top:1px solid rgba(128,128,128,.35);font-size:1.1cqw;color:inherit;opacity:.7}.card small b{color:inherit}
 #rot.portrait .card{width:auto;margin:0 5%}
 #rot.hastk #zone{bottom:7.5%}#rot.hastk .cap{bottom:7.5%}#rot.hastk .tag{bottom:17%}
 .tag{position:absolute;bottom:10%;left:2%;background:rgba(0,0,0,.6);color:#f5c542;font-size:1.3cqw;padding:.3cqw .9cqw;border-radius:.8cqw}
@@ -122,7 +122,7 @@ function next() {
   else if (it.type === "video") h = `<video src="${esc(it.url)}" autoplay playsinline ${it.mute === false ? "" : "muted"}></video>`;
   else if (it.type === "youtube") h = `<iframe class="ytb" src="https://www.youtube.com/embed/${ytId(it.url)}?autoplay=1&mute=${it.mute === false ? 0 : 1}&controls=0&loop=1&playlist=${ytId(it.url)}&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>`;
   else if (it.type === "text") { const c = it.color || "#12355b", bar = c.toLowerCase() === "#ffffff" ? "#c8102e" : c, by = it.business || cfg.business || "";
-    h = `<div class="txt${it.bg ? " has" : ""}" style="position:absolute;inset:0;background:${esc(c)};--c:${esc(bar)}">${it.bg ? `<img class="bg kb" style="--kb:${dur + 8}s" src="${esc(it.bg)}" alt="">` : ""}<div class="wash"></div><div class="card"><h2>${esc(it.title || "")}</h2>${it.text ? `<p>${esc(it.text)}</p>` : ""}${it.lk ? `<div class="lk">${esc(it.lk)}</div>` : ""}${by ? `<small>${esc(T.by)} <b>${esc(by)}</b></small>` : ""}</div></div>`; }
+    h = `<div class="txt${it.bg ? " has" : ""}" style="position:absolute;inset:0;background:${esc(c)};--c:${esc(bar)}">${it.bg ? `<img class="bg kb" style="--kb:${dur + 8}s" src="${esc(it.bg)}" alt="">` : ""}<div class="wash"></div><div class="card" style="background:${esc(it.cb || "#ffffff")};color:${esc(it.tc || "#15161a")}"><h2>${esc(it.title || "")}</h2>${it.text ? `<p>${esc(it.text)}</p>` : ""}${it.lk ? `<div class="lk">${esc(it.lk)}</div>` : ""}${by ? `<small>${esc(T.by)} <b>${esc(by)}</b></small>` : ""}</div></div>`; }
   else h = `<iframe src="${esc(it.url)}"></iframe>`;
   if (it.community) h += `<span class="tag">${esc(it.business || "")}</span>`;
   el.innerHTML = h;
