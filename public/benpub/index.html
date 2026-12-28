@@ -159,7 +159,7 @@ function screenTab() {
       ${items.length ? items.map((it, i) => itemHtml(it, i, items.length, "i")).join("") : `<p class="note">${t("Ekran sa a poko gen anyen.")}</p>`}
     </div>
     <div class="box"><label style="display:flex;gap:10px;align-items:center;margin:0;color:var(--ink);font-size:16px"><input type="checkbox" id="tkOn" style="width:22px;height:22px"${ticker.on ? " checked" : ""}> ${t("Ticker anba ekran an")}</label>
-      <label>${t("Tèks ticker a")}</label><input id="tkTx" maxlength="500" value="${esc(ticker.text || "")}"></div>`;
+      <label>${t("Tèks ticker a")}</label><input id="tkTx" maxlength="3000" value="${esc(ticker.text || "")}"></div>`;
 }
 function postsTab() {
   const mine = me.posts || [];

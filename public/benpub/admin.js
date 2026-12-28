@@ -88,7 +88,7 @@ async function loadSg() {
     sg.pending = r.pending || []; if (sgPendOpen && !sg.pending.some((w) => w.code === sgPendOpen)) sgPendOpen = null;
     if (!$("#sgPending").contains(document.activeElement)) sgRenderPending();
     sgAddHook?.();
-    sgRenderList(); if (!sg.pDirty) sgRenderPosts(); sgAccHook?.(); if (!$("#flBox").contains(document.activeElement)) window.__flRender?.(); window.__wallRender?.();
+    sgRenderList(); if (!sg.pDirty) sgRenderPosts(); sgAccHook?.(); if (!$("#flBox").contains(document.activeElement)) window.__flRender?.(); window.__wallRender?.(); window.__bkTkFill?.();
     if (sg.cur && !sg.dirty) { const s = sg.screens.find((x) => x.id === sg.cur); if (s) sgOpen(s.id, true); }
     else if (sg.cur) sgState();
   } catch (e) { setMsg($("#sgMsg"), e.message); }
@@ -653,6 +653,13 @@ function sgPvFollow(force) {
     const render = () => { if (!m.length) m = [""]; $("#bkTkList").innerHTML = m.map((x, i) => `<div class="tk-row"><span class="n">${i + 1}</span><input type="text" maxlength="200" data-bki="${i}" value="${esc(x)}" placeholder="${esc(t("Egz: 🍔 Spesyal jodi a: 2 burger pou $10"))}">
       <button class="btn small" type="button" data-bkup="${i}"${i ? "" : " disabled"}>↑</button><button class="btn small" type="button" data-bkdn="${i}"${i < m.length - 1 ? "" : " disabled"}>↓</button><button class="btn small" type="button" data-bkdel="${i}">✕</button></div>`).join(""); sync(); };
     render();
+    // Mete ticker ekran yo deja genyen an (sa ki pi komen an) nan lis la, pou w ka modifye l olye rekòmanse
+    let filled = false;
+    window.__bkTkFill = () => { if (filled || $("#bkTkU").checked || m.some((x) => x.trim())) return; const cnt = {};
+      for (const sc of sg.screens) { const tx = sc.ticker?.text; if (tx) cnt[tx] = (cnt[tx] || 0) + 1; }
+      const best = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (!best) return; filled = true;
+      const sc = sg.screens.find((x) => x.ticker?.text === best); m = tkSplit(best); render();
+      $("#bkTkOn").checked = sc.ticker.on !== false; $("#bkTkColor").value = sc.ticker.color || "#d4a017"; const sp = +(sc.ticker.speed || 5); $("#bkTkSpeed").value = sp <= 3 ? "3" : sp >= 8 ? "8" : "5"; };
     $("#bkTkList").addEventListener("input", (e) => { const i = e.target.dataset.bki; if (i === undefined) return; m[+i] = e.target.value; sync(); tick(); });
     $("#bkTkList").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
       if (d.bkdel !== undefined) m.splice(+d.bkdel, 1); else if (d.bkup !== undefined) { const i = +d.bkup; [m[i - 1], m[i]] = [m[i], m[i - 1]]; }

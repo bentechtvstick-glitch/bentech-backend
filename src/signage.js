@@ -68,7 +68,7 @@ function cleanScreen(s, b) {
   if (b.lang !== undefined) s.lang = ["ht", "en", "fr", "es"].includes(b.lang) ? b.lang : ""; // lang sou TV a (dat, «Anons pa»); vid = lang TV a
   if (b.clock !== undefined) s.clock = !!b.clock;
   if (b.weather !== undefined) s.weather = !!b.weather;
-  if (b.ticker !== undefined) s.ticker = { on: !!b.ticker?.on, text: str(b.ticker?.text, 500), speed: num(b.ticker?.speed, 5, 1, 10), color: /^#[0-9a-f]{6}$/i.test(b.ticker?.color || "") ? b.ticker.color : "#d4a017" };
+  if (b.ticker !== undefined) s.ticker = { on: !!b.ticker?.on, text: str(b.ticker?.text, 3000), speed: num(b.ticker?.speed, 5, 1, 10), color: /^#[0-9a-f]{6}$/i.test(b.ticker?.color || "") ? b.ticker.color : "#d4a017" };
   if (b.community !== undefined) s.community = { on: !!b.community?.on, every: num(b.community?.every, 3, 1, 20), qr: !!b.community?.qr };
   if (b.logo !== undefined) s.logo = b.logo !== false;
   if (b.progress !== undefined) s.progress = b.progress !== false;
