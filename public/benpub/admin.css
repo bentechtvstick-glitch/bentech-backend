@@ -686,3 +686,5 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .sg-card.ta-pulse{animation:tapulse 1.8s ease-in-out infinite .5s}
 .sg-card.ta-shine{overflow:hidden}.sg-card.ta-shine::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:tashine 3.2s ease-in-out infinite .6s;pointer-events:none}
 .tk-old{padding:8px 0;border-top:1px solid var(--line)}.tk-oldtx{margin:4px 0 6px;color:var(--ink);word-break:break-word}
+/* «Tout foto a» rete anlè ticker a, pou anyen pa kache dèyè l */
+.sg-pv.hastk .sg-pvfoto.fit-fit{bottom:7.5%}.sg-pv.hastk .sg-pvfoto.fit-fit .blur{inset:-6% -6% -16%}

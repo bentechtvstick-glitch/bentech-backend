@@ -546,6 +546,7 @@ function sgPvOverlay() {
   if (!$("#sgPvClock").textContent && !$("#sgPvWx").textContent) $("#sgPvCorner").style.display = "none"; else $("#sgPvCorner").style.display = "";
   const tk = $("#sgTkOn").checked && $("#sgTk").value.trim();
   sgPvQr();
+  $("#sgPv").classList.toggle("hastk", !!tk);
   $("#sgPvTk").hidden = !tk; $("#sgPvProg").style.bottom = tk ? "7.5%" : "0"; $("#sgPvZone").style.bottom = tk ? "7.5%" : "0"; $("#sgPvTk").style.background = $("#sgTkColor").value;
   if (tk && $("#sgPvTkTxt").textContent !== $("#sgTk").value.trim()) $("#sgPvTkTxt").textContent = $("#sgTk").value.trim();
 }
