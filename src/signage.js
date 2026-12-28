@@ -60,8 +60,10 @@ export function guessType(url) {
   return "web";
 }
 
+const LOGGED = ["name", "business", "city", "orientation", "lang", "clock", "weather", "ticker", "community", "logo", "progress", "date", "transition", "items", "layout", "zone", "blocked", "follow"];
 function cleanScreen(s, b, by = "") {
   const tkBefore = JSON.stringify(s.ticker || null);
+  const before = by ? Object.fromEntries(LOGGED.map((k) => [k, JSON.stringify(s[k] ?? null)])) : null;
   if (b.name !== undefined) s.name = str(b.name, 60);
   if (b.business !== undefined) s.business = str(b.business, 60);
   if (b.city !== undefined) s.city = str(b.city, 40);
@@ -70,6 +72,7 @@ function cleanScreen(s, b, by = "") {
   if (b.clock !== undefined) s.clock = !!b.clock;
   if (b.weather !== undefined) s.weather = !!b.weather;
   if (b.ticker !== undefined) s.ticker = { on: !!b.ticker?.on, text: str(b.ticker?.text, 3000), speed: num(b.ticker?.speed, 5, 1, 10), color: /^#[0-9a-f]{6}$/i.test(b.ticker?.color || "") ? b.ticker.color : "#d4a017" };
+  // Istwa tout chanjman ekran an: ki moun, ki lè, ki reglaj (pou w ka konnen poukisa yon bagay chanje)
   // Istwa ticker a: ki moun ki chanje l, ki lè (pou w ka konnen poukisa l disparèt)
   if (by && JSON.stringify(s.ticker || null) !== tkBefore) {
     const tk = s.ticker || {}; s.tkLog = [{ at: Date.now(), by, on: !!tk.on, n: tk.text ? tk.text.split(/\s*•\s*/).filter(Boolean).length : 0 }, ...(s.tkLog || [])].slice(0, 8);
@@ -89,6 +92,8 @@ function cleanScreen(s, b, by = "") {
   }
   if (b.blocked !== undefined) s.blocked = !!b.blocked;
   if (b.follow !== undefined) s.follow = b.follow && b.follow !== s.id ? str(b.follow, 20) : "";
+  if (before) { const f = LOGGED.filter((k) => JSON.stringify(s[k] ?? null) !== before[k]);
+    if (f.length) s.chLog = [{ at: Date.now(), by, f, lang: f.includes("lang") ? s.lang || "" : undefined }, ...(s.chLog || [])].slice(0, 20); }
   return s;
 }
 
@@ -155,13 +160,13 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   const leaderOf = (s) => { let cur = s; const seen = new Set([s.id]);
     for (let i = 0; i < 5 && cur.follow; i++) { const nx = byId(cur.follow); if (!nx || !nx.claimed || seen.has(nx.id)) break; seen.add(nx.id); cur = nx; }
     return cur; };
-  const SHARED = ["items", "zone", "layout", "ticker", "transition", "clock", "weather", "logo", "date", "progress", "community"];
+  const SHARED = ["items", "zone", "layout", "ticker", "transition", "clock", "weather", "logo", "date", "progress", "community", "lang"];
   const configFor = (s0) => {
     const L = leaderOf(s0), s = L === s0 ? s0 : { ...s0, ...Object.fromEntries(SHARED.map((k) => [k, L[k]])), city: s0.city || L.city };
     const posts = s.community?.on ? D().posts.filter((p) => p.on !== false && (p.status || "approved") === "approved" && (!p.screens?.length || p.screens.includes(s.id))) : [];
     const body = {
       id: s.id, name: s.name || "", business: s.business || "",
-      orientation: s.orientation || "landscape", lang: s0.lang || "",
+      orientation: s.orientation || "landscape", lang: s.lang || "",
       clock: s.clock !== false, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false,
       weather: s.weather && s.city ? weatherFor(s.city) : null,
       ticker: s.ticker?.on && s.ticker.text ? s.ticker : null,
@@ -225,7 +230,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
 
   // ---------------- Panel la ----------------
   const present = (s) => ({
-    id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape", lang: s.lang || "", tkLog: s.tkLog || [],
+    id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape", lang: s.lang || "", tkLog: s.tkLog || [], chLog: s.chLog || [],
     follow: s.follow || "", clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
     items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", updState: s.updState || "", ip: s.ip || "",
     online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "", createdAt: s.createdAt || 0,
@@ -301,7 +306,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   app.post("/api/signage/screens/:id/copy", authenticate, (req, res) => {
     const s = byId(req.params.id); if (!s) return res.status(404).json({ ok: false, error: "Ekran sa a pa egziste" });
     const to = (Array.isArray(req.body?.to) ? req.body.to : []).map(byId).filter((x) => x && x !== s && x.claimed);
-    for (const t of to) t.items = (s.items || []).map((i) => ({ ...i, id: rid() }));
+    for (const t of to) { t.items = (s.items || []).map((i) => ({ ...i, id: rid() })); t.chLog = [{ at: Date.now(), by: "copy:" + (s.name || s.id), f: ["items"] }, ...(t.chLog || [])].slice(0, 20); }
     save(); res.json({ ok: true, copied: to.length });
   });
 
@@ -365,7 +370,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     if (L) L.follow = "";
     const ids = Array.isArray(req.body?.ids) ? req.body.ids : null;
     const list = D().screens.filter((x) => x.claimed && x.id !== leader && (!ids || ids.includes(x.id)));
-    for (const sc of list) sc.follow = leader || "";
+    for (const sc of list) { if ((sc.follow || "") !== (leader || "")) sc.chLog = [{ at: Date.now(), by: "follow", f: ["follow"] }, ...(sc.chLog || [])].slice(0, 20); sc.follow = leader || ""; }
     save(); auditLog("signage-follow", `${list.length} ekran → ${L ? L.name : "(pèsonn)"}`, req.user?.sub || "admin");
     res.json({ ok: true, changed: list.length });
   });

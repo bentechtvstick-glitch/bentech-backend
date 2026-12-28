@@ -136,6 +136,13 @@ function tkInfo() {
   const log = s?.tkLog || []; lb.hidden = !log.length;
   $("#sgTkLog").innerHTML = log.map((l) => `<div>${esc(new Date(l.at).toLocaleString())} — ${esc(TK_BY(l.by))} — ${esc(l.on && l.n ? t("{0} mesaj, limen", l.n) : l.n ? t("{0} mesaj, etenn", l.n) : t("vid"))}</div>`).join("");
 }
+const CH_F = { name: "Non", business: "Biznis", city: "Vil", orientation: "Pozisyon TV a", lang: "Lang sou TV a", clock: "Lè", weather: "Meteyo", ticker: "Ticker", community: "Anons kominote", logo: "Logo", progress: "Ba pwogrè", date: "Dat", transition: "Efè", items: "Lis atik yo", layout: "Ekran divize", zone: "Dezyèm zòn", blocked: "Bloke", follow: "Swiv yon ekran" };
+const LANG_N = { "": "Lang TV a (otomatik)", ht: "Kreyòl", fr: "Français", en: "English", es: "Español" };
+function sgLogRender() {
+  const s = sg.screens.find((x) => x.id === sg.cur), box = $("#sgLogBox"); if (!box) return; const log = s?.chLog || [];
+  box.hidden = !log.length;
+  $("#sgLog").innerHTML = log.map((l) => `<div>${esc(new Date(l.at).toLocaleString())} — <b>${esc(l.by === "follow" ? t("Tout ekran yo montre menm bagay") : TK_BY(l.by))}</b> — ${esc(l.f.map((k) => t(CH_F[k] || k)).join(", "))}${l.lang !== undefined ? " → " + esc(t(LANG_N[l.lang] || l.lang)) : ""}</div>`).join("");
+}
 function tkRender() {
   const box = $("#sgTkList"); if (!box) return;
   if (!tkMsgs.length) tkMsgs = [""];
@@ -171,7 +178,7 @@ function sgOpen(id, keep) {
   { const sp = +(s.ticker?.speed || 5); $("#sgTkSpeed").value = sp <= 3 ? "3" : sp >= 8 ? "8" : "5"; }
   tkMsgs = tkSplit(s.ticker?.text || ""); tkRender();
   sg.zone = { side: "right", width: 30, effect: "up", ...(s.zone || {}), items: ((s.zone && s.zone.items) || []).map((x) => ({ ...x })) };
-  sgFollowFill(s);   $("#sgSplit").checked = s.layout === "split"; $("#sgZSide").value = sg.zone.side; $("#sgZEff").value = sg.zone.effect; $("#sgZW").value = sg.zone.width; $("#sgZWv").textContent = sg.zone.width + "%"; sgRenderZone();
+  sgFollowFill(s); setTimeout(sgLogRender); $("#sgSplit").checked = s.layout === "split"; $("#sgZSide").value = sg.zone.side; $("#sgZEff").value = sg.zone.effect; $("#sgZW").value = sg.zone.width; $("#sgZWv").textContent = sg.zone.width + "%"; sgRenderZone();
   sg.items = (s.items || []).map((x) => ({ ...x })); sgRenderItems(); sgRenderList();
   $("#sgPvCard").hidden = false; if (!keep) sgPvReset(); else sgPvFollow();
   if (!keep) { setMsg($("#sgEdMsg"), ""); $("#sgEd").scrollIntoView({ behavior: "smooth", block: "start" }); }

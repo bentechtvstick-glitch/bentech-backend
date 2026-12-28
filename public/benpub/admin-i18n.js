@@ -849,6 +849,16 @@ window.BENPUB_I18N = {
   "{0} mesaj, etenn": ["{0} messages, off", "{0} messages, désactivé", "{0} mensajes, apagada"],
   "vid": ["empty", "vide", "vacía"],
   "Ticker a vid: ekri omwen yon mesaj, oswa retire tik «Ticker» la pou w pa efase ticker ekran yo.": ["The ticker is empty: write at least one message, or untick «Ticker» so you don't erase the screens' tickers.", "Le bandeau est vide : écrivez au moins un message, ou décochez « Bandeau » pour ne pas effacer ceux des écrans.", "La cinta está vacía: escriba al menos un mensaje, o desmarque «Cinta» para no borrar las de las pantallas."],
+  "🕘 Istwa chanjman ekran sa a": ["🕘 This screen's change history", "🕘 Historique des modifications de cet écran", "🕘 Historial de cambios de esta pantalla"],
+  "Vil": ["City", "Ville", "Ciudad"],
+  "Dat": ["Date", "Date", "Fecha"],
+  "Lis atik yo": ["Item list", "Liste des éléments", "Lista de elementos"],
+  "Ekran divize": ["Split screen", "Écran partagé", "Pantalla dividida"],
+  "Dezyèm zòn": ["Second zone", "Deuxième zone", "Segunda zona"],
+  "Bloke": ["Blocked", "Bloqué", "Bloqueado"],
+  "Swiv yon ekran": ["Follow a screen", "Suivre un écran", "Seguir una pantalla"],
+  "Non": ["Name", "Nom", "Nombre"],
+  "Tout ekran yo montre menm bagay": ["All screens show the same thing", "Tous les écrans affichent la même chose", "Todas las pantallas muestran lo mismo"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();
