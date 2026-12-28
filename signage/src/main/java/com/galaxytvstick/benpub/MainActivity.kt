@@ -506,6 +506,8 @@ class MainActivity : AppCompatActivity() {
         player.stop(); hideMedia()
         // Kijan foto a chita: tout foto a ak fon flou, plen ekran (koupe), oswa rale
         image.scaleType = when (it.fit) { "fill" -> ImageView.ScaleType.CENTER_CROP; "stretch" -> ImageView.ScaleType.FIT_XY; else -> ImageView.ScaleType.FIT_CENTER }
+        // «Tout foto a»: foto a kanpe anlè ticker a pou pyès tèks pa kache dèyè l
+        image.setPadding(0, 0, 0, if (it.fit == "fit" && cfg?.ticker != null) (46 * dp).toInt() else 0)
         imageBlur.visibility = if (it.fit == "fit") View.VISIBLE else View.GONE; image.visibility = View.VISIBLE; fx(image, it)
         // Yon ti kopi (48×27) ki agrandi = fon flou, menm sou ansyen Fire Stick (pa bezwen RenderEffect)
         images.enqueue(ImageRequest.Builder(this).data(it.url).target(imageBlur).size(48, 27).crossfade(false).build())
