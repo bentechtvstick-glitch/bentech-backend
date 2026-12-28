@@ -580,6 +580,7 @@ function sgPvFollow(force) {
         <div class="wl-cap"><span class="dot${s.online ? " ok" : ""}"></span><b>${esc(s.name || s.id)}</b><small>${esc(s.online ? (s.nowPlaying || t("sou entènèt")) : t("dènye fwa: {0}", sgAgo(s.lastSeen)))}</small></div></button>`;
     }).join("") : `<p class="note">${esc(t("Poko gen ekran."))}</p>`;
   }
+  $("#wallUpd").addEventListener("click", (e) => { e.stopPropagation(); $("#sgUpdAll").click(); });
   $("#wall").addEventListener("click", (e) => { const b = e.target.closest("[data-wl]"); if (!b) return; show("one"); sgOpen(b.dataset.wl); });
   setInterval(() => { if (view === "all" && document.visibilityState === "visible") loadSg().then(wallRender); }, 5000);
 
