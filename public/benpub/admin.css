@@ -653,3 +653,7 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
   .screen,.cystage,.posgrid{min-height:200px}
   .sg-pvmedia,.sg-pvmedia>*,.sg-pvidle{top:0;left:0;right:0;bottom:0}
 }
+.sg-look{gap:12px;flex-wrap:wrap}
+.sg-pvfoto .main{transform:scale(var(--sz,1))}.sg-pvfoto.fit-fill .main{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;transform:none}.sg-pvfoto.fit-stretch .main{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:fill;transform:none}
+.sg-pvmedia.fx-up{animation:sgup .6s ease}.sg-pvmedia.fx-down{animation:sgdown .6s ease}.sg-pvmedia.fx-zoomin{animation:sgzin .6s ease}
+@keyframes sgup{from{transform:translateY(100%)}to{transform:none}}@keyframes sgdown{from{transform:translateY(-100%)}to{transform:none}}@keyframes sgzin{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}

@@ -789,6 +789,17 @@ window.BENPUB_I18N = {
   "Vit": ["Fast", "Rapide", "Rápido"],
   "Egz: 🍔 Spesyal jodi a: 2 burger pou $10": ["E.g. 🍔 Today's special: 2 burgers for $10", "Ex. : 🍔 Spécial du jour : 2 burgers pour 10 $", "Ej.: 🍔 Especial de hoy: 2 hamburguesas por $10"],
   "Mesaj sa yo ranplase ticker la sou tout ekran yo lè w klike «Aplike sou tout ekran yo».": ["These messages replace the ticker on all screens when you click «Apply to all screens».", "Ces messages remplacent le bandeau sur tous les écrans quand vous cliquez « Appliquer à tous les écrans ».", "Estos mensajes reemplazan la cinta en todas las pantallas al pulsar «Aplicar a todas las pantallas»."],
+  "Gwosè": ["Size", "Taille", "Tamaño"],
+  "Tout foto a (fon flou)": ["Whole photo (blurred edges)", "Photo entière (bords flous)", "Foto completa (bordes difuminados)"],
+  "Plen ekran (koupe bò yo)": ["Fill the screen (crops edges)", "Plein écran (coupe les bords)", "Pantalla completa (recorta bordes)"],
+  "Rale pou plen ekran": ["Stretch to fill", "Étirer", "Estirar"],
+  "Gwosè sou ekran an": ["Size on screen", "Taille à l’écran", "Tamaño en pantalla"],
+  "Efè": ["Effect", "Effet", "Efecto"],
+  "Menm jan ak ekran an": ["Same as the screen", "Comme l’écran", "Igual que la pantalla"],
+  "Glise soti adwat": ["Slide in from the right", "Glisser depuis la droite", "Deslizar desde la derecha"],
+  "Monte soti anba": ["Rise from the bottom", "Monter depuis le bas", "Subir desde abajo"],
+  "Desann soti anwo": ["Drop from the top", "Descendre depuis le haut", "Bajar desde arriba"],
+  "Grandi (zoom in)": ["Grow (zoom in)", "Agrandir (zoom avant)", "Crecer (zoom)"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

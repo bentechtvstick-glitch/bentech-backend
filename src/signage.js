@@ -42,9 +42,13 @@ function cleanItem(x) {
     startDate: ymd(x?.startDate), endDate: ymd(x?.endDate),
     mute: x?.mute !== false,    // videyo / YouTube san son pa defo (yon biznis pa vle bri)
     caption: type === "image" ? str(x?.caption, 120) : "",
+    // Foto: kijan l chita sou ekran an (fit = tout foto a ak fon flou, fill = plen ekran, stretch = rale), gwosè % ak efè pa l
+    ...(type === "image" ? { fit: ["fit", "fill", "stretch"].includes(x?.fit) ? x.fit : "fit", size: num(x?.size, 100, 40, 100) } : {}),
+    fx: FX.includes(x?.fx) ? x.fx : "",       // vid = efè ekran an
     ...(isText ? { url: "", text: str(x?.text, 400), lk: str(x?.lk, 120), color: /^#[0-9a-f]{6}$/i.test(x?.color || "") ? x.color : "#e11d48", bg: isUrl(x?.bg) ? str(x.bg, 600) : "" } : {}),
   };
 }
+export const FX = ["fade", "slide", "up", "down", "zoomin", "zoom", "none"];
 export function guessType(url) {
   const u = String(url || "").toLowerCase();
   if (/youtube\.com|youtu\.be/.test(u)) return "youtube";
