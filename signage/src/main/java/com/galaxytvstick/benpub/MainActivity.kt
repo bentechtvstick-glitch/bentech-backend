@@ -496,7 +496,7 @@ class MainActivity : AppCompatActivity() {
         if (ms <= 0 || cfg?.progress == false) return
         progAnim = android.animation.ObjectAnimator.ofFloat(progress, "scaleX", 0f, 1f).apply { duration = ms; interpolator = android.view.animation.LinearInterpolator(); start() }
     }
-    private fun hideMedia() { image.visibility = View.GONE; imageBlur.visibility = View.GONE; caption.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE }
+    private fun hideMedia() { taAnims.forEach { a -> a.cancel() }; taAnims.clear(); image.visibility = View.GONE; imageBlur.visibility = View.GONE; caption.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE }
 
     private fun later(sec: Int) { advanceJob?.cancel(); advanceJob = lifecycleScope.launch { delay(sec * 1000L); next() } }
 
@@ -516,6 +516,44 @@ class MainActivity : AppCompatActivity() {
             caption.visibility = View.VISIBLE
         }
         runProgress(it.durationSec * 1000L); later(it.durationSec)
+    }
+
+    private var taAnims = mutableListOf<android.animation.Animator>()
+    /** Animasyon tèks la (kat la antre, rebondi, ekri poukont li, liy yo monte, bat, limyè). */
+    private fun textAnim(it: Item) {
+        taAnims.forEach { a -> a.cancel() }; taAnims.clear()
+        val parts = listOf<View>(cardTitle, cardBody, cardLk, cardBy)
+        card.animate().cancel(); card.translationX = 0f; card.scaleX = 1f; card.scaleY = 1f; card.alpha = 1f
+        parts.forEach { v -> v.animate().cancel(); v.alpha = 1f; v.translationY = 0f }
+        val w = (stage.width.takeIf { x -> x > 0 } ?: 1920).toFloat()
+        when (it.ta) {
+            "slidein" -> { card.translationX = -w * 0.6f; card.alpha = 0f; card.animate().translationX(0f).alpha(1f).setStartDelay(150).setDuration(900).setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start() }
+            "pop" -> { card.scaleX = 0.4f; card.scaleY = 0.4f; card.alpha = 0f; card.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(150).setDuration(800).setInterpolator(android.view.animation.OvershootInterpolator(1.8f)).start() }
+            "rise" -> parts.forEachIndexed { i, v -> v.alpha = 0f; v.translationY = 40 * dp; v.animate().alpha(1f).translationY(0f).setStartDelay(200L + i * 350L).setDuration(700).start() }
+            "type" -> {
+                val full = listOf(it.title, it.text)
+                val views = listOf(cardTitle, cardBody)
+                var delay = 200L
+                views.forEachIndexed { i, tv -> val txt = full[i]; if (txt.isBlank()) return@forEachIndexed
+                    tv.text = ""
+                    val a = android.animation.ValueAnimator.ofInt(0, txt.length).apply {
+                        startDelay = delay; duration = (txt.length * 45L).coerceIn(500L, 4000L); interpolator = android.view.animation.LinearInterpolator()
+                        addUpdateListener { x -> tv.text = txt.substring(0, x.animatedValue as Int) }
+                    }
+                    a.start(); taAnims += a; delay += a.duration + 200 }
+            }
+            "pulse" -> {
+                val a = android.animation.ObjectAnimator.ofPropertyValuesHolder(card,
+                    android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.035f), android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.035f)).apply {
+                    duration = 900; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.REVERSE; startDelay = 500 }
+                a.start(); taAnims += a
+            }
+            "shine" -> { // limyè: fè kat la vin yon ti jan pi klè epi retounen, an boukle
+                val a = android.animation.ObjectAnimator.ofFloat(card, View.ALPHA, 1f, 0.82f).apply {
+                    duration = 1200; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.REVERSE; startDelay = 600 }
+                a.start(); taAnims += a
+            }
+        }
     }
 
     private fun showText(it: Item) {
@@ -541,6 +579,7 @@ class MainActivity : AppCompatActivity() {
         cardBy.visibility = if (by.isBlank()) View.GONE else View.VISIBLE
         (cardBy.parent as LinearLayout).getChildAt(3).visibility = cardBy.visibility
         card.requestLayout()
+        textAnim(it)
         wash.background = if (it.bg.isNotEmpty())
             android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0x73000000, 0x00000000, 0x00000000))
         else android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BL_TR, intArrayOf(0x59000000, 0x00000000, 0x2EFFFFFF))

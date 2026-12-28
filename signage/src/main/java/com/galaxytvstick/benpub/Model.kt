@@ -14,6 +14,7 @@ data class Item(
     val fit: String = "fit", val size: Int = 100, val fx: String = "",
     val tc: Int = 0xFF15161A.toInt(), val cb: Int = 0xF0FFFFFF.toInt(), // koulè tèks ak koulè kat la (anons tèks)
     val zoom: Int = 100, val px: Int = 50, val py: Int = 50, // zoom foto a ak ki pati ki rete nan mitan
+    val ta: String = "", // animasyon tèks (anons tèks)
 ) {
     /** Èske atik la dwe pase kounye a (jou, lè, dat)? Lè TV a se lè lokal biznis la. */
     fun activeAt(c: Calendar): Boolean {
@@ -47,6 +48,7 @@ data class Item(
                 runCatching { android.graphics.Color.parseColor(o.optString("tc").ifEmpty { "#15161a" }) }.getOrDefault(0xFF15161A.toInt()),
                 runCatching { android.graphics.Color.parseColor(o.optString("cb").ifEmpty { "#ffffff" }) and 0x00FFFFFF or 0xF0000000.toInt() }.getOrDefault(0xF0FFFFFF.toInt()),
                 o.optInt("zoom", 100).coerceIn(100, 300), o.optInt("px", 50).coerceIn(0, 100), o.optInt("py", 50).coerceIn(0, 100),
+                o.optString("ta"),
             )
         }
     }
