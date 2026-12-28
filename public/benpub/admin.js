@@ -437,6 +437,7 @@ function sgPvZone(restart) {
   const z = $("#sgPvZone"), m = $("#sgPvMedia"), on = $("#sgSplit").checked && sg.zone.items.some((x) => x.on !== false);
   const w = +$("#sgZW").value || 30, left = $("#sgZSide").value === "left";
   z.hidden = !on; z.style.width = w + "%"; z.style.left = left ? "0" : ""; z.style.right = left ? "" : "0";
+  z.style.bottom = $("#sgTkOn").checked && $("#sgTk").value.trim() ? "7.5%" : "0"; // ticker a rete sou tout lajè ekran an, anba zòn nan
   m.style.left = on && left ? w + "%" : "0"; m.style.right = on && !left ? w + "%" : "0"; m.style.width = "auto";
   if (!on) { clearTimeout(sgZ.timer); z.innerHTML = ""; return; }
   if (restart || !z.firstElementChild) { clearTimeout(sgZ.timer); sgZNext(); }
@@ -464,7 +465,7 @@ function sgPvOverlay() {
   $("#sgPvWx").textContent = $("#sgWx").checked && $("#sgCity").value.trim() ? "⛅ " + $("#sgCity").value.trim() : "";
   if (!$("#sgPvClock").textContent && !$("#sgPvWx").textContent) $("#sgPvCorner").style.display = "none"; else $("#sgPvCorner").style.display = "";
   const tk = $("#sgTkOn").checked && $("#sgTk").value.trim();
-  $("#sgPvTk").hidden = !tk; $("#sgPvProg").style.bottom = tk ? "7.5%" : "0"; $("#sgPvTk").style.background = $("#sgTkColor").value;
+  $("#sgPvTk").hidden = !tk; $("#sgPvProg").style.bottom = tk ? "7.5%" : "0"; $("#sgPvZone").style.bottom = tk ? "7.5%" : "0"; $("#sgPvTk").style.background = $("#sgTkColor").value;
   if (tk && $("#sgPvTkTxt").textContent !== $("#sgTk").value.trim()) $("#sgPvTkTxt").textContent = $("#sgTk").value.trim();
 }
 function sgPvShow(it, same) {
