@@ -60,7 +60,8 @@ export function guessType(url) {
   return "web";
 }
 
-function cleanScreen(s, b) {
+function cleanScreen(s, b, by = "") {
+  const tkBefore = JSON.stringify(s.ticker || null);
   if (b.name !== undefined) s.name = str(b.name, 60);
   if (b.business !== undefined) s.business = str(b.business, 60);
   if (b.city !== undefined) s.city = str(b.city, 40);
@@ -69,6 +70,10 @@ function cleanScreen(s, b) {
   if (b.clock !== undefined) s.clock = !!b.clock;
   if (b.weather !== undefined) s.weather = !!b.weather;
   if (b.ticker !== undefined) s.ticker = { on: !!b.ticker?.on, text: str(b.ticker?.text, 3000), speed: num(b.ticker?.speed, 5, 1, 10), color: /^#[0-9a-f]{6}$/i.test(b.ticker?.color || "") ? b.ticker.color : "#d4a017" };
+  // Istwa ticker a: ki moun ki chanje l, ki lè (pou w ka konnen poukisa l disparèt)
+  if (by && JSON.stringify(s.ticker || null) !== tkBefore) {
+    const tk = s.ticker || {}; s.tkLog = [{ at: Date.now(), by, on: !!tk.on, n: tk.text ? tk.text.split(/\s*•\s*/).filter(Boolean).length : 0 }, ...(s.tkLog || [])].slice(0, 8);
+  }
   if (b.community !== undefined) s.community = { on: !!b.community?.on, every: num(b.community?.every, 3, 1, 20), qr: !!b.community?.qr };
   if (b.logo !== undefined) s.logo = b.logo !== false;
   if (b.progress !== undefined) s.progress = b.progress !== false;
@@ -220,7 +225,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
 
   // ---------------- Panel la ----------------
   const present = (s) => ({
-    id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape", lang: s.lang || "",
+    id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape", lang: s.lang || "", tkLog: s.tkLog || [],
     follow: s.follow || "", clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
     items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", updState: s.updState || "", ip: s.ip || "",
     online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "", createdAt: s.createdAt || 0,
@@ -268,6 +273,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     if (src && src.claimed) {
       for (const k of ["city", "orientation", "clock", "weather", "logo", "date", "progress", "transition", "layout"]) if (src[k] !== undefined) s[k] = src[k];
       if (src.zone) s.zone = { ...src.zone, items: (src.zone.items || []).map((i) => ({ ...i, id: rid() })) };
+      if (JSON.stringify(src.ticker || null) !== JSON.stringify(s.ticker || null)) s.tkLog = [{ at: Date.now(), by: "copy:" + (src.name || src.id), on: !!src.ticker?.on, n: src.ticker?.text ? src.ticker.text.split(/\s*•\s*/).filter(Boolean).length : 0 }, ...(s.tkLog || [])].slice(0, 8);
       s.ticker = src.ticker ? { ...src.ticker } : s.ticker; s.community = src.community ? { ...src.community } : s.community;
       s.items = (src.items || []).map((i) => ({ ...i, id: rid() }));
     }
@@ -287,7 +293,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
 
   app.patch("/api/signage/screens/:id", authenticate, (req, res) => {
     const s = byId(req.params.id); if (!s || !s.claimed) return res.status(404).json({ ok: false, error: "Ekran sa a pa egziste" });
-    cleanScreen(s, req.body || {}); s.updatedAt = Date.now();
+    cleanScreen(s, req.body || {}, "admin"); s.updatedAt = Date.now();
     save(); res.json({ ok: true, screen: present(s) });
   });
 
@@ -371,7 +377,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     for (const k of BULK) if (set[k] !== undefined) body[k] = set[k];
     if (!Object.keys(body).length) return res.status(400).json({ ok: false, error: "Chwazi omwen yon bagay pou chanje." });
     const list = D().screens.filter((x) => x.claimed && (!ids || ids.includes(x.id)));
-    for (const sc of list) { const b = { ...body }; if (b.ticker) b.ticker = { ...(sc.ticker || {}), ...b.ticker }; if (b.community) b.community = { ...(sc.community || {}), ...b.community }; cleanScreen(sc, b); sc.updatedAt = Date.now(); }
+    for (const sc of list) { const b = { ...body }; if (b.ticker) b.ticker = { ...(sc.ticker || {}), ...b.ticker }; if (b.community) b.community = { ...(sc.community || {}), ...b.community }; cleanScreen(sc, b, "bulk"); sc.updatedAt = Date.now(); }
     save(); auditLog("signage-bulk", `${Object.keys(body).join(",")} → ${list.length} ekran`, req.user?.sub || "admin");
     res.json({ ok: true, changed: list.length });
   });
@@ -520,7 +526,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     if (b.items !== undefined) allowed.items = b.items;
     if (b.ticker !== undefined) allowed.ticker = { ...(s.ticker || {}), ...b.ticker };
     if (b.transition !== undefined) allowed.transition = b.transition;
-    cleanScreen(s, allowed); s.updatedAt = Date.now(); s.updatedBy = req.acct.code;
+    cleanScreen(s, allowed, "biz:" + req.acct.code); s.updatedAt = Date.now(); s.updatedBy = req.acct.code;
     save(); res.json({ ok: true, screen: bizScreen(s) });
   });
   /** Biznis la voye yon anons kominote: li tann apwobasyon ou anvan l pase sou lòt ekran yo. */

@@ -125,12 +125,23 @@ let tkMsgs = [];
 const TK_SEP = "   •   ";
 const tkSplit = (t) => String(t || "").split(/\s*•\s*/).map((x) => x.trim()).filter(Boolean);
 const tkSync = () => { $("#sgTk").value = tkMsgs.map((x) => x.trim()).filter(Boolean).join(TK_SEP); };
+const TK_BY = (b) => b === "admin" ? t("Ou menm (panel la, ekran sa a)") : b === "bulk" ? t("Ou menm (Chanje tout ekran yo an menm tan)") : b.startsWith("biz:") ? t("Biznis la sou telefòn ({0})", b.slice(4)) : b.startsWith("copy:") ? t("Kopye depi «{0}»", b.slice(5)) : b;
+function tkInfo() {
+  const s = sg.screens.find((x) => x.id === sg.cur), w = $("#sgTkWarn"), lb = $("#sgTkLogBox"); if (!w) return;
+  const has = tkMsgs.some((x) => x.trim()), out = [];
+  if ($("#sgTkOn").checked && !has) out.push(t("⚠ Ticker a limen men li pa gen okenn mesaj: li p ap parèt sou TV a."));
+  if (!$("#sgTkOn").checked && has) out.push(t("⚠ Ticker a gen mesaj men li etenn: limen l pou l parèt sou TV a."));
+  if (s?.follow) out.push(t("⚠ Ekran sa a ap swiv «{0}»: se ticker «{0}» ki parèt sou TV a, pa sa a.", sgName(s.follow)));
+  w.innerHTML = out.map((x) => `<div>${esc(x)}</div>`).join(""); w.hidden = !out.length;
+  const log = s?.tkLog || []; lb.hidden = !log.length;
+  $("#sgTkLog").innerHTML = log.map((l) => `<div>${esc(new Date(l.at).toLocaleString())} — ${esc(TK_BY(l.by))} — ${esc(l.on && l.n ? t("{0} mesaj, limen", l.n) : l.n ? t("{0} mesaj, etenn", l.n) : t("vid"))}</div>`).join("");
+}
 function tkRender() {
   const box = $("#sgTkList"); if (!box) return;
   if (!tkMsgs.length) tkMsgs = [""];
   box.innerHTML = tkMsgs.map((m, i) => `<div class="tk-row"><span class="n">${i + 1}</span><input type="text" maxlength="200" data-tki="${i}" value="${esc(m)}" placeholder="${esc(t("Egz: 🍔 Spesyal jodi a: 2 burger pou $10"))}">
     <button class="btn small" type="button" data-tkup="${i}" title="${esc(t("Monte"))}"${i ? "" : " disabled"}>↑</button><button class="btn small" type="button" data-tkdn="${i}" title="${esc(t("Desann"))}"${i < tkMsgs.length - 1 ? "" : " disabled"}>↓</button><button class="btn small" type="button" data-tkdel="${i}" title="${esc(t("Efase"))}">✕</button></div>`).join("");
-  tkSync();
+  tkSync(); tkInfo();
 }
 /** Kòd QR (SVG) — bibliyotèk qrcode-generator (cdnjs). */
 const qrSvg = (txt) => { try { const q = qrcode(0, "M"); q.addData(txt); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { return ""; } };
@@ -300,7 +311,8 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   $("#ppSave").addEventListener("click", async () => {
     try { const r = await api("PUT", "/signage/publicpost", { on: $("#ppOn").checked, cta: $("#ppCta").value.trim(), note: $("#ppNote").value.trim() }); ppData = r.publicPost; ppPaint(); sgPvQr(); setMsg($("#ppMsg"), "✓ Sove.", true); } catch (e) { setMsg($("#ppMsg"), e.message); }
   });
-  $("#sgTkList").addEventListener("input", (e) => { const i = e.target.dataset.tki; if (i === undefined) return; tkMsgs[+i] = e.target.value; tkSync(); sg.dirty = true; });
+  $("#sgTkList").addEventListener("input", (e) => { const i = e.target.dataset.tki; if (i === undefined) return; tkMsgs[+i] = e.target.value; tkSync(); tkInfo(); sg.dirty = true; });
+  $("#sgTkOn").addEventListener("change", tkInfo);
   $("#sgTkList").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
     if (d.tkdel !== undefined) tkMsgs.splice(+d.tkdel, 1);
     else if (d.tkup !== undefined) { const i = +d.tkup; [tkMsgs[i - 1], tkMsgs[i]] = [tkMsgs[i], tkMsgs[i - 1]]; }
@@ -638,6 +650,7 @@ function sgPvFollow(force) {
   // --- Chanje tout ekran yo an menm tan ---
   $("#bkApply").addEventListener("click", async () => {
     const set = {}, use = (id) => $("#" + id).checked;
+    if (use("bkTkU") && $("#bkTkOn").checked && !$("#bkTk").value.trim()) return setMsg($("#bkMsg"), "Ticker a vid: ekri omwen yon mesaj, oswa retire tik «Ticker» la pou w pa efase ticker ekran yo.");
     if (use("bkTkU")) set.ticker = { on: $("#bkTkOn").checked, text: $("#bkTk").value.trim(), speed: +$("#bkTkSpeed").value, color: $("#bkTkColor").value };
     if (use("bkTrU")) set.transition = $("#bkTr").value;
     if (use("bkLgU")) set.lang = $("#bkLg").value;

@@ -837,6 +837,18 @@ window.BENPUB_I18N = {
   "Chak liy monte youn apre lòt": ["Lines rise one after another", "Les lignes montent l’une après l’autre", "Las líneas suben una tras otra"],
   "Kat la bat tankou yon kè": ["Card pulses like a heartbeat", "La carte bat comme un cœur", "La tarjeta late como un corazón"],
   "Yon limyè pase sou kat la": ["A light shines across the card", "Un reflet passe sur la carte", "Un brillo pasa por la tarjeta"],
+  "🕘 Istwa ticker a (ki moun ki chanje l)": ["🕘 Ticker history (who changed it)", "🕘 Historique du bandeau (qui l’a modifié)", "🕘 Historial de la cinta (quién la cambió)"],
+  "Ou menm (panel la, ekran sa a)": ["You (panel, this screen)", "Vous (panneau, cet écran)", "Usted (panel, esta pantalla)"],
+  "Ou menm (Chanje tout ekran yo an menm tan)": ["You (Change all screens at once)", "Vous (Modifier tous les écrans)", "Usted (Cambiar todas las pantallas)"],
+  "Biznis la sou telefòn ({0})": ["The business, from its phone ({0})", "L’entreprise, depuis son téléphone ({0})", "El negocio, desde su teléfono ({0})"],
+  "Kopye depi «{0}»": ["Copied from «{0}»", "Copié depuis « {0} »", "Copiado de «{0}»"],
+  "⚠ Ticker a limen men li pa gen okenn mesaj: li p ap parèt sou TV a.": ["⚠ The ticker is on but has no messages: it won't show on the TV.", "⚠ Le bandeau est activé mais n’a aucun message : il ne s’affichera pas.", "⚠ La cinta está activada pero no tiene mensajes: no aparecerá en la TV."],
+  "⚠ Ticker a gen mesaj men li etenn: limen l pou l parèt sou TV a.": ["⚠ The ticker has messages but is off: turn it on to show it on the TV.", "⚠ Le bandeau a des messages mais est désactivé : activez-le.", "⚠ La cinta tiene mensajes pero está apagada: actívela."],
+  "⚠ Ekran sa a ap swiv «{0}»: se ticker «{0}» ki parèt sou TV a, pa sa a.": ["⚠ This screen follows «{0}»: the TV shows «{0}»'s ticker, not this one.", "⚠ Cet écran suit « {0} » : c’est le bandeau de cet écran qui s’affiche.", "⚠ Esta pantalla sigue a «{0}»: se muestra la cinta de esa pantalla."],
+  "{0} mesaj, limen": ["{0} messages, on", "{0} messages, activé", "{0} mensajes, activada"],
+  "{0} mesaj, etenn": ["{0} messages, off", "{0} messages, désactivé", "{0} mensajes, apagada"],
+  "vid": ["empty", "vide", "vacía"],
+  "Ticker a vid: ekri omwen yon mesaj, oswa retire tik «Ticker» la pou w pa efase ticker ekran yo.": ["The ticker is empty: write at least one message, or untick «Ticker» so you don't erase the screens' tickers.", "Le bandeau est vide : écrivez au moins un message, ou décochez « Bandeau » pour ne pas effacer ceux des écrans.", "La cinta está vacía: escriba al menos un mensaje, o desmarque «Cinta» para no borrar las de las pantallas."],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();
