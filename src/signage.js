@@ -48,7 +48,7 @@ function cleanItem(x) {
       zoom: num(x?.zoom, 100, 100, 300), px: num(x?.px, 50, 0, 100), py: num(x?.py, 50, 0, 100) } : {}),
     fx: FX.includes(x?.fx) ? x.fx : "",       // vid = efè ekran an
     ...(isText ? { url: "", text: str(x?.text, 400), lk: str(x?.lk, 120), color: /^#[0-9a-f]{6}$/i.test(x?.color || "") ? x.color : "#e11d48",
-      tc: /^#[0-9a-f]{6}$/i.test(x?.tc || "") ? x.tc : "#15161a", cb: /^#[0-9a-f]{6}$/i.test(x?.cb || "") ? x.cb : "#ffffff", bg: isUrl(x?.bg) ? str(x.bg, 600) : "" } : {}),
+      tc: /^#[0-9a-f]{6}$/i.test(x?.tc || "") ? x.tc : "#15161a", ta: ["slidein", "pop", "type", "rise", "pulse", "shine"].includes(x?.ta) ? x.ta : "", cb: /^#[0-9a-f]{6}$/i.test(x?.cb || "") ? x.cb : "#ffffff", bg: isUrl(x?.bg) ? str(x.bg, 600) : "" } : {}),
   };
 }
 export const FX = ["fade", "slide", "left", "up", "down", "zoomin", "bounce", "spin", "flip", "blur", "zoom", "pan", "none"];

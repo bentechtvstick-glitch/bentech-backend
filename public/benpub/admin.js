@@ -191,6 +191,7 @@ function sgItemHtml(it, i, kind) {
         ${(it.fit || "fit") === "fit" ? `<label class="inline">${esc(t("Gwosè sou ekran an"))} <input type="range" data-f="size" min="40" max="100" step="5" value="${+it.size || 100}" style="width:120px"> <b data-szv>${+it.size || 100}%</b></label>` : ""}
         ${it.type === "image" ? `<label class="inline">🔍 ${esc(t("Zoom"))} <input type="range" data-f="zoom" min="100" max="300" step="5" value="${+it.zoom || 100}" style="width:120px"> <b data-zmv>${+it.zoom || 100}%</b></label>
         ${(+it.zoom || 100) > 100 || (it.fit || "fit") === "fill" || ((it.fit || "fit") === "fit" && (+it.size || 100) < 100) ? `<label class="inline" title="${esc(t("Ki pati foto a ki rete nan mitan ekran an"))}">↔ <input type="range" data-f="px" min="0" max="100" step="1" value="${it.px ?? 50}" style="width:90px"></label><label class="inline" title="${esc(t("Ki pati foto a ki rete nan mitan ekran an"))}">↕ <input type="range" data-f="py" min="0" max="100" step="1" value="${it.py ?? 50}" style="width:90px"></label><button class="btn small" type="button" data-zmc>${esc(t("Santre"))}</button>` : ""}` : ""}` : ""}
+        ${it.type === "text" ? `<label class="inline">🅰✨ ${esc(t("Animasyon tèks la"))} <select data-f="ta" style="width:auto">${SG_TA.map(([v, l]) => `<option value="${v}"${(it.ta || "") === v ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label>` : ""}
         ${kind !== "z" ? `<label class="inline">✨ ${esc(t("Efè"))} <select data-f="fx" style="width:auto">${SG_FX.map(([v, l]) => `<option value="${v}"${(it.fx || "") === v ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label>` : ""}</div>` : ""}
       <div class="l1"><div class="sg-days" title="${esc(t("Ki jou (pa chwazi anyen = chak jou)"))}">${days}</div>
         <label class="inline">${esc(t("De"))} <input type="time" data-f="from" value="${esc(it.from || "")}"></label><label class="inline">${esc(t("a"))} <input type="time" data-f="to" value="${esc(it.to || "")}"></label></div>
@@ -248,7 +249,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
       else if (f === "px" || f === "py") it[f] = +e.target.value;
       else it[f] = e.target.value;
       if (e.type === "change" && f === "fit") { sgDirty(k); sgRerender(k); if (sgPv.cur === it && sgPv.mode === "pv") sgPvShow(it, true); return; }
-      if (f === "fx" && sgPv.mode === "pv") { sgPv.cur = it; sgPvShow(it, false); return sgDirty(k); }
+      if ((f === "fx" || f === "ta") && sgPv.mode === "pv") { sgPv.cur = it; sgPvShow(it, false); return sgDirty(k); }
       if (e.type === "change" && (f === "bg" || f === "color")) { const th = box.querySelector(".sg-thtext"); if (th) { th.style.backgroundImage = it.bg ? `url('${it.bg}')` : ""; th.style.borderTopColor = it.color; } }
       if (sgPv.cur === it && sgPv.mode === "pv") sgPvShow(it, true);
       return sgDirty(k); }
@@ -441,6 +442,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   setInterval(() => { if (!pane.hidden && document.visibilityState === "visible") loadSg(); }, 15000);
 }
 // ---- Preview BenPub: wè sa ekran an ap montre avan w voye l, oswa swiv TV a an dirèk ----
+const SG_TA = [["", "Okenn (kat la parèt tou senp)"], ["slidein", "Kat la antre soti agoch"], ["pop", "Kat la parèt ak yon ti rebondi"], ["type", "Tèks la ekri poukont li"], ["rise", "Chak liy monte youn apre lòt"], ["pulse", "Kat la bat tankou yon kè"], ["shine", "Yon limyè pase sou kat la"]];
 const SG_FX = [["", "Menm jan ak ekran an"], ["fade", "Fondi (fade)"], ["slide", "Glise soti adwat"], ["left", "Glise soti agoch"], ["up", "Monte soti anba"], ["down", "Desann soti anwo"], ["zoomin", "Grandi (zoom in)"], ["bounce", "Rebondi"], ["spin", "Vire antre"], ["flip", "Vire tankou yon paj (flip)"], ["blur", "Flou → klè"], ["zoom", "Zoom dousman (Ken Burns)"], ["pan", "Deplase dousman (pan)"], ["none", "Okenn"]];
 const sgLabel = (it) => (it.title || "").trim() || (it.business || "").trim() || String(it.url || "").split("/").pop().slice(0, 60);
 const sgActive = (it, d) => {
@@ -510,7 +512,7 @@ function sgPvShow(it, same) {
   if (!it) { $("#sgPvIdle").textContent = t("Ekran sa a poko gen anyen pou l montre kounye a (gade orè yo)."); $("#sgPvInfo").textContent = ""; if (sgPv.mode === "pv") sgPv.timer = setTimeout(sgPvNext, 5000); return; }
   if (it.type === "video") { m.innerHTML = `<video src="${esc(it.url)}" autoplay playsinline ${it.mute === false ? "" : "muted"}></video>`; const v = m.querySelector("video"); v.onended = () => sgPv.mode === "pv" && sgPv.playing && sgPvNext(); v.onerror = () => sgPv.mode === "pv" && (sgPv.timer = setTimeout(sgPvNext, 1500)); }
   else if (it.type === "text") { const c = it.color || "#12355b", bar = c.toLowerCase() === "#ffffff" ? "#c8102e" : c, by = it.business || $("#sgBiz").value;
-    m.innerHTML = `<div class="sg-pvtext${it.bg ? " has" : ""}" style="background:${esc(c)};--c:${esc(bar)}">${it.bg ? `<img class="bg" src="${esc(it.bg)}" alt="" style="--kb:${(+it.durationSec || 10) + 8}s">` : ""}<div class="wash"></div><div class="sg-card" style="background:${esc(it.cb || "#ffffff")};color:${esc(it.tc || "#15161a")}"><h4>${esc(it.title || "")}</h4>${it.text ? `<p>${esc(it.text)}</p>` : ""}${it.lk ? `<div class="lk">${esc(it.lk)}</div>` : ""}${by ? `<small>${esc(t("Anons pa"))} <b>${esc(by)}</b></small>` : ""}</div></div>`; }
+    m.innerHTML = `<div class="sg-pvtext${it.bg ? " has" : ""}" style="background:${esc(c)};--c:${esc(bar)}">${it.bg ? `<img class="bg" src="${esc(it.bg)}" alt="" style="--kb:${(+it.durationSec || 10) + 8}s">` : ""}<div class="wash"></div><div class="sg-card${it.ta ? " ta-" + esc(it.ta) : ""}" style="background:${esc(it.cb || "#ffffff")};color:${esc(it.tc || "#15161a")}"><h4>${esc(it.title || "")}</h4>${it.text ? `<p>${esc(it.text)}</p>` : ""}${it.lk ? `<div class="lk">${esc(it.lk)}</div>` : ""}${by ? `<small>${esc(t("Anons pa"))} <b>${esc(by)}</b></small>` : ""}</div></div>`; }
   else if (it.type === "image") m.innerHTML = `<div class="sg-pvfoto fit-${esc(it.fit || "fit")}" style="--sz:${(+it.size || 100) / 100};--zm:${(+it.zoom || 100) / 100};--ox:${it.px ?? 50}%;--oy:${it.py ?? 50}%">${(it.fit || "fit") === "fit" ? `<img class="blur" src="${esc(it.url)}" alt="">` : ""}<img class="main" src="${esc(it.url)}" alt="">${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ""}</div>`;
   else if (it.type === "youtube") m.innerHTML = `<iframe src="https://www.youtube.com/embed/${sgYt(it.url)}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>`;
   else m.innerHTML = `<iframe src="${esc(it.url)}" sandbox="allow-scripts allow-same-origin"></iframe>`;

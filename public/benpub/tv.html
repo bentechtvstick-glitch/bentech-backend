@@ -53,6 +53,19 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-appl
 #cover p{color:#b8bccb;font-size:1.7cqw;margin:.6% 0;white-space:pre-line}
 #fs{position:fixed;right:20px;bottom:20px;z-index:9;font:600 16px system-ui;padding:12px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.7);color:#fff;cursor:pointer;opacity:0;transition:opacity .3s}
 body.awake{cursor:auto}body.awake #fs{opacity:1}
+/* Animasyon tèks (anons tèks) */
+@keyframes taslide{from{transform:translateX(-130%);opacity:0}to{transform:none;opacity:1}}
+@keyframes tapop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:none}}
+@keyframes tatype{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tarise{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
+@keyframes tapulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes tashine{0%{left:-60%}60%,100%{left:130%}}
+.card.ta-slidein{animation:taslide .9s cubic-bezier(.2,.8,.2,1) both}
+.card.ta-pop{animation:tapop .8s ease-out both}
+.card.ta-type h2,.card.ta-type p{animation:tatype 1.4s steps(28) both}.card.ta-type p{animation-delay:1.2s;animation-duration:1.8s}
+.card.ta-rise>*{animation:tarise .7s ease-out both}.card.ta-rise>:nth-child(2){animation-delay:.35s}.card.ta-rise>:nth-child(3){animation-delay:.7s}.card.ta-rise>:nth-child(4){animation-delay:1.05s}
+.card.ta-pulse{animation:tapulse 1.8s ease-in-out infinite .5s}
+.card.ta-shine{overflow:hidden}.card.ta-shine::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:tashine 3.2s ease-in-out infinite .6s;pointer-events:none}
 </style></head><body>
 <div id="rot">
   <div class="media" id="media"></div>
@@ -128,7 +141,7 @@ function next() {
   else if (it.type === "video") h = `<video src="${esc(it.url)}" autoplay playsinline ${it.mute === false ? "" : "muted"}></video>`;
   else if (it.type === "youtube") h = `<iframe class="ytb" src="https://www.youtube.com/embed/${ytId(it.url)}?autoplay=1&mute=${it.mute === false ? 0 : 1}&controls=0&loop=1&playlist=${ytId(it.url)}&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>`;
   else if (it.type === "text") { const c = it.color || "#12355b", bar = c.toLowerCase() === "#ffffff" ? "#c8102e" : c, by = it.business || cfg.business || "";
-    h = `<div class="txt${it.bg ? " has" : ""}" style="position:absolute;inset:0;background:${esc(c)};--c:${esc(bar)}">${it.bg ? `<img class="bg kb" style="--kb:${dur + 8}s" src="${esc(it.bg)}" alt="">` : ""}<div class="wash"></div><div class="card" style="background:${esc(it.cb || "#ffffff")};color:${esc(it.tc || "#15161a")}"><h2>${esc(it.title || "")}</h2>${it.text ? `<p>${esc(it.text)}</p>` : ""}${it.lk ? `<div class="lk">${esc(it.lk)}</div>` : ""}${by ? `<small>${esc(T.by)} <b>${esc(by)}</b></small>` : ""}</div></div>`; }
+    h = `<div class="txt${it.bg ? " has" : ""}" style="position:absolute;inset:0;background:${esc(c)};--c:${esc(bar)}">${it.bg ? `<img class="bg kb" style="--kb:${dur + 8}s" src="${esc(it.bg)}" alt="">` : ""}<div class="wash"></div><div class="card${it.ta ? " ta-" + esc(it.ta) : ""}" style="background:${esc(it.cb || "#ffffff")};color:${esc(it.tc || "#15161a")}"><h2>${esc(it.title || "")}</h2>${it.text ? `<p>${esc(it.text)}</p>` : ""}${it.lk ? `<div class="lk">${esc(it.lk)}</div>` : ""}${by ? `<small>${esc(T.by)} <b>${esc(by)}</b></small>` : ""}</div></div>`; }
   else h = `<iframe src="${esc(it.url)}"></iframe>`;
   if (it.community) h += `<span class="tag">${esc(it.business || "")}</span>`;
   el.innerHTML = h;

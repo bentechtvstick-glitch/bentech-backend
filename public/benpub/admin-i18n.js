@@ -829,6 +829,14 @@ window.BENPUB_I18N = {
   "Zoom": ["Zoom", "Zoom", "Zoom"],
   "Ki pati foto a ki rete nan mitan ekran an": ["Which part of the photo stays in the middle of the screen", "Quelle partie de la photo reste au centre de l’écran", "Qué parte de la foto queda en el centro de la pantalla"],
   "Santre": ["Center", "Centrer", "Centrar"],
+  "Animasyon tèks la": ["Text animation", "Animation du texte", "Animación del texto"],
+  "Okenn (kat la parèt tou senp)": ["None (card just appears)", "Aucune (la carte apparaît simplement)", "Ninguna (la tarjeta solo aparece)"],
+  "Kat la antre soti agoch": ["Card slides in from the left", "La carte arrive de la gauche", "La tarjeta entra desde la izquierda"],
+  "Kat la parèt ak yon ti rebondi": ["Card pops in with a bounce", "La carte apparaît avec un rebond", "La tarjeta aparece con un rebote"],
+  "Tèks la ekri poukont li": ["Text types itself", "Le texte s’écrit tout seul", "El texto se escribe solo"],
+  "Chak liy monte youn apre lòt": ["Lines rise one after another", "Les lignes montent l’une après l’autre", "Las líneas suben una tras otra"],
+  "Kat la bat tankou yon kè": ["Card pulses like a heartbeat", "La carte bat comme un cœur", "La tarjeta late como un corazón"],
+  "Yon limyè pase sou kat la": ["A light shines across the card", "Un reflet passe sur la carte", "Un brillo pasa por la tarjeta"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();
