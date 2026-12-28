@@ -551,21 +551,41 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Efè slideshow ant chak atik (panel la chwazi l): fondi, glise, zoom dousman, oswa anyen. */
+    /** Gwosè foto a sou ekran an: «Tout foto a» × gwosè %, × zoom. */
+    private fun baseScale(it: Item) = (if (it.fit == "fit") it.size / 100f else 1f) * (it.zoom / 100f)
+
     private fun fx(v: View, it: Item) {
-        val bs = if (v === image && it.type == "image" && it.fit == "fit") it.size / 100f else 1f // gwosè foto a sou ekran an
-        v.animate().cancel(); v.alpha = 1f; v.translationX = 0f; v.translationY = 0f; v.scaleX = bs; v.scaleY = bs
-        val dec = android.view.animation.DecelerateInterpolator()
+        val isImg = v === image && it.type == "image"
+        val bs = if (isImg) baseScale(it) else 1f
+        val sw = (stage.width.takeIf { w -> w > 0 } ?: 1920).toFloat()
         val h = (stage.height.takeIf { x -> x > 0 } ?: 1080).toFloat()
+        v.animate().cancel(); v.alpha = 1f; v.translationX = 0f; v.translationY = 0f; v.rotation = 0f; v.rotationY = 0f; v.scaleX = bs; v.scaleY = bs
+        // Zoom: pati foto a panel la chwazi (↔ ↕) rete nan mitan
+        v.pivotX = if (isImg) sw * it.px / 100f else sw / 2f; v.pivotY = if (isImg) h * it.py / 100f else h / 2f
+        if (android.os.Build.VERSION.SDK_INT >= 31) v.setRenderEffect(null)
+        val dec = android.view.animation.DecelerateInterpolator()
         when (it.fx.ifEmpty { cfg?.transition ?: "fade" }) {
             "fade" -> { v.alpha = 0f; v.animate().alpha(1f).setDuration(600).start() }
-            "slide" -> { v.translationX = (stage.width.takeIf { w -> w > 0 } ?: 1920).toFloat(); v.animate().translationX(0f).setDuration(650).setInterpolator(dec).start() }
+            "slide" -> { v.translationX = sw; v.animate().translationX(0f).setDuration(650).setInterpolator(dec).start() }
+            "left" -> { v.translationX = -sw; v.animate().translationX(0f).setDuration(650).setInterpolator(dec).start() }
             "up" -> { v.translationY = h; v.animate().translationY(0f).setDuration(650).setInterpolator(dec).start() }
             "down" -> { v.translationY = -h; v.animate().translationY(0f).setDuration(650).setInterpolator(dec).start() }
             "zoomin" -> { v.alpha = 0f; v.scaleX = bs * 0.6f; v.scaleY = bs * 0.6f; v.animate().alpha(1f).scaleX(bs).scaleY(bs).setDuration(650).setInterpolator(dec).start() }
+            "bounce" -> { v.alpha = 0f; v.scaleX = bs * 0.3f; v.scaleY = bs * 0.3f; v.animate().alpha(1f).scaleX(bs).scaleY(bs).setDuration(800).setInterpolator(android.view.animation.OvershootInterpolator(2.2f)).start() }
+            "spin" -> { v.alpha = 0f; v.rotation = -14f; v.scaleX = bs * 0.5f; v.scaleY = bs * 0.5f; v.animate().alpha(1f).rotation(0f).scaleX(bs).scaleY(bs).setDuration(700).setInterpolator(dec).start() }
+            "flip" -> { v.cameraDistance = 12000 * resources.displayMetrics.density; v.rotationY = 90f; v.alpha = 0.2f; v.animate().rotationY(0f).alpha(1f).setDuration(700).setInterpolator(dec).start() }
+            "blur" -> {
+                v.alpha = 0f; v.scaleX = bs * 1.06f; v.scaleY = bs * 1.06f; v.animate().alpha(1f).scaleX(bs).scaleY(bs).setDuration(900).setInterpolator(dec).start()
+                if (android.os.Build.VERSION.SDK_INT >= 31) android.animation.ValueAnimator.ofFloat(40f, 0.1f).apply {
+                    duration = 900; addUpdateListener { a -> val r = a.animatedValue as Float; v.setRenderEffect(if (r < 0.5f) null else android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP)) }
+                }.start()
+            }
             "zoom" -> { v.alpha = 0f; v.animate().alpha(1f).setDuration(600).start(); if (v === image) kenBurns(v, it) }
+            "pan" -> { v.alpha = 0f; v.scaleX = bs * 1.12f; v.scaleY = bs * 1.12f; v.translationX = sw * 0.04f
+                v.animate().alpha(1f).setDuration(600).withEndAction { v.animate().translationX(-sw * 0.04f).setDuration(((it.durationSec + 2) * 1000L)).setInterpolator(android.view.animation.LinearInterpolator()).start() }.start() }
         }
     }
-    private fun kenBurns(v: View, it: Item) { val bs = if (it.fit == "fit") it.size / 100f else 1f; v.animate().cancel(); v.scaleX = 1.02f * bs; v.scaleY = 1.02f * bs; v.animate().scaleX(1.12f * bs).scaleY(1.12f * bs).setDuration((it.durationSec + 8) * 1000L).setInterpolator(android.view.animation.DecelerateInterpolator()).start() }
+    private fun kenBurns(v: View, it: Item) { val bs = baseScale(it); v.animate().cancel(); v.scaleX = 1.02f * bs; v.scaleY = 1.02f * bs; v.animate().scaleX(1.12f * bs).scaleY(1.12f * bs).setDuration((it.durationSec + 8) * 1000L).setInterpolator(android.view.animation.DecelerateInterpolator()).start() }
 
     /** Prepare imaj pwochen an davans pou l parèt san tann. */
     private fun prefetch() {
