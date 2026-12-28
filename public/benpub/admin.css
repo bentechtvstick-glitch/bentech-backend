@@ -661,3 +661,4 @@ main[data-pane="gfx"],main[data-pane="tk"],main[data-pane="ads"]{container-type:
 .sg-pvqr{position:absolute;right:2%;bottom:10%;z-index:2;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);color:#111;border-radius:6px;padding:4px 6px 4px 4px;font-size:1.3cqw;font-weight:700;max-width:30%}
 .sg-pvqr .q{width:7cqw;height:7cqw;min-width:28px;min-height:28px}.sg-pvqr .q svg,.sg-pvqr .q img{width:100%;height:100%;display:block}
 .sg-from{font-size:12px;color:var(--dim);margin-top:4px}
+.bp-vhead{margin:34px 0 12px;padding-top:18px;border-top:1px solid var(--line);font-size:22px}

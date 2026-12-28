@@ -814,6 +814,7 @@ window.BENPUB_I18N = {
   "depi ekran {0}": ["from screen {0}", "depuis l’écran {0}", "desde la pantalla {0}"],
   "Lyen an kopye!": ["Link copied!", "Lien copié !", "¡Enlace copiado!"],
   "Kopye lyen an:": ["Copy the link:", "Copiez le lien :", "Copie el enlace:"],
+  "📄 Tout nan yon paj": ["📄 Everything on one page", "📄 Tout sur une page", "📄 Todo en una página"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

@@ -35,7 +35,8 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
     <!-- BenPub: ekran piblisite pou biznis (tankou Bulletin) -->
     <main data-pane="sg">
       <div class="pagehead"><div><h1 style="display:flex;align-items:center;gap:14px"><img src="/benpub/logo.png" alt="BenPub" style="height:54px"> Ekran piblisite</h1><p>TV nan biznis yo: imaj, videyo, paj web ak YouTube an woulo, ak ticker, lè, meteyo, orè ak anons kominote.</p></div><span class="msg" id="sgMsg"></span></div>
-      <div class="seg bp-views" id="bpViews" role="tablist"><button type="button" data-v="one">📺 Ekran pa ekran</button><button type="button" data-v="all">🖥 Tout ekran yo</button><button type="button" data-v="rep">📊 Rapò</button></div>
+      <div class="seg bp-views" id="bpViews" role="tablist"><button type="button" data-v="every">📄 Tout nan yon paj</button><button type="button" data-v="one">📺 Ekran pa ekran</button><button type="button" data-v="all">🖥 Tout ekran yo</button><button type="button" data-v="rep">📊 Rapò</button></div>
+      <h2 class="bp-vhead" hidden>📺 Ekran pa ekran</h2>
       <div id="bpViewOne">
       <div class="gxfoldall" style="margin-bottom:10px"><button class="btn small" type="button" data-tkfoldall="0">▾ Ouvri tout</button><button class="btn small" type="button" data-tkfoldall="1">▸ Kache tout</button></div>
       <div class="cols sg-cols">
@@ -178,6 +179,7 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
         </details>
       </div>
       </div>
+      <h2 class="bp-vhead" hidden>🖥 Tout ekran yo</h2>
       <div id="bpViewAll" hidden>
         <div class="card"><div class="cardhead"><h2>🖥 Tout ekran yo an dirèk</h2><span class="note" id="wallCount"></span><button class="btn small" type="button" id="wallUpd" title="Tout ekran BenPub yo tcheke nouvo vèsyon an touswit">📲 Mete tout ekran yo ajou</button></div>
           <p class="note">Chak kare montre sa TV a ap pase kounye a (mete l ajou chak 5 segonn). Klike yon ekran pou w louvri l.</p>
@@ -214,6 +216,7 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
             <span class="msg" id="bkMsg"></span></div>
         </div>
       </div>
+      <h2 class="bp-vhead" hidden>📊 Rapò</h2>
       <div id="bpViewRep" hidden>
         <div class="card"><div class="cardhead"><h2>📊 Rapò ekran yo</h2><div class="inline"><select id="repDays" style="width:auto"><option value="1">Jodi a</option><option value="7" selected>7 dènye jou</option><option value="30">30 dènye jou</option><option value="60">60 dènye jou</option></select><button class="btn small" type="button" id="repCsv">⬇ CSV</button></div></div>
           <p class="note">Konbyen tan chak ekran te sou entènèt, ak sa ki pase plis sou li. Panel la konte depi jodi a.</p>

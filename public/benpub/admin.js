@@ -88,7 +88,7 @@ async function loadSg() {
     sg.pending = r.pending || []; if (sgPendOpen && !sg.pending.some((w) => w.code === sgPendOpen)) sgPendOpen = null;
     if (!$("#sgPending").contains(document.activeElement)) sgRenderPending();
     sgAddHook?.();
-    sgRenderList(); if (!sg.pDirty) sgRenderPosts(); sgAccHook?.(); if (!$("#flBox").contains(document.activeElement)) window.__flRender?.();
+    sgRenderList(); if (!sg.pDirty) sgRenderPosts(); sgAccHook?.(); if (!$("#flBox").contains(document.activeElement)) window.__flRender?.(); window.__wallRender?.();
     if (sg.cur && !sg.dirty) { const s = sg.screens.find((x) => x.id === sg.cur); if (s) sgOpen(s.id, true); }
     else if (sg.cur) sgState();
   } catch (e) { setMsg($("#sgMsg"), e.message); }
@@ -555,8 +555,13 @@ function sgPvFollow(force) {
 // ======================= Vi: «Ekran pa ekran» / «Tout ekran yo» / «Rapò» =======================
 {
   const views = { one: "#bpViewOne", all: "#bpViewAll", rep: "#bpViewRep" };
-  let view = ls.get("bpView") || "one";
-  const show = (v) => { view = views[v] ? v : "one"; ls.set("bpView", view); for (const [k, sel] of Object.entries(views)) $(sel).hidden = k !== view; $$("#bpViews [data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === view)); if (view === "all") { wallRender(); bcLoad(); } if (view === "rep") repLoad(); };
+  let view = ls.get("bpView2") || "every";
+  // «Tout nan yon paj»: tout seksyon yo youn anba lòt (pa defo). Onglè yo rete pou moun ki vle yon sèl pati.
+  const show = (v) => { view = v === "every" || views[v] ? v : "every"; ls.set("bpView2", view);
+    for (const [k, sel] of Object.entries(views)) $(sel).hidden = view !== "every" && k !== view;
+    $$(".bp-vhead").forEach((h) => (h.hidden = view !== "every"));
+    $$("#bpViews [data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === view));
+    if (view === "all" || view === "every") { wallRender(); bcLoad(); } if (view === "rep" || view === "every") repLoad(); };
   $("#bpViews").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) show(b.dataset.v); });
 
   // --- Mi ekran: tout ekran yo an dirèk ---
@@ -568,6 +573,7 @@ function sgPvFollow(force) {
     if (it.type === "text") return `<div class="wl-media wl-text" style="background:${it.bg ? `url('${esc(it.bg)}') center/cover` : esc(it.color || "#12355b")}"><div><b>${esc(it.title || "")}</b><small>${esc((it.text || "").slice(0, 60))}</small></div></div>`;
     return `<div class="wl-media wl-idle">🌐</div>`;
   };
+  window.__wallRender = () => { if (!$("#bpViewAll").hidden) wallRender(); };
   function wallRender() {
     const box = $("#wall"); if (!box) return;
     const on = sg.screens.filter((x) => x.online).length;
@@ -581,8 +587,8 @@ function sgPvFollow(force) {
     }).join("") : `<p class="note">${esc(t("Poko gen ekran."))}</p>`;
   }
   $("#wallUpd").addEventListener("click", (e) => { e.stopPropagation(); $("#sgUpdAll").click(); });
-  $("#wall").addEventListener("click", (e) => { const b = e.target.closest("[data-wl]"); if (!b) return; show("one"); sgOpen(b.dataset.wl); });
-  setInterval(() => { if (view === "all" && document.visibilityState === "visible") loadSg().then(wallRender); }, 5000);
+  $("#wall").addEventListener("click", (e) => { const b = e.target.closest("[data-wl]"); if (!b) return; if (view !== "every") show("one"); sgOpen(b.dataset.wl); $("#sgEd").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  setInterval(() => { if ((view === "all" || view === "every") && document.visibilityState === "visible") loadSg().then(wallRender); }, 5000);
 
   // --- Anons pou tout ekran yo ---
   const dtl = (ms) => { if (!ms) return ""; const d = new Date(ms), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
