@@ -13,7 +13,7 @@ import { createNotifier } from "./notify.js";
 const ONLINE_MS = 75_000;
 const PUBLIC_BASE = (process.env.BENPUB_PUBLIC_URL || "https://panel.galaxytvstick.net").replace(/\/+$/, "");   // TV a tcheke panel la chak 20 s
 const TYPES = ["image", "video", "web", "youtube", "text"];
-const TRANSITIONS = ["fade", "slide", "zoom", "none"];
+const TRANSITIONS = ["fade", "slide", "left", "up", "down", "zoomin", "bounce", "spin", "flip", "blur", "zoom", "pan", "none"];
 const DAYS = [0, 1, 2, 3, 4, 5, 6]; // 0 = dimanch
 
 const str = (v, n = 200) => String(v ?? "").trim().slice(0, n);
@@ -44,13 +44,14 @@ function cleanItem(x) {
     mute: x?.mute !== false,    // videyo / YouTube san son pa defo (yon biznis pa vle bri)
     caption: type === "image" ? str(x?.caption, 120) : "",
     // Foto: kijan l chita sou ekran an (fit = tout foto a ak fon flou, fill = plen ekran, stretch = rale), gwosè % ak efè pa l
-    ...(type === "image" ? { fit: ["fit", "fill", "stretch"].includes(x?.fit) ? x.fit : "fit", size: num(x?.size, 100, 40, 100) } : {}),
+    ...(type === "image" ? { fit: ["fit", "fill", "stretch"].includes(x?.fit) ? x.fit : "fit", size: num(x?.size, 100, 40, 100),
+      zoom: num(x?.zoom, 100, 100, 300), px: num(x?.px, 50, 0, 100), py: num(x?.py, 50, 0, 100) } : {}),
     fx: FX.includes(x?.fx) ? x.fx : "",       // vid = efè ekran an
     ...(isText ? { url: "", text: str(x?.text, 400), lk: str(x?.lk, 120), color: /^#[0-9a-f]{6}$/i.test(x?.color || "") ? x.color : "#e11d48",
       tc: /^#[0-9a-f]{6}$/i.test(x?.tc || "") ? x.tc : "#15161a", cb: /^#[0-9a-f]{6}$/i.test(x?.cb || "") ? x.cb : "#ffffff", bg: isUrl(x?.bg) ? str(x.bg, 600) : "" } : {}),
   };
 }
-export const FX = ["fade", "slide", "up", "down", "zoomin", "zoom", "none"];
+export const FX = ["fade", "slide", "left", "up", "down", "zoomin", "bounce", "spin", "flip", "blur", "zoom", "pan", "none"];
 export function guessType(url) {
   const u = String(url || "").toLowerCase();
   if (/youtube\.com|youtu\.be/.test(u)) return "youtube";

@@ -820,6 +820,15 @@ window.BENPUB_I18N = {
   "Lang sou TV a": ["Language on the TV", "Langue sur la TV", "Idioma en la TV"],
   "Koulè tèks la": ["Text color", "Couleur du texte", "Color del texto"],
   "Koulè kat la (dèyè tèks la)": ["Card color (behind the text)", "Couleur de la carte (derrière le texte)", "Color de la tarjeta (detrás del texto)"],
+  "Glise soti agoch": ["Slide in from the left", "Glisser depuis la gauche", "Deslizar desde la izquierda"],
+  "Rebondi": ["Bounce", "Rebond", "Rebote"],
+  "Vire antre": ["Spin in", "Entrée en rotation", "Girar al entrar"],
+  "Vire tankou yon paj (flip)": ["Flip like a page", "Retourner comme une page", "Voltear como una página"],
+  "Flou → klè": ["Blur to sharp", "Flou → net", "Borroso → nítido"],
+  "Deplase dousman (pan)": ["Slow pan", "Panoramique lent", "Paneo lento"],
+  "Zoom": ["Zoom", "Zoom", "Zoom"],
+  "Ki pati foto a ki rete nan mitan ekran an": ["Which part of the photo stays in the middle of the screen", "Quelle partie de la photo reste au centre de l’écran", "Qué parte de la foto queda en el centro de la pantalla"],
+  "Santre": ["Center", "Centrer", "Centrar"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

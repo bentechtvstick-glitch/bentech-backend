@@ -188,7 +188,9 @@ function sgItemHtml(it, i, kind) {
         <input type="url" id="sgbg-${kind}-${i}" data-f="bg" value="${esc(it.bg || "")}" placeholder="${esc(t("Foto dèyè (opsyonèl)"))}" style="flex:1;min-width:140px;height:32px">
         <button class="btn small" type="button" data-upload="sgbg-${kind}-${i}">📤</button><span class="note" data-upmsg="sgbg-${kind}-${i}"></span></div>` : `<div class="sg-url">${esc(it.url)}</div>${it.type === "image" ? `<input type="text" data-f="caption" maxlength="120" value="${esc(it.caption || "")}" placeholder="${esc(t("Ti tèks anba foto a (si ou vle)"))}">` : ""}`}
       ${it.type === "image" || kind !== "z" ? `<div class="l1 sg-look">${it.type === "image" ? `<label class="inline">🖼 ${esc(t("Gwosè"))} <select data-f="fit" style="width:auto">${[["fit", "Tout foto a (fon flou)"], ["fill", "Plen ekran (koupe bò yo)"], ["stretch", "Rale pou plen ekran"]].map(([v, l]) => `<option value="${v}"${(it.fit || "fit") === v ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label>
-        ${(it.fit || "fit") === "fit" ? `<label class="inline">${esc(t("Gwosè sou ekran an"))} <input type="range" data-f="size" min="40" max="100" step="5" value="${+it.size || 100}" style="width:120px"> <b data-szv>${+it.size || 100}%</b></label>` : ""}` : ""}
+        ${(it.fit || "fit") === "fit" ? `<label class="inline">${esc(t("Gwosè sou ekran an"))} <input type="range" data-f="size" min="40" max="100" step="5" value="${+it.size || 100}" style="width:120px"> <b data-szv>${+it.size || 100}%</b></label>` : ""}
+        ${it.type === "image" ? `<label class="inline">🔍 ${esc(t("Zoom"))} <input type="range" data-f="zoom" min="100" max="300" step="5" value="${+it.zoom || 100}" style="width:120px"> <b data-zmv>${+it.zoom || 100}%</b></label>
+        ${(+it.zoom || 100) > 100 ? `<label class="inline" title="${esc(t("Ki pati foto a ki rete nan mitan ekran an"))}">↔ <input type="range" data-f="px" min="0" max="100" step="1" value="${it.px ?? 50}" style="width:90px"></label><label class="inline" title="${esc(t("Ki pati foto a ki rete nan mitan ekran an"))}">↕ <input type="range" data-f="py" min="0" max="100" step="1" value="${it.py ?? 50}" style="width:90px"></label><button class="btn small" type="button" data-zmc>${esc(t("Santre"))}</button>` : ""}` : ""}` : ""}
         ${kind !== "z" ? `<label class="inline">✨ ${esc(t("Efè"))} <select data-f="fx" style="width:auto">${SG_FX.map(([v, l]) => `<option value="${v}"${(it.fx || "") === v ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label>` : ""}</div>` : ""}
       <div class="l1"><div class="sg-days" title="${esc(t("Ki jou (pa chwazi anyen = chak jou)"))}">${days}</div>
         <label class="inline">${esc(t("De"))} <input type="time" data-f="from" value="${esc(it.from || "")}"></label><label class="inline">${esc(t("a"))} <input type="time" data-f="to" value="${esc(it.to || "")}"></label></div>
@@ -233,6 +235,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     const mv = e.target.closest("[data-sgmv]");
     if (mv) { const j = i + +mv.dataset.sgmv; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; sgDirty(k); return sgRerender(k); }
     if (e.target.closest("[data-sgrm]")) { L.splice(i, 1); sgDirty(k); return sgRerender(k); }
+    if (e.target.closest("[data-zmc]")) { L[i].px = 50; L[i].py = 50; sgDirty(k); sgRerender(k); if (sgPv.mode === "pv") { sgPv.cur = L[i]; sgPvShow(L[i], true); } return; }
   });
   const onEdit = (e) => {
     const f = e.target.dataset.f, box = e.target.closest("[data-sgi]");
@@ -241,6 +244,8 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
       else if (f === "sound") it.mute = !e.target.checked;
       else if (f === "durationSec") it.durationSec = Math.max(3, Math.min(3600, parseInt(e.target.value, 10) || 10));
       else if (f === "size") { it.size = +e.target.value; const l = box.querySelector("[data-szv]"); if (l) l.textContent = it.size + "%"; }
+      else if (f === "zoom") { it.zoom = +e.target.value; const l = box.querySelector("[data-zmv]"); if (l) l.textContent = it.zoom + "%"; if (e.type === "change") { sgDirty(k); sgRerender(k); if (sgPv.mode === "pv") { sgPv.cur = it; sgPvShow(it, true); } return; } }
+      else if (f === "px" || f === "py") it[f] = +e.target.value;
       else it[f] = e.target.value;
       if (e.type === "change" && f === "fit") { sgDirty(k); sgRerender(k); if (sgPv.cur === it && sgPv.mode === "pv") sgPvShow(it, true); return; }
       if (f === "fx" && sgPv.mode === "pv") { sgPv.cur = it; sgPvShow(it, false); return sgDirty(k); }
@@ -436,7 +441,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   setInterval(() => { if (!pane.hidden && document.visibilityState === "visible") loadSg(); }, 15000);
 }
 // ---- Preview BenPub: wè sa ekran an ap montre avan w voye l, oswa swiv TV a an dirèk ----
-const SG_FX = [["", "Menm jan ak ekran an"], ["fade", "Fondi (fade)"], ["slide", "Glise soti adwat"], ["up", "Monte soti anba"], ["down", "Desann soti anwo"], ["zoomin", "Grandi (zoom in)"], ["zoom", "Zoom dousman (Ken Burns)"], ["none", "Okenn"]];
+const SG_FX = [["", "Menm jan ak ekran an"], ["fade", "Fondi (fade)"], ["slide", "Glise soti adwat"], ["left", "Glise soti agoch"], ["up", "Monte soti anba"], ["down", "Desann soti anwo"], ["zoomin", "Grandi (zoom in)"], ["bounce", "Rebondi"], ["spin", "Vire antre"], ["flip", "Vire tankou yon paj (flip)"], ["blur", "Flou → klè"], ["zoom", "Zoom dousman (Ken Burns)"], ["pan", "Deplase dousman (pan)"], ["none", "Okenn"]];
 const sgLabel = (it) => (it.title || "").trim() || (it.business || "").trim() || String(it.url || "").split("/").pop().slice(0, 60);
 const sgActive = (it, d) => {
   if (it.on === false) return false;
@@ -506,10 +511,10 @@ function sgPvShow(it, same) {
   if (it.type === "video") { m.innerHTML = `<video src="${esc(it.url)}" autoplay playsinline ${it.mute === false ? "" : "muted"}></video>`; const v = m.querySelector("video"); v.onended = () => sgPv.mode === "pv" && sgPv.playing && sgPvNext(); v.onerror = () => sgPv.mode === "pv" && (sgPv.timer = setTimeout(sgPvNext, 1500)); }
   else if (it.type === "text") { const c = it.color || "#12355b", bar = c.toLowerCase() === "#ffffff" ? "#c8102e" : c, by = it.business || $("#sgBiz").value;
     m.innerHTML = `<div class="sg-pvtext${it.bg ? " has" : ""}" style="background:${esc(c)};--c:${esc(bar)}">${it.bg ? `<img class="bg" src="${esc(it.bg)}" alt="" style="--kb:${(+it.durationSec || 10) + 8}s">` : ""}<div class="wash"></div><div class="sg-card" style="background:${esc(it.cb || "#ffffff")};color:${esc(it.tc || "#15161a")}"><h4>${esc(it.title || "")}</h4>${it.text ? `<p>${esc(it.text)}</p>` : ""}${it.lk ? `<div class="lk">${esc(it.lk)}</div>` : ""}${by ? `<small>${esc(t("Anons pa"))} <b>${esc(by)}</b></small>` : ""}</div></div>`; }
-  else if (it.type === "image") m.innerHTML = `<div class="sg-pvfoto fit-${esc(it.fit || "fit")}" style="--sz:${(+it.size || 100) / 100}">${(it.fit || "fit") === "fit" ? `<img class="blur" src="${esc(it.url)}" alt="">` : ""}<img class="main" src="${esc(it.url)}" alt="">${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ""}</div>`;
+  else if (it.type === "image") m.innerHTML = `<div class="sg-pvfoto fit-${esc(it.fit || "fit")}" style="--sz:${(+it.size || 100) / 100};--zm:${(+it.zoom || 100) / 100};--ox:${it.px ?? 50}%;--oy:${it.py ?? 50}%">${(it.fit || "fit") === "fit" ? `<img class="blur" src="${esc(it.url)}" alt="">` : ""}<img class="main" src="${esc(it.url)}" alt="">${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ""}</div>`;
   else if (it.type === "youtube") m.innerHTML = `<iframe src="https://www.youtube.com/embed/${sgYt(it.url)}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>`;
   else m.innerHTML = `<iframe src="${esc(it.url)}" sandbox="allow-scripts allow-same-origin"></iframe>`;
-  const fx = it.fx || $("#sgTrans").value; if (!same && fx !== "none") { m.classList.remove(...SG_FX.map(([v]) => "fx-" + v)); void m.offsetWidth; m.classList.add("fx-" + fx); if (fx === "zoom") m.style.setProperty("--kb", (+it.durationSec || 10) + "s"); }
+  const fx = it.fx || $("#sgTrans").value; if (!same && fx !== "none") { m.classList.remove(...SG_FX.map(([v]) => "fx-" + v)); void m.offsetWidth; m.classList.add("fx-" + fx); if (fx === "zoom" || fx === "pan") m.style.setProperty("--kb", (+it.durationSec || 10) + "s"); }
   if (it.community) m.insertAdjacentHTML("beforeend", `<span class="sg-pvtag">${esc(t("Anons kominote"))}${it.business ? " · " + esc(it.business) : ""}</span>`);
   sgPv.left = it.type === "video" ? 0 : +it.durationSec || 10;
   const pb = $("#sgPvProg"); pb.hidden = !$("#sgProg").checked; const pi = pb.querySelector("i"); pi.classList.remove("run"); void pi.offsetWidth;
