@@ -409,6 +409,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Tèks sou TV a nan lang panel la chwazi pou ekran sa a (vid = lang TV a). Kreyòl = dosye «values» pa defo a. */
+    private var tvResLang = "-"; private var tvResCache: android.content.res.Resources? = null
+    private fun tvRes(): android.content.res.Resources {
+        val l = cfg?.lang ?: ""
+        if (l.isEmpty()) return resources
+        if (l != tvResLang || tvResCache == null) {
+            val conf = android.content.res.Configuration(resources.configuration)
+            conf.setLocale(if (l == "ht") java.util.Locale("ht") else java.util.Locale(l))
+            tvResCache = createConfigurationContext(conf).resources; tvResLang = l
+        }
+        return tvResCache!!
+    }
+
     private fun applyQr(c: ScreenConfig) {
         val q = c.qr
         if (q == null) { qrBox.visibility = View.GONE; return }
@@ -521,7 +534,7 @@ class MainActivity : AppCompatActivity() {
         val by = it.business.ifBlank { cfg?.business ?: "" }
         cardBy.setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.011f); cardBy.setPadding(0, (w * 0.012f).toInt(), 0, 0)
         @Suppress("DEPRECATION")
-        cardBy.text = if (by.isNotBlank()) android.text.Html.fromHtml(getString(R.string.posted_by, "<b><font color='#15161a'>" + android.text.TextUtils.htmlEncode(by) + "</font></b>")) else ""
+        cardBy.text = if (by.isNotBlank()) android.text.Html.fromHtml(tvRes().getString(R.string.posted_by, "<b><font color='#15161a'>" + android.text.TextUtils.htmlEncode(by) + "</font></b>")) else ""
         cardBy.visibility = if (by.isBlank()) View.GONE else View.VISIBLE
         (cardBy.parent as LinearLayout).getChildAt(3).visibility = cardBy.visibility
         card.requestLayout()
@@ -618,7 +631,7 @@ class MainActivity : AppCompatActivity() {
         val c = cfg
         val now = Calendar.getInstance()
         val time = java.text.SimpleDateFormat("HH:mm", Locale.FRENCH).format(now.time)
-        val days = resources.getStringArray(R.array.days); val months = resources.getStringArray(R.array.months)
+        val r = tvRes(); val days = r.getStringArray(R.array.days); val months = r.getStringArray(R.array.months)
         val date = "${days[now.get(Calendar.DAY_OF_WEEK) - 1]} ${now.get(Calendar.DAY_OF_MONTH)} ${months[now.get(Calendar.MONTH)]}"
         clockTv.text = listOfNotNull(date.takeIf { c?.date != false }, time.takeIf { c?.clock != false }).joinToString(" · ")
         clockTv.visibility = if (clockTv.text.isNullOrEmpty()) View.GONE else View.VISIBLE

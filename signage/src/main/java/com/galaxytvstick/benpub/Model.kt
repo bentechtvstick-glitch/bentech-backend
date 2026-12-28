@@ -61,6 +61,7 @@ data class ScreenConfig(
     val progress: Boolean = true, val date: Boolean = true,
     val zone: Zone? = null,
     val qr: Qr? = null,
+    val lang: String = "",
 ) {
     companion object {
         fun parse(o: JSONObject): ScreenConfig {
@@ -80,6 +81,7 @@ data class ScreenConfig(
                 o.optBoolean("blocked", false), o.optBoolean("progress", true), o.optBoolean("date", true),
                 o.optJSONObject("zone")?.let { z -> Zone(z.optString("side") == "left", z.optInt("width", 30).coerceIn(20, 50), z.optString("effect", "up"), arr(z.optJSONArray("items"), false)) }?.takeIf { it.items.isNotEmpty() },
                 o.optJSONObject("qr")?.let { q -> Qr(q.optString("url"), q.optString("text")) }?.takeIf { it.url.startsWith("http") },
+                o.optString("lang").takeIf { it in setOf("ht", "en", "fr", "es") } ?: "",
             )
         }
     }
