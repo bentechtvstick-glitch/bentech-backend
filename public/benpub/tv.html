@@ -23,13 +23,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-appl
 .foto .blur{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(40px) brightness(.45)}
 .cap{position:absolute;left:0;right:0;bottom:0;padding:4% 6% 5%;background:linear-gradient(transparent,rgba(0,0,0,.75));font-weight:800;font-size:3.6cqw;line-height:1.1}
 .kb{animation:kb var(--kb,20s) ease-out forwards}@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.12)}}
-.txt{display:flex;align-items:center;overflow:hidden}.txt .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.txt{display:flex;align-items:center;overflow:hidden}#rot.hastk .txt{padding-bottom:7.5%}.card.long{width:62%;max-width:1200px}.txt .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .txt .wash{position:absolute;inset:0;background:radial-gradient(circle at 75% 35%,rgba(255,255,255,.18),transparent 55%),radial-gradient(circle at 15% 90%,rgba(0,0,0,.35),transparent 60%)}
 .txt.has .wash{background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 60%)}
 .card{position:relative;margin-left:6%;width:46%;max-width:900px;background:rgba(255,255,255,.94);color:#15161a;border-radius:1.2cqw;padding:3.4cqw;box-shadow:inset 0 .9cqw 0 var(--c,#c8102e),0 2cqw 5cqw rgba(0,0,0,.35)}
-.card h2{margin:0 0 1.6cqw;font-size:4.6cqw;line-height:1.03;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
-.card p{margin:0;font-size:2.3cqw;line-height:1.32;white-space:pre-line;overflow-wrap:anywhere}.card .lk{margin-top:2cqw;font-size:1.5cqw;font-weight:600;color:inherit;opacity:.75}
-.card small{display:block;margin-top:2.4cqw;padding-top:1.4cqw;border-top:1px solid rgba(128,128,128,.35);font-size:1.1cqw;color:inherit;opacity:.7}.card small b{color:inherit}
+.card h2{margin:0 0 calc(1.6cqw * var(--fs,1));font-size:calc(4.6cqw * var(--fs,1));line-height:1.03;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.card p{margin:0;font-size:calc(2.3cqw * var(--fs,1));line-height:1.32;white-space:pre-line;overflow-wrap:anywhere}.card .lk{margin-top:calc(2cqw * var(--fs,1));font-size:calc(1.5cqw * var(--fs,1));font-weight:600;color:inherit;opacity:.75}
+.card small{display:block;margin-top:calc(2.4cqw * var(--fs,1));padding-top:calc(1.4cqw * var(--fs,1));border-top:1px solid rgba(128,128,128,.35);font-size:1.1cqw;color:inherit;opacity:.7}.card small b{color:inherit}
 #rot.portrait .card{width:auto;margin:0 5%}
 #rot.hastk #zone{bottom:7.5%}#rot.hastk .cap{bottom:7.5%}#rot.hastk .tag{bottom:17%}
 .tag{position:absolute;bottom:10%;left:2%;background:rgba(0,0,0,.6);color:#f5c542;font-size:1.3cqw;padding:.3cqw .9cqw;border-radius:.8cqw}
@@ -115,6 +115,14 @@ const active = (it, d) => {
   const now = `${p(d.getHours())}:${p(d.getMinutes())}`, f = it.from || "00:00", t = it.to || "23:59";
   return f <= t ? now >= f && now <= t : now >= f || now <= t;
 };
+/** Anons tèks long: rapetise lèt yo (epi fè kat la pi laj) jiskaske tout mesaj la parèt, anlè ticker a. */
+function fitCard(root, sel) {
+  const card = root && root.querySelector(sel); if (!card) return;
+  card.classList.toggle("long", (card.textContent || "").length > 260);
+  let fs = 1; card.style.setProperty("--fs", "1");
+  const box = card.parentElement, pb = parseFloat(getComputedStyle(box).paddingBottom) || 0, avail = (box.clientHeight - pb) * 0.92;
+  for (let i = 0; i < 16 && avail > 0 && card.offsetHeight > avail; i++) { fs *= 0.9; card.style.setProperty("--fs", fs.toFixed(3)); }
+}
 function pick() {
   if (!cfg) return null; const d = new Date();
   const o = (cfg.items || []).filter((x) => active(x, d)), c = ((cfg.community && cfg.community.items) || []).filter((x) => active(x, d)).map((x) => ({ ...x, community: true }));
@@ -145,6 +153,7 @@ function next() {
   else h = `<iframe src="${esc(it.url)}"></iframe>`;
   if (it.community) h += `<span class="tag">${esc(it.business || "")}</span>`;
   el.innerHTML = h;
+  if (it.type === "text") requestAnimationFrame(() => fitCard(el, ".card"));
   const m = $("#media"); const old = [...m.children];
   m.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
   setTimeout(() => old.forEach((o) => o.remove()), 900);

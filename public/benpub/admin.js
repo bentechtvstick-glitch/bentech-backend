@@ -175,6 +175,14 @@ function sgBody() {
       follow: $("#sgFollow").value,       layout: $("#sgSplit").checked ? "split" : "full", zone: { side: $("#sgZSide").value, width: +$("#sgZW").value, effect: $("#sgZEff").value, items: sg.zone.items } };
 }
 function sgLogoUi() { $("#sgLogoOpV").textContent = $("#sgLogoOp").value + "%"; $("#sgLogoSzV").textContent = $("#sgLogoSz").value + "%"; $("#sgLogoOpts").hidden = !$("#sgLogo").checked; }
+/** Anons tèks long: rapetise lèt yo (epi fè kat la pi laj) jiskaske tout mesaj la parèt, anlè ticker a. */
+function fitCard(root, sel) {
+  const card = root && root.querySelector(sel); if (!card) return;
+  card.classList.toggle("long", (card.textContent || "").length > 260);
+  let fs = 1; card.style.setProperty("--fs", "1");
+  const box = card.parentElement, pb = parseFloat(getComputedStyle(box).paddingBottom) || 0, avail = (box.clientHeight - pb) * 0.92;
+  for (let i = 0; i < 16 && avail > 0 && card.offsetHeight > avail; i++) { fs *= 0.9; card.style.setProperty("--fs", fs.toFixed(3)); }
+}
 function sgOpen(id, keep) {
   const s = sg.screens.find((x) => x.id === id); if (!s) return;
   sg.cur = id; sg.dirty = false; $("#sgEd").hidden = false;
@@ -560,6 +568,7 @@ function sgPvShow(it, same) {
   else if (it.type === "image") m.innerHTML = `<div class="sg-pvfoto fit-${esc(it.fit || "fit")}" style="--sz:${(+it.size || 100) / 100};--zm:${(+it.zoom || 100) / 100};--ox:${it.px ?? 50}%;--oy:${it.py ?? 50}%">${(it.fit || "fit") === "fit" ? `<img class="blur" src="${esc(it.url)}" alt="">` : ""}<img class="main" src="${esc(it.url)}" alt="">${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ""}</div>`;
   else if (it.type === "youtube") m.innerHTML = `<iframe src="https://www.youtube.com/embed/${sgYt(it.url)}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>`;
   else m.innerHTML = `<iframe src="${esc(it.url)}" sandbox="allow-scripts allow-same-origin"></iframe>`;
+  if (it.type === "text") requestAnimationFrame(() => fitCard(m, ".sg-card"));
   const fx = it.fx || $("#sgTrans").value; if (!same && fx !== "none") { m.classList.remove(...SG_FX.map(([v]) => "fx-" + v)); void m.offsetWidth; m.classList.add("fx-" + fx); if (fx === "zoom" || fx === "pan") m.style.setProperty("--kb", (+it.durationSec || 10) + "s"); }
   if (it.community) m.insertAdjacentHTML("beforeend", `<span class="sg-pvtag">${esc(t("Anons kominote"))}${it.business ? " · " + esc(it.business) : ""}</span>`);
   sgPv.left = it.type === "video" ? 0 : +it.durationSec || 10;
