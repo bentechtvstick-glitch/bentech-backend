@@ -455,6 +455,12 @@ class MainActivity : AppCompatActivity() {
         progressTrack.requestLayout()
         if (c.blocked) { advanceJob?.cancel(); player.stop(); showCover(getString(R.string.blocked), "", ""); return }
         // Si atik k ap pase a toujou nan lis la, kite l fini; sinon, pase nan pwochen an touswit
+        // Yon atik ki fèk ajoute nan panel la (oswa yon nouvo anons pou tout ekran yo): montre l touswit
+        if (old != null) {
+            val was = old.items.map { it.id }.toSet(); val now = Calendar.getInstance()
+            val own = c.items.filter { it.activeAt(now) }; val k = own.indexOfFirst { it.id !in was }
+            if (k >= 0) { ownIdx = k; sinceComm = 0; next(); return }
+        }
         val still = current?.let { cur -> (c.items + c.community).any { it.id == cur.id && it.url == cur.url } } == true
         if (!still || cover.visibility == View.VISIBLE) next()
     }
@@ -512,7 +518,12 @@ class MainActivity : AppCompatActivity() {
         // Yon ti kopi (48×27) ki agrandi = fon flou, menm sou ansyen Fire Stick (pa bezwen RenderEffect)
         images.enqueue(ImageRequest.Builder(this).data(it.url).target(imageBlur).size(48, 27).crossfade(false).build())
         images.enqueue(ImageRequest.Builder(this).data(it.url).target(image).size(1920, 1080)
-            .listener(onError = { _, _ -> later(2) }, onSuccess = { _, r -> if (it.fit == "fill") cropAt(r.drawable, it) }).build())
+            .listener(onError = { _, _ ->
+                // GIF twò lou pou TV a: eseye montre premye imaj la san animasyon, olye sote l
+                if (it.url.lowercase().substringBefore('?').endsWith(".gif") && current === it) images.enqueue(ImageRequest.Builder(this).data(it.url).target(image).size(1920, 1080)
+                    .decoderFactory(coil.decode.BitmapFactoryDecoder.Factory()).listener(onError = { _, _ -> later(2) }).build())
+                else later(2)
+            }, onSuccess = { _, r -> if (it.fit == "fill") cropAt(r.drawable, it) }).build())
         if (it.caption.isNotBlank()) {
             val w = stage.width.takeIf { x -> x > 0 } ?: resources.displayMetrics.widthPixels
             caption.text = it.caption; caption.setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.036f)
