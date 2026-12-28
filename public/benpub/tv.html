@@ -124,7 +124,7 @@ function next() {
   const dur = Math.max(3, +it.durationSec || 10);
   let h = "";
   if (it.type === "image") { const fit = it.fit || "fit", sz = fit === "fit" ? (+it.size || 100) / 100 : 1;
-    h = `<div class="foto fit-${esc(fit)}">${fit === "fit" ? `<img class="blur" src="${esc(it.url)}" alt="">` : ""}<div class="sz" style="transform:scale(${sz * ((+it.zoom || 100) / 100)});transform-origin:${it.px ?? 50}% ${it.py ?? 50}%"><img class="main${fx === "zoom" ? " kb" : fx === "pan" ? " pan" : ""}" style="--kb:${dur + 8}s" src="${esc(it.url)}" alt=""></div>${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ""}</div>`; }
+    h = `<div class="foto fit-${esc(fit)}">${fit === "fit" ? `<img class="blur" src="${esc(it.url)}" alt="">` : ""}<div class="sz" style="transform:scale(${sz * ((+it.zoom || 100) / 100)});transform-origin:${it.px ?? 50}% ${it.py ?? 50}%"><img class="main${fx === "zoom" ? " kb" : fx === "pan" ? " pan" : ""}" style="--kb:${dur + 8}s;object-position:${it.px ?? 50}% ${it.py ?? 50}%" src="${esc(it.url)}" alt=""></div>${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ""}</div>`; }
   else if (it.type === "video") h = `<video src="${esc(it.url)}" autoplay playsinline ${it.mute === false ? "" : "muted"}></video>`;
   else if (it.type === "youtube") h = `<iframe class="ytb" src="https://www.youtube.com/embed/${ytId(it.url)}?autoplay=1&mute=${it.mute === false ? 0 : 1}&controls=0&loop=1&playlist=${ytId(it.url)}&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>`;
   else if (it.type === "text") { const c = it.color || "#12355b", bar = c.toLowerCase() === "#ffffff" ? "#c8102e" : c, by = it.business || cfg.business || "";
