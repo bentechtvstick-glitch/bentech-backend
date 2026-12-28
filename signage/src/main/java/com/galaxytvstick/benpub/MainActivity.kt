@@ -533,6 +533,26 @@ class MainActivity : AppCompatActivity() {
         runProgress(it.durationSec * 1000L); later(it.durationSec)
     }
 
+    /** Anons tèks long: kat la vin pi laj epi lèt yo rapetise jiskaske tout mesaj la parèt anlè ticker a. */
+    private fun fitCard(it: Item, w: Float) {
+        val long = (it.title.length + it.text.length) > 260
+        val cw = (w * (if (long) 0.62f else 0.46f)).toInt().coerceAtMost(((if (long) 1200 else 900) * dp).toInt())
+        (card.layoutParams as FrameLayout.LayoutParams).width = cw
+        val h = (stage.height.takeIf { x -> x > 0 } ?: resources.displayMetrics.heightPixels).toFloat()
+        val avail = ((h - (if (cfg?.ticker != null) 46 * dp else 0f)) * 0.9f).toInt()
+        val base = floatArrayOf(w * 0.046f, w * 0.023f, w * 0.015f, w * 0.011f); val views = listOf(cardTitle, cardBody, cardLk, cardBy)
+        var k = 1f
+        for (i in 0 until 16) {
+            views.forEachIndexed { j, v -> v.setTextSize(TypedValue.COMPLEX_UNIT_PX, base[j] * k) }
+            card.measure(View.MeasureSpec.makeMeasureSpec(cw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            if (card.measuredHeight <= avail) break
+            k *= 0.9f
+        }
+        // kat la kanpe anlè ticker a
+        textBox.setPadding(0, 0, 0, if (cfg?.ticker != null) (46 * dp).toInt() else 0)
+        card.requestLayout()
+    }
+
     private var taAnims = mutableListOf<android.animation.Animator>()
     /** Animasyon tèks la (kat la antre, rebondi, ekri poukont li, liy yo monte, bat, limyè). */
     private fun textAnim(it: Item) {
@@ -594,6 +614,7 @@ class MainActivity : AppCompatActivity() {
         cardBy.visibility = if (by.isBlank()) View.GONE else View.VISIBLE
         (cardBy.parent as LinearLayout).getChildAt(3).visibility = cardBy.visibility
         card.requestLayout()
+        fitCard(it, w)
         textAnim(it)
         wash.background = if (it.bg.isNotEmpty())
             android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0x73000000, 0x00000000, 0x00000000))
