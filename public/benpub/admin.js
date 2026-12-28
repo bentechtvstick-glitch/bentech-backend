@@ -167,6 +167,13 @@ const TV_DATE = {
   en: { d: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], m: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] },
   es: { d: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"], m: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] },
 };
+function sgBody() {
+  return { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, lang: $("#sgLang").value, transition: $("#sgTrans").value,
+      clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked, date: $("#sgDate").checked, progress: $("#sgProg").checked,
+      community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3, qr: $("#sgQr").checked },
+      ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), speed: +$("#sgTkSpeed").value, color: $("#sgTkColor").value }, items: sg.items,
+      follow: $("#sgFollow").value,       layout: $("#sgSplit").checked ? "split" : "full", zone: { side: $("#sgZSide").value, width: +$("#sgZW").value, effect: $("#sgZEff").value, items: sg.zone.items } };
+}
 function sgOpen(id, keep) {
   const s = sg.screens.find((x) => x.id === id); if (!s) return;
   sg.cur = id; sg.dirty = false; $("#sgEd").hidden = false;
@@ -182,6 +189,7 @@ function sgOpen(id, keep) {
   sg.items = (s.items || []).map((x) => ({ ...x })); sgRenderItems(); sgRenderList();
   $("#sgPvCard").hidden = false; if (!keep) sgPvReset(); else sgPvFollow();
   if (!keep) { setMsg($("#sgEdMsg"), ""); $("#sgEd").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  sg.base = JSON.parse(JSON.stringify(sgBody())); // sa sèvè a genyen kounye a (pou n voye sèlman sa ki chanje)
 }
 function sgItemHtml(it, i, kind) {
   const th = it.type === "text" ? `<div class="sg-th sg-thtext" style="${it.bg ? `background-image:url('${esc(it.bg)}');` : ""}border-top:4px solid ${esc(it.color || "#e11d48")}"><span>${esc((it.title || it.text || "").slice(0, 28))}</span></div>`
@@ -348,11 +356,10 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   });
   $("#sgSave").addEventListener("click", async () => {
     if (!sg.cur) return;
-    const body = { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, lang: $("#sgLang").value, transition: $("#sgTrans").value,
-      clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked, date: $("#sgDate").checked, progress: $("#sgProg").checked,
-      community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3, qr: $("#sgQr").checked },
-      ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), speed: +$("#sgTkSpeed").value, color: $("#sgTkColor").value }, items: sg.items,
-      follow: $("#sgFollow").value,       layout: $("#sgSplit").checked ? "split" : "full", zone: { side: $("#sgZSide").value, width: +$("#sgZW").value, effect: $("#sgZEff").value, items: sg.zone.items } };
+    // Voye SÈLMAN sa w chanje: konsa yon lòt onglè (oswa telefòn biznis la) ki gen ansyen valè pa ka efase chanjman ou yo
+    const all = sgBody(), body = {};
+    for (const k of Object.keys(all)) if (JSON.stringify(all[k]) !== JSON.stringify(sg.base?.[k])) body[k] = all[k];
+    if (!Object.keys(body).length) { sg.dirty = false; return setMsg($("#sgEdMsg"), "Pa gen anyen pou sove: ou pa chanje anyen.", true); }
     try { setMsg($("#sgEdMsg"), "Ap sove…", true); const r = await api("PATCH", "/signage/screens/" + encodeURIComponent(sg.cur), body);
       const i = sg.screens.findIndex((x) => x.id === sg.cur); if (i >= 0) sg.screens[i] = r.screen; sg.dirty = false;
       setMsg($("#sgEdMsg"), "✓ Sove — ekran an ap mete l ajou nan mwens pase 30 segonn.", true); sgOpen(sg.cur, true); } catch (e) { setMsg($("#sgEdMsg"), e.message); }

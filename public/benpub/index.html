@@ -74,7 +74,7 @@ const guess = (u) => { u = String(u || "").toLowerCase(); if (/youtube\.com|yout
 const yt = (u) => (String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || [])[1] || "";
 const nid = () => Math.random().toString(36).slice(2, 10);
 
-let me = null, tab = "s", cur = null, items = [], ticker = null, dirty = false, open = null, draftPost = null;
+let me = null, tab = "s", cur = null, items = [], ticker = null, tkDirty = false, dirty = false, open = null, draftPost = null;
 
 async function api(m, p, body, raw) {
   const r = await fetch(API + p, { method: m, headers: { Authorization: "Bearer " + (st.get("bp_tok") || ""), ...(raw ? { "Content-Type": raw.type || "application/octet-stream" } : body ? { "Content-Type": "application/json" } : {}) }, body: raw || (body ? JSON.stringify(body) : undefined) });
@@ -116,7 +116,7 @@ async function doLogin() {
 
 // ---------------- Main ----------------
 async function load() { me = await api("GET", "/me"); if (cur) { const s = me.screens.find((x) => x.id === cur); if (s && !dirty) pickScreen(s.id); } else if (me.screens.length) pickScreen(me.screens[0].id); render(); }
-function pickScreen(id) { const s = me.screens.find((x) => x.id === id); if (!s) return; cur = id; items = (s.items || []).map((x) => ({ ...x })); ticker = { ...(s.ticker || {}) }; dirty = false; open = null; }
+function pickScreen(id) { const s = me.screens.find((x) => x.id === id); if (!s) return; cur = id; items = (s.items || []).map((x) => ({ ...x })); ticker = { ...(s.ticker || {}) }; tkDirty = false; dirty = false; open = null; }
 
 function thumb(it) {
   if (it.type === "image") return `<div class="th" style="background-image:url('${esc(it.url)}')"></div>`;
@@ -187,7 +187,7 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.scr) { if (dirty && !confirm(t("Kite chanjman yo?"))) return; pickScreen(b.dataset.scr); return render(); }
   if (b.id === "save") {
     b.disabled = true; msg(t("Ap sove…"));
-    try { const r = await api("PATCH", "/screens/" + encodeURIComponent(cur), { items, ticker }); const i = me.screens.findIndex((x) => x.id === cur); me.screens[i] = r.screen; items = r.screen.items.map((x) => ({ ...x })); dirty = false; render(); msg(t("✓ Sove. TV a ap chanje nan mwens pase 30 segonn.")); }
+    try { const r = await api("PATCH", "/screens/" + encodeURIComponent(cur), tkDirty ? { items, ticker } : { items }); tkDirty = false; const i = me.screens.findIndex((x) => x.id === cur); me.screens[i] = r.screen; items = r.screen.items.map((x) => ({ ...x })); dirty = false; render(); msg(t("✓ Sove. TV a ap chanje nan mwens pase 30 segonn.")); }
     catch (err) { msg(err.message, true); b.disabled = false; }
     return;
   }
@@ -214,13 +214,13 @@ document.addEventListener("click", async (e) => {
 });
 document.addEventListener("input", (e) => {
   const f = e.target.dataset.f, box = e.target.closest("[data-i]");
-  if (e.target.id === "tkTx") { ticker.text = e.target.value; return touch(); }
+  if (e.target.id === "tkTx") { ticker.text = e.target.value; tkDirty = true; return touch(); }
   if (!f || !box) return; const k = box.dataset.k, it = listOf(k)[+box.dataset.i]; if (!it) return;
   it[f] = f === "durationSec" ? Math.max(3, Math.min(3600, parseInt(e.target.value, 10) || 10)) : e.target.value;
   if (k === "i") touch();
 });
 document.addEventListener("change", async (e) => {
-  if (e.target.id === "tkOn") { ticker.on = e.target.checked; return touch(); }
+  if (e.target.id === "tkOn") { ticker.on = e.target.checked; tkDirty = true; return touch(); }
   const up = e.target.dataset.up; if (!up || !e.target.files[0]) return;
   const file = e.target.files[0]; msg(t("Ap voye fichye a…"));
   try {
