@@ -110,6 +110,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var logoIv: ImageView
     private lateinit var ticker: TickerView
     private lateinit var tickerBar: FrameLayout
+    private lateinit var qrBox: LinearLayout
+    private lateinit var qrImg: ImageView
+    private lateinit var qrTxt: TextView
+    private var qrUrl = ""
     private lateinit var cover: LinearLayout     // ekran kòd / pa gen kontni / bloke
     private lateinit var coverTitle: TextView
     private lateinit var coverBig: TextView
@@ -218,6 +222,16 @@ class MainActivity : AppCompatActivity() {
         corner.addView(clockTv); corner.addView(wxTv)
         rot.addView(corner, FrameLayout.LayoutParams(WC, WC, Gravity.TOP or Gravity.END).apply { setMargins(0, (24 * dp).toInt(), (40 * dp).toInt(), 0) })
 
+        // Kòd QR pou moun nan kominote a poste yon anons (anba adwat)
+        qrBox = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xF5FFFFFF.toInt()); cornerRadius = 12 * dp }
+            setPadding((8 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt()); elevation = 6 * dp
+        }
+        qrImg = ImageView(this)
+        qrTxt = TextView(this).apply { setTextColor(0xFF111111.toInt()); typeface = Typeface.DEFAULT_BOLD; setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); maxWidth = (260 * dp).toInt(); setPadding((12 * dp).toInt(), 0, 0, 0) }
+        qrBox.addView(qrImg, LinearLayout.LayoutParams((110 * dp).toInt(), (110 * dp).toInt())); qrBox.addView(qrTxt)
+        rot.addView(qrBox, FrameLayout.LayoutParams(WC, WC, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, (28 * dp).toInt(), (24 * dp).toInt()) })
         // Ticker anba
         tickerBar = FrameLayout(this).apply { visibility = View.GONE }
         ticker = TickerView(this)
@@ -395,7 +409,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun clearContent() { zoneJob?.cancel(); zoneSig = ""; zoneBox.removeAllViews(); zoneBox.visibility = View.GONE; zonePlayer?.stop(); cfg = null; current = null; advanceJob?.cancel(); player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE; tickerBar.visibility = View.GONE }
+    private fun applyQr(c: ScreenConfig) {
+        val q = c.qr
+        if (q == null) { qrBox.visibility = View.GONE; return }
+        if (q.url != qrUrl) runCatching {
+            val m = com.google.zxing.qrcode.QRCodeWriter().encode(q.url, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, mapOf(com.google.zxing.EncodeHintType.MARGIN to 1))
+            val w = m.width; val h = m.height; val px = IntArray(w * h) { i -> if (m.get(i % w, i / w)) Color.BLACK else Color.WHITE }
+            val bmp = android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            qrImg.setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, bmp).apply { setFilterBitmap(false) }); qrUrl = q.url
+        }.onFailure { qrBox.visibility = View.GONE; return }
+        qrTxt.text = q.text; qrTxt.visibility = if (q.text.isBlank()) View.GONE else View.VISIBLE
+        (qrBox.layoutParams as FrameLayout.LayoutParams).bottomMargin = ((if (c.ticker != null) 60 else 18) * resources.displayMetrics.density).toInt()
+        qrBox.requestLayout(); qrBox.visibility = View.VISIBLE
+    }
+
+    private fun clearContent() { zoneJob?.cancel(); zoneSig = ""; zoneBox.removeAllViews(); zoneBox.visibility = View.GONE; zonePlayer?.stop(); cfg = null; current = null; advanceJob?.cancel(); player.stop(); image.visibility = View.GONE; videoBox.visibility = View.GONE; web?.visibility = View.GONE; textBox.visibility = View.GONE; tickerBar.visibility = View.GONE; qrBox.visibility = View.GONE }
 
     /** Nouvo reglaj soti nan panel la. */
     private fun applyCfg(c: ScreenConfig) {
@@ -406,6 +434,7 @@ class MainActivity : AppCompatActivity() {
         updateClock()
         if (c.ticker != null) { tickerBar.setBackgroundColor(c.ticker.color); ticker.set(c.ticker.text, c.ticker.speed); tickerBar.visibility = View.VISIBLE }
         else tickerBar.visibility = View.GONE
+        applyQr(c)
         progressTrack.visibility = if (c.progress) View.VISIBLE else View.GONE
         (progressTrack.layoutParams as FrameLayout.LayoutParams).bottomMargin = if (c.ticker != null) (46 * dp).toInt() else 0
         progressTrack.requestLayout()
