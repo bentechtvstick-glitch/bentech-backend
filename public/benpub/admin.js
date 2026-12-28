@@ -142,11 +142,18 @@ function sgPvQr() {
   const url = PP_URL(sg.cur); if (b.dataset.u !== url) { b.dataset.u = url; b.querySelector(".q").innerHTML = qrSvg(url); }
   b.querySelector("span").textContent = ppData.cta || t("📱 Poste anons ou isit");
 }
+/** Dat sou TV a dapre lang ekran an (menm mo ak app la). */
+const TV_DATE = {
+  ht: { d: ["Dimanch", "Lendi", "Madi", "Mèkredi", "Jedi", "Vandredi", "Samdi"], m: ["janvye", "fevriye", "mas", "avril", "me", "jen", "jiyè", "out", "septanm", "oktòb", "novanm", "desanm"] },
+  fr: { d: ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"], m: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] },
+  en: { d: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], m: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] },
+  es: { d: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"], m: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] },
+};
 function sgOpen(id, keep) {
   const s = sg.screens.find((x) => x.id === id); if (!s) return;
   sg.cur = id; sg.dirty = false; $("#sgEd").hidden = false;
   $("#sgEdTitle").textContent = s.name || s.id; sgState();
-  $("#sgName").value = s.name || ""; $("#sgBiz").value = s.business || ""; $("#sgCity").value = s.city || ""; $("#sgOrient").value = s.orientation || "landscape"; $("#sgTrans").value = s.transition || "fade";
+  $("#sgName").value = s.name || ""; $("#sgBiz").value = s.business || ""; $("#sgCity").value = s.city || ""; $("#sgOrient").value = s.orientation || "landscape"; $("#sgLang").value = s.lang || ""; $("#sgTrans").value = s.transition || "fade";
   $("#sgClock").checked = s.clock !== false; $("#sgWx").checked = !!s.weather; $("#sgLogo").checked = s.logo !== false; $("#sgDate").checked = s.date !== false; $("#sgProg").checked = s.progress !== false;
   $("#sgComm").checked = s.community?.on !== false; $("#sgEvery").value = s.community?.every || 3; $("#sgQr").checked = !!s.community?.qr;
   $("#sgTkOn").checked = !!s.ticker?.on; $("#sgTk").value = s.ticker?.text || ""; $("#sgTkColor").value = s.ticker?.color || "#d4a017";
@@ -277,6 +284,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   });
   $("#sgFollow").addEventListener("change", () => { sg.dirty = true; sgFollowNote(); });
   $("#sgQr").addEventListener("change", () => { sg.dirty = true; sgPvQr(); });
+  $("#sgLang").addEventListener("change", () => (sg.dirty = true));
   // ---- Paj piblik pou moun poste ----
   const ppPaint = () => { $("#ppOn").checked = ppData.on !== false; $("#ppCta").value = ppData.cta || ""; $("#ppNote").value = ppData.note || ""; $("#ppLink").textContent = PP_URL(""); $("#ppOpen").href = PP_URL(""); };
   api("GET", "/signage/publicpost").then((r) => { ppData = r.publicPost || ppData; ppPaint(); sgPvQr(); }).catch(() => ppPaint());
@@ -313,7 +321,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   });
   $("#sgSave").addEventListener("click", async () => {
     if (!sg.cur) return;
-    const body = { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, transition: $("#sgTrans").value,
+    const body = { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, lang: $("#sgLang").value, transition: $("#sgTrans").value,
       clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked, date: $("#sgDate").checked, progress: $("#sgProg").checked,
       community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3, qr: $("#sgQr").checked },
       ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), speed: +$("#sgTkSpeed").value, color: $("#sgTkColor").value }, items: sg.items,
@@ -480,7 +488,8 @@ function sgPvOverlay() {
   const pv = $("#sgPv"); pv.classList.toggle("portrait", $("#sgOrient").value === "portrait");
   $("#sgPvLogo").hidden = !$("#sgLogo").checked;
   const nd = new Date(), tm = nd.toLocaleTimeString("fr", { hour: "2-digit", minute: "2-digit" });
-  $("#sgPvClock").textContent = [$("#sgDate").checked ? `${t(SG_DAYS_L[nd.getDay()])} ${nd.getDate()} ${t(SG_MON[nd.getMonth()])}` : "", $("#sgClock").checked ? tm : ""].filter(Boolean).join(" · ");
+  const TVL = TV_DATE[$("#sgLang").value];
+  $("#sgPvClock").textContent = [$("#sgDate").checked ? (TVL ? `${TVL.d[nd.getDay()]} ${nd.getDate()} ${TVL.m[nd.getMonth()]}` : `${t(SG_DAYS_L[nd.getDay()])} ${nd.getDate()} ${t(SG_MON[nd.getMonth()])}`) : "", $("#sgClock").checked ? tm : ""].filter(Boolean).join(" · ");
   $("#sgPvWx").textContent = $("#sgWx").checked && $("#sgCity").value.trim() ? "⛅ " + $("#sgCity").value.trim() : "";
   if (!$("#sgPvClock").textContent && !$("#sgPvWx").textContent) $("#sgPvCorner").style.display = "none"; else $("#sgPvCorner").style.display = "";
   const tk = $("#sgTkOn").checked && $("#sgTk").value.trim();
@@ -622,6 +631,7 @@ function sgPvFollow(force) {
     const set = {}, use = (id) => $("#" + id).checked;
     if (use("bkTkU")) set.ticker = { on: $("#bkTkOn").checked, text: $("#bkTk").value.trim(), speed: +$("#bkTkSpeed").value, color: $("#bkTkColor").value };
     if (use("bkTrU")) set.transition = $("#bkTr").value;
+    if (use("bkLgU")) set.lang = $("#bkLg").value;
     for (const [u, k, id] of [["bkClU", "clock", "bkCl"], ["bkWxU", "weather", "bkWx"], ["bkLoU", "logo", "bkLo"], ["bkDaU", "date", "bkDa"], ["bkPrU", "progress", "bkPr"]]) if (use(u)) set[k] = $("#" + id).checked;
     if (use("bkCoU")) set.community = { on: $("#bkCo").checked, every: parseInt($("#bkEvery").value, 10) || 3 };
     if (!Object.keys(set).length) return toast(t("Chwazi omwen yon bagay pou chanje."));

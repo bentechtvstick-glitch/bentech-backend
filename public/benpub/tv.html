@@ -67,13 +67,14 @@ const API = "/api";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const L = (navigator.language || "ht").slice(0, 2);
-const TX = {
+const TXA = {
   ht: { connect: "N ap konekte…", pair: "Antre kòd sa a nan panel la", where: "Panel → BenPub (Ekran) → Nouvo TV ki ap tann", idle: "Ekran sa a poko gen anyen pou l montre.", blocked: "Ekran sa a sispann.\nKontakte BenPub.", off: "Pa gen entènèt. N ap eseye ankò…", full: "⛶ Plen ekran", by: "Anons pa", days: ["Dimanch","Lendi","Madi","Mèkredi","Jedi","Vandredi","Samdi"], mon: ["janvye","fevriye","mas","avril","me","jen","jiyè","out","septanm","oktòb","novanm","desanm"] },
   en: { connect: "Connecting…", pair: "Enter this code in the panel", where: "Panel → BenPub (Screens) → New TVs waiting", idle: "This screen has nothing to show yet.", blocked: "This screen is suspended.\nContact BenPub.", off: "No internet. Retrying…", full: "⛶ Full screen", by: "Posted by", days: ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], mon: ["January","February","March","April","May","June","July","August","September","October","November","December"] },
   fr: { connect: "Connexion…", pair: "Saisissez ce code dans le panneau", where: "Panneau → BenPub (Écrans) → Nouvelles TV en attente", idle: "Cet écran n’a encore rien à afficher.", blocked: "Cet écran est suspendu.\nContactez BenPub.", off: "Pas d’internet. Nouvel essai…", full: "⛶ Plein écran", by: "Annonce de", days: ["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"], mon: ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"] },
   es: { connect: "Conectando…", pair: "Escriba este código en el panel", where: "Panel → BenPub (Pantallas) → TV nuevas esperando", idle: "Esta pantalla aún no tiene nada que mostrar.", blocked: "Esta pantalla está suspendida.\nContacte a BenPub.", off: "Sin internet. Reintentando…", full: "⛶ Pantalla completa", by: "Anuncio de", days: ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"], mon: ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"] },
-}[L] || null;
-const T = TX || { connect: "N ap konekte…", pair: "Antre kòd sa a nan panel la", where: "Panel → BenPub (Ekran) → Nouvo TV ki ap tann", idle: "Ekran sa a poko gen anyen pou l montre.", blocked: "Ekran sa a sispann.\nKontakte BenPub.", off: "Pa gen entènèt. N ap eseye ankò…", full: "⛶ Plen ekran", by: "Anons pa", days: ["Dimanch","Lendi","Madi","Mèkredi","Jedi","Vandredi","Samdi"], mon: ["janvye","fevriye","mas","avril","me","jen","jiyè","out","septanm","oktòb","novanm","desanm"] };
+};
+const TX = TXA[L] || null;
+let T = TX || { connect: "N ap konekte…", pair: "Antre kòd sa a nan panel la", where: "Panel → BenPub (Ekran) → Nouvo TV ki ap tann", idle: "Ekran sa a poko gen anyen pou l montre.", blocked: "Ekran sa a sispann.\nKontakte BenPub.", off: "Pa gen entènèt. N ap eseye ankò…", full: "⛶ Plen ekran", by: "Anons pa", days: ["Dimanch","Lendi","Madi","Mèkredi","Jedi","Vandredi","Samdi"], mon: ["janvye","fevriye","mas","avril","me","jen","jiyè","out","septanm","oktòb","novanm","desanm"] };
 $("#fs").textContent = T.full;
 
 // Memwa (navigatè a ka refize l: lè sa a nou kenbe l nan memwa pou sesyon an)
@@ -144,6 +145,7 @@ function qrApply(c) {
 }
 function apply(c) {
   try { qrApply(c); } catch {}
+  if (c.lang && TXA[c.lang]) T = TXA[c.lang]; else if (!c.lang) T = TX || T; // lang panel la chwazi pou ekran sa a
   const old = cfg; cfg = c; store.set("bp_cfg", JSON.stringify(c));
   $("#rot").classList.toggle("portrait", c.orientation === "portrait");
   $("#logo").hidden = c.logo === false;

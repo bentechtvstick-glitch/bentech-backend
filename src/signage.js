@@ -63,6 +63,7 @@ function cleanScreen(s, b) {
   if (b.business !== undefined) s.business = str(b.business, 60);
   if (b.city !== undefined) s.city = str(b.city, 40);
   if (b.orientation !== undefined) s.orientation = b.orientation === "portrait" ? "portrait" : "landscape";
+  if (b.lang !== undefined) s.lang = ["ht", "en", "fr", "es"].includes(b.lang) ? b.lang : ""; // lang sou TV a (dat, «Anons pa»); vid = lang TV a
   if (b.clock !== undefined) s.clock = !!b.clock;
   if (b.weather !== undefined) s.weather = !!b.weather;
   if (b.ticker !== undefined) s.ticker = { on: !!b.ticker?.on, text: str(b.ticker?.text, 500), speed: num(b.ticker?.speed, 5, 1, 10), color: /^#[0-9a-f]{6}$/i.test(b.ticker?.color || "") ? b.ticker.color : "#d4a017" };
@@ -153,7 +154,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const posts = s.community?.on ? D().posts.filter((p) => p.on !== false && (p.status || "approved") === "approved" && (!p.screens?.length || p.screens.includes(s.id))) : [];
     const body = {
       id: s.id, name: s.name || "", business: s.business || "",
-      orientation: s.orientation || "landscape",
+      orientation: s.orientation || "landscape", lang: s0.lang || "",
       clock: s.clock !== false, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false,
       weather: s.weather && s.city ? weatherFor(s.city) : null,
       ticker: s.ticker?.on && s.ticker.text ? s.ticker : null,
@@ -217,7 +218,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
 
   // ---------------- Panel la ----------------
   const present = (s) => ({
-    id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape",
+    id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape", lang: s.lang || "",
     follow: s.follow || "", clock: s.clock !== false, weather: !!s.weather, logo: s.logo !== false, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
     items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", updState: s.updState || "", ip: s.ip || "",
     online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "", createdAt: s.createdAt || 0,
@@ -362,13 +363,13 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   });
 
   // ======================= Chanje tout ekran yo an menm tan =======================
-  const BULK = ["transition", "clock", "weather", "logo", "date", "progress", "ticker", "community", "orientation"];
+  const BULK = ["transition", "clock", "weather", "logo", "date", "progress", "ticker", "community", "orientation", "lang"];
   app.post("/api/signage/bulk", authenticate, (req, res) => {
     const set = req.body?.set || {}, ids = Array.isArray(req.body?.ids) ? req.body.ids : null, body = {};
     for (const k of BULK) if (set[k] !== undefined) body[k] = set[k];
     if (!Object.keys(body).length) return res.status(400).json({ ok: false, error: "Chwazi omwen yon bagay pou chanje." });
     const list = D().screens.filter((x) => x.claimed && (!ids || ids.includes(x.id)));
-    for (const sc of list) { const b = { ...body }; if (b.ticker) b.ticker = { ...(sc.ticker || {}), ...b.ticker }; cleanScreen(sc, b); sc.updatedAt = Date.now(); }
+    for (const sc of list) { const b = { ...body }; if (b.ticker) b.ticker = { ...(sc.ticker || {}), ...b.ticker }; if (b.community) b.community = { ...(sc.community || {}), ...b.community }; cleanScreen(sc, b); sc.updatedAt = Date.now(); }
     save(); auditLog("signage-bulk", `${Object.keys(body).join(",")} → ${list.length} ekran`, req.user?.sub || "admin");
     res.json({ ok: true, changed: list.length });
   });

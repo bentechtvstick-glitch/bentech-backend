@@ -815,6 +815,9 @@ window.BENPUB_I18N = {
   "Lyen an kopye!": ["Link copied!", "Lien copié !", "¡Enlace copiado!"],
   "Kopye lyen an:": ["Copy the link:", "Copiez le lien :", "Copie el enlace:"],
   "📄 Tout nan yon paj": ["📄 Everything on one page", "📄 Tout sur une page", "📄 Todo en una página"],
+  "Lang sou TV a (dat, «Anons pa»)": ["Language on the TV (date, «Posted by»)", "Langue sur la TV (date, « Annonce de »)", "Idioma en la TV (fecha, «Anuncio de»)"],
+  "Lang TV a (otomatik)": ["TV's own language (automatic)", "Langue de la TV (automatique)", "Idioma de la TV (automático)"],
+  "Lang sou TV a": ["Language on the TV", "Langue sur la TV", "Idioma en la TV"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();
