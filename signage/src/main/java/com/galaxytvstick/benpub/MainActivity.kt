@@ -737,7 +737,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateClock() {
         val c = cfg
         val now = Calendar.getInstance()
-        val time = java.text.SimpleDateFormat("HH:mm", Locale.FRENCH).format(now.time)
+        val time = if (c?.h12 == true) java.text.SimpleDateFormat("h:mm a", Locale.US).format(now.time) else java.text.SimpleDateFormat("HH:mm", Locale.FRENCH).format(now.time)
         val r = tvRes(); val days = r.getStringArray(R.array.days); val months = r.getStringArray(R.array.months)
         val date = "${days[now.get(Calendar.DAY_OF_WEEK) - 1]} ${now.get(Calendar.DAY_OF_MONTH)} ${months[now.get(Calendar.MONTH)]}"
         clockTv.text = listOfNotNull(date.takeIf { c?.date != false }, time.takeIf { c?.clock != false }).joinToString(" · ")

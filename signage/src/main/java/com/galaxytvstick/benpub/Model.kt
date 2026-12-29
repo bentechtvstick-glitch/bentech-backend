@@ -70,6 +70,7 @@ data class ScreenConfig(
     val qr: Qr? = null,
     val lang: String = "",
     val logoOp: Int = 92, val logoSz: Int = 100, // transparans ak gwosè logo a
+    val h12: Boolean = false, // lè a an 12 è (3:45 PM)
 ) {
     companion object {
         fun parse(o: JSONObject): ScreenConfig {
@@ -91,6 +92,7 @@ data class ScreenConfig(
                 o.optJSONObject("qr")?.let { q -> Qr(q.optString("url"), q.optString("text")) }?.takeIf { it.url.startsWith("http") },
                 o.optString("lang").takeIf { it in setOf("ht", "en", "fr", "es") } ?: "",
                 o.optInt("logoOp", 92).coerceIn(10, 100), o.optInt("logoSz", 100).coerceIn(50, 150),
+                o.optBoolean("h12", false),
             )
         }
     }
