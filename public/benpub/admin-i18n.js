@@ -872,6 +872,9 @@ window.BENPUB_I18N = {
   "Logo BenPub: transparans": ["BenPub logo: transparency", "Logo BenPub : transparence", "Logo BenPub: transparencia"],
   "🖼 Mete l an 16:9": ["🖼 Make it 16:9", "🖼 Mettre en 16:9", "🖼 Ponerla en 16:9"],
   "Foto a vin 1920×1080 anvan l monte: li plen tout ekran an": ["The photo becomes 1920×1080 before upload so it fills the whole screen", "La photo passe en 1920×1080 avant l’envoi pour remplir l’écran", "La foto pasa a 1920×1080 antes de subirla para llenar la pantalla"],
+  "24 è (15:45)": ["24 h (15:45)", "24 h (15:45)", "24 h (15:45)"],
+  "12 è (3:45 PM)": ["12 h (3:45 PM)", "12 h (3:45 PM)", "12 h (3:45 PM)"],
+  "Fòma lè a": ["Time format", "Format de l’heure", "Formato de la hora"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

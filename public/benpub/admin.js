@@ -166,7 +166,7 @@ function tkInfo() {
   const log = s?.tkLog || []; lb.hidden = !log.length;
   $("#sgTkLog").innerHTML = log.map((l) => `<div>${esc(new Date(l.at).toLocaleString())} — ${esc(TK_BY(l.by))} — ${esc(l.on && l.n ? t("{0} mesaj, limen", l.n) : l.n ? t("{0} mesaj, etenn", l.n) : t("vid"))}</div>`).join("");
 }
-const CH_F = { name: "Non", business: "Biznis", city: "Vil", orientation: "Pozisyon TV a", lang: "Lang sou TV a", clock: "Lè", weather: "Meteyo", ticker: "Ticker", community: "Anons kominote", logo: "Logo", progress: "Ba pwogrè", date: "Dat", transition: "Efè", items: "Lis atik yo", layout: "Ekran divize", zone: "Dezyèm zòn", blocked: "Bloke", follow: "Swiv yon ekran" };
+const CH_F = { h12: "Fòma lè a", name: "Non", business: "Biznis", city: "Vil", orientation: "Pozisyon TV a", lang: "Lang sou TV a", clock: "Lè", weather: "Meteyo", ticker: "Ticker", community: "Anons kominote", logo: "Logo", progress: "Ba pwogrè", date: "Dat", transition: "Efè", items: "Lis atik yo", layout: "Ekran divize", zone: "Dezyèm zòn", blocked: "Bloke", follow: "Swiv yon ekran" };
 const LANG_N = { "": "Lang TV a (otomatik)", ht: "Kreyòl", fr: "Français", en: "English", es: "Español" };
 function sgLogRender() {
   const s = sg.screens.find((x) => x.id === sg.cur), box = $("#sgLogBox"); if (!box) return; const log = s?.chLog || [];
@@ -198,7 +198,7 @@ const TV_DATE = {
   es: { d: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"], m: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] },
 };
 function sgBody() {
-  return { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, lang: $("#sgLang").value, logoOp: +$("#sgLogoOp").value, logoSz: +$("#sgLogoSz").value, transition: $("#sgTrans").value,
+  return { name: $("#sgName").value.trim(), business: $("#sgBiz").value.trim(), city: $("#sgCity").value.trim(), orientation: $("#sgOrient").value, lang: $("#sgLang").value, h12: $("#sgH12").value === "1", logoOp: +$("#sgLogoOp").value, logoSz: +$("#sgLogoSz").value, transition: $("#sgTrans").value,
       clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked, date: $("#sgDate").checked, progress: $("#sgProg").checked,
       community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3, qr: $("#sgQr").checked },
       ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), speed: +$("#sgTkSpeed").value, color: $("#sgTkColor").value }, items: sg.items,
@@ -217,7 +217,7 @@ function sgOpen(id, keep) {
   const s = sg.screens.find((x) => x.id === id); if (!s) return;
   sg.cur = id; sg.dirty = false; $("#sgEd").hidden = false;
   $("#sgEdTitle").textContent = s.name || s.id; sgState();
-  $("#sgName").value = s.name || ""; $("#sgBiz").value = s.business || ""; $("#sgCity").value = s.city || ""; $("#sgOrient").value = s.orientation || "landscape"; $("#sgLang").value = s.lang || "";
+  $("#sgName").value = s.name || ""; $("#sgBiz").value = s.business || ""; $("#sgCity").value = s.city || ""; $("#sgOrient").value = s.orientation || "landscape"; $("#sgLang").value = s.lang || ""; $("#sgH12").value = s.h12 ? "1" : "0";
   $("#sgLogoOp").value = s.logoOp ?? 92; $("#sgLogoSz").value = s.logoSz ?? 100; sgLogoUi(); $("#sgTrans").value = s.transition || "fade";
   $("#sgClock").checked = s.clock !== false; $("#sgWx").checked = !!s.weather; $("#sgLogo").checked = s.logo !== false; $("#sgDate").checked = s.date !== false; $("#sgProg").checked = s.progress !== false;
   $("#sgComm").checked = s.community?.on !== false; $("#sgEvery").value = s.community?.every || 3; $("#sgQr").checked = !!s.community?.qr;
@@ -359,6 +359,8 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   $("#sgFollow").addEventListener("change", () => { sg.dirty = true; sgFollowNote(); });
   $("#sgQr").addEventListener("change", () => { sg.dirty = true; sgPvQr(); });
   $("#sgLang").addEventListener("change", () => (sg.dirty = true));
+  $("#sgH12").addEventListener("change", () => (sg.dirty = true));
+  $("#bkH12").addEventListener("change", () => ($("#bkH12U").checked = true));
   ["#sgLogoOp", "#sgLogoSz", "#sgLogo"].forEach((q) => $(q).addEventListener("input", () => { sg.dirty = true; sgLogoUi(); }));
   $("#sgLogo").addEventListener("change", sgLogoUi);
   $("#bkLoOp").addEventListener("input", () => { $("#bkLoOpV").textContent = $("#bkLoOp").value + "%"; $("#bkLoOpU").checked = true; });
@@ -577,7 +579,7 @@ function sgPvOverlay() {
   sgPvZone(false);
   const pv = $("#sgPv"); pv.classList.toggle("portrait", $("#sgOrient").value === "portrait");
   $("#sgPvLogo").hidden = !$("#sgLogo").checked; $("#sgPvLogo").style.opacity = +$("#sgLogoOp").value / 100; $("#sgPvLogo").style.transform = `scale(${+$("#sgLogoSz").value / 100})`; $("#sgPvLogo").style.transformOrigin = "top left";
-  const nd = new Date(), tm = nd.toLocaleTimeString("fr", { hour: "2-digit", minute: "2-digit" });
+  const nd = new Date(), tm = $("#sgH12").value === "1" ? nd.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : nd.toLocaleTimeString("fr", { hour: "2-digit", minute: "2-digit" });
   const TVL = TV_DATE[$("#sgLang").value];
   $("#sgPvClock").textContent = [$("#sgDate").checked ? (TVL ? `${TVL.d[nd.getDay()]} ${nd.getDate()} ${TVL.m[nd.getMonth()]}` : `${t(SG_DAYS_L[nd.getDay()])} ${nd.getDate()} ${t(SG_MON[nd.getMonth()])}`) : "", $("#sgClock").checked ? tm : ""].filter(Boolean).join(" · ");
   $("#sgPvWx").textContent = $("#sgWx").checked && $("#sgCity").value.trim() ? "⛅ " + $("#sgCity").value.trim() : "";
@@ -725,6 +727,7 @@ function sgPvFollow(force) {
     if (use("bkTkU")) set.ticker = { on: $("#bkTkOn").checked, text: $("#bkTk").value.trim(), speed: +$("#bkTkSpeed").value, color: $("#bkTkColor").value };
     if (use("bkTrU")) set.transition = $("#bkTr").value;
     if (use("bkLgU")) set.lang = $("#bkLg").value;
+    if (use("bkH12U")) set.h12 = $("#bkH12").value === "1";
     if (use("bkLoOpU")) set.logoOp = +$("#bkLoOp").value;
     for (const [u, k, id] of [["bkClU", "clock", "bkCl"], ["bkWxU", "weather", "bkWx"], ["bkLoU", "logo", "bkLo"], ["bkDaU", "date", "bkDa"], ["bkPrU", "progress", "bkPr"]]) if (use(u)) set[k] = $("#" + id).checked;
     if (use("bkCoU")) set.community = { on: $("#bkCo").checked, every: parseInt($("#bkEvery").value, 10) || 3 };
@@ -738,7 +741,7 @@ function sgPvFollow(force) {
     if (bkFilled || !sg.screens.length || $("#bkBox").contains(document.activeElement) || $$("#bkBox [data-use]").some((u) => u.checked)) return; bkFilled = true;
     const common = (f) => { const c = {}; for (const x of sg.screens) { const v = JSON.stringify(f(x)); c[v] = (c[v] || 0) + 1; } return JSON.parse(Object.keys(c).sort((a, b) => c[b] - c[a])[0]); };
     $("#bkTr").value = common((x) => x.transition || "fade");
-    $("#bkLg").value = common((x) => x.lang || "");
+    $("#bkLg").value = common((x) => x.lang || ""); $("#bkH12").value = common((x) => (x.h12 ? "1" : "0"));
     $("#bkLoOp").value = common((x) => x.logoOp ?? 92); $("#bkLoOpV").textContent = $("#bkLoOp").value + "%";
     for (const [k, id, def] of [["clock", "bkCl", true], ["weather", "bkWx", false], ["logo", "bkLo", true], ["date", "bkDa", true], ["progress", "bkPr", true]]) $("#" + id).checked = common((x) => (x[k] === undefined ? def : !!x[k]));
     $("#bkCo").checked = common((x) => x.community?.on !== false); $("#bkEvery").value = common((x) => x.community?.every || 3);

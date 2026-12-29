@@ -214,7 +214,7 @@ function zoneNext() {
 function clock() {
   const c = cfg; if (!c) return; const n = new Date();
   const date = c.date !== false ? `${T.days[n.getDay()]} ${n.getDate()} ${T.mon[n.getMonth()]}` : "";
-  const tm = c.clock !== false ? n.toLocaleTimeString("fr", { hour: "2-digit", minute: "2-digit" }) : "";
+  const tm = c.clock === false ? "" : c.h12 ? n.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : n.toLocaleTimeString("fr", { hour: "2-digit", minute: "2-digit" });
   const w = c.weather ? `${c.weather.icon || ""} ${/US/i.test(navigator.language) || L === "en" ? c.weather.tempF + "°F" : c.weather.tempC + "°C"}` : "";
   $("#corner").innerHTML = [date || tm ? `<b>${esc([date, tm].filter(Boolean).join(" · "))}</b>` : "", w ? esc(w) : ""].filter(Boolean).join("<br>");
 }
