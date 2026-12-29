@@ -165,7 +165,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   const leaderOf = (s) => { let cur = s; const seen = new Set([s.id]);
     for (let i = 0; i < 5 && cur.follow; i++) { const nx = byId(cur.follow); if (!nx || !nx.claimed || seen.has(nx.id)) break; seen.add(nx.id); cur = nx; }
     return cur; };
-  const SHARED = ["items", "zone", "layout", "ticker", "transition", "clock", "weather", "logo", "date", "progress", "community", "logoOp", "logoSz", "h12"];
+  const SHARED = ["items", "zone", "layout", "ticker", "transition", "community"]; // sa ki pase sou ekran an; aparans lan (lè, dat, logo, meteyo, lang) rete pou chak ekran
   const configFor = (s0) => {
     const L = leaderOf(s0), s = L === s0 ? s0 : { ...s0, ...Object.fromEntries(SHARED.map((k) => [k, L[k]])), city: s0.city || L.city };
     const posts = s.community?.on ? D().posts.filter((p) => p.on !== false && (p.status || "approved") === "approved" && (!p.screens?.length || p.screens.includes(s.id))) : [];
