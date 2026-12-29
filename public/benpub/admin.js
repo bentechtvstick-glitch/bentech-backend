@@ -36,12 +36,42 @@ async function api(method, path, body) {
   return data;
 }
 
+// «Mete l an 16:9»: chwa a rete anrejistre (pa defo: wi)
+document.addEventListener("change", (e) => { if (e.target.matches("[data-c169]")) { ls.set("bp169", e.target.checked ? "1" : "0"); document.querySelectorAll("[data-c169]").forEach((x) => (x.checked = e.target.checked)); } });
+setTimeout(() => document.querySelectorAll("[data-c169]").forEach((x) => (x.checked = ls.get("bp169") !== "0")), 0);
 // Telechaje yon foto / videyo: lyen an mete tèt li nan bwat la ([data-upload="id"])
 const upInput = Object.assign(document.createElement("input"), { type: "file", accept: "image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/quicktime,video/x-m4v,.mov,.m4v,.mp4", hidden: true });
 document.body.appendChild(upInput); let upTarget = null;
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-upload]"); if (!b) return; upTarget = b.dataset.upload; upInput.value = ""; upInput.click(); });
+/** Konvèti yon foto an 16:9 (1920×1080) anvan l monte, pou l plen tout ekran TV a.
+ *  Foto ki deja prèske 16:9 → koupe yon ti kras pou l plen. Lòt yo (vètikal, kare) → tout foto a nan mitan, ak yon fon flou fèt ak menm foto a. */
+function to169(f) {
+  return new Promise((ok) => {
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return ok(null);
+    const img = new Image(), u = URL.createObjectURL(f);
+    img.onerror = () => { URL.revokeObjectURL(u); ok(null); };
+    img.onload = () => {
+      const W = 1920, H = 1080, r = img.width / img.height, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+      g.imageSmoothingQuality = "high";
+      const cover = () => { const k = Math.max(W / img.width, H / img.height); return [img.width * k, img.height * k]; };
+      if (r >= 1.55 && r <= 2.0) { const [w, h] = cover(); g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); }
+      else {
+        // fon flou: rapetise anpil epi agrandi (mache sou tout navigatè, menm Safari ansyen)
+        const t = document.createElement("canvas"); t.width = 48; t.height = 27; const tg = t.getContext("2d"); const [w, h] = cover();
+        tg.drawImage(img, (48 - w * 48 / W) / 2, (27 - h * 27 / H) / 2, w * 48 / W, h * 27 / H);
+        g.drawImage(t, 0, 0, W, H); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 0, W, H);
+        const k = Math.min(W / img.width, H / img.height), dw = img.width * k, dh = img.height * k;
+        g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 40; g.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      }
+      URL.revokeObjectURL(u); c.toBlob((b) => ok(b ? new File([b], (f.name || "foto").replace(/\.[^.]+$/, "") + "-16x9.jpg", { type: "image/jpeg" }) : null), "image/jpeg", 0.9);
+    };
+    img.src = u;
+  });
+}
 upInput.addEventListener("change", async () => {
-  const f = upInput.files[0], id = upTarget; if (!f || !id) return;
+  let f = upInput.files[0]; const id = upTarget; if (!f || !id) return;
+  const btn0 = document.querySelector(`[data-upload="${id}"]`), c169 = btn0 && btn0.parentElement.querySelector("[data-c169]");
+  if (c169 && c169.checked) { const g = await to169(f); if (g) f = g; }
   const msg = document.querySelector(`[data-upmsg="${id}"]`) || { set textContent(v) {} }, btn = document.querySelector(`[data-upload="${id}"]`);
   if (f.size > 80 * 1024 * 1024) { msg.textContent = t("Fichye a twò gwo (maks 80 MB)."); return; }
   const mb = (f.size / 1048576).toFixed(1); if (btn) btn.disabled = true; msg.textContent = t("Ap telechaje… {0} MB", mb);

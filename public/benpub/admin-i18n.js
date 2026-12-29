@@ -870,6 +870,8 @@ window.BENPUB_I18N = {
   "Ansyen ticker a nan editè a. Klike Sove pou remete l sou TV a.": ["The old ticker is in the editor. Click Save to put it back on the TV.", "L’ancien bandeau est dans l’éditeur. Cliquez Enregistrer pour le remettre sur la TV.", "La cinta anterior está en el editor. Pulse Guardar para volver a ponerla en la TV."],
   "Transparans": ["Transparency", "Transparence", "Transparencia"],
   "Logo BenPub: transparans": ["BenPub logo: transparency", "Logo BenPub : transparence", "Logo BenPub: transparencia"],
+  "🖼 Mete l an 16:9": ["🖼 Make it 16:9", "🖼 Mettre en 16:9", "🖼 Ponerla en 16:9"],
+  "Foto a vin 1920×1080 anvan l monte: li plen tout ekran an": ["The photo becomes 1920×1080 before upload so it fills the whole screen", "La photo passe en 1920×1080 avant l’envoi pour remplir l’écran", "La foto pasa a 1920×1080 antes de subirla para llenar la pantalla"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

@@ -85,12 +85,18 @@ async function api(m, p, body, raw) {
   return j;
 }
 async function upload(file) {
-  // Foto yo vin pi piti (1920 px) pou yo monte vit depi telefòn nan
+  // Foto yo vin 1920×1080 (16:9) pou yo plen tout ekran TV a: foto ki prèske 16:9 koupe yon ti kras; lòt yo (vètikal, kare) parèt nèt nan mitan ak yon fon flou
   let blob = file;
-  if (/^image\/(jpeg|png|webp)/.test(file.type) && !/gif/.test(file.type)) blob = await new Promise((res) => {
+  if (/^image\/(jpeg|png|webp)/.test(file.type)) blob = await new Promise((res) => {
     const u = URL.createObjectURL(file), im = new Image();
-    im.onload = () => { const k = Math.min(1, 1920 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob((b) => res(b || file), "image/jpeg", 0.85); };
+    im.onload = () => {
+      const W = 1920, H = 1080, r = im.width / im.height, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+      const kc = Math.max(W / im.width, H / im.height), cw = im.width * kc, ch = im.height * kc;
+      if (r >= 1.55 && r <= 2.0) g.drawImage(im, (W - cw) / 2, (H - ch) / 2, cw, ch);
+      else { const t = document.createElement("canvas"); t.width = 48; t.height = 27; t.getContext("2d").drawImage(im, (48 - cw / 40) / 2, (27 - ch / 40) / 2, cw / 40, ch / 40);
+        g.drawImage(t, 0, 0, W, H); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 0, W, H);
+        const k = Math.min(W / im.width, H / im.height); g.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k); }
+      URL.revokeObjectURL(u); c.toBlob((b) => res(b || file), "image/jpeg", 0.88); };
     im.onerror = () => { URL.revokeObjectURL(u); res(file); }; im.src = u; });
   const j = await api("POST", "/media", null, blob.type ? blob : new Blob([blob], { type: file.type }));
   return j.url;
