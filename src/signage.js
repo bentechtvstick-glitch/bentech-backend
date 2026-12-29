@@ -287,6 +287,10 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       s.items = (src.items || []).map((i) => ({ ...i, id: rid() }));
     }
     cleanScreen(s, { name: b.name || "Ekran " + (D().screens.filter((x) => x.claimed).length), business: b.business || src?.business || "", city: b.city || src?.city || "" });
+    // Nouvo ekran: pran lang ak logo (transparans, gwosè) pi fò ekran yo genyen deja, pou w pa oblije remete yo chak fwa
+    if (!src) { const others = D().screens.filter((x) => x.claimed && x.id !== s.id);
+      const common = (k) => { const c = {}; for (const o of others) if (o[k] !== undefined && o[k] !== "") c[JSON.stringify(o[k])] = (c[JSON.stringify(o[k])] || 0) + 1; const best = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return best === undefined ? undefined : JSON.parse(best); };
+      for (const k of ["lang", "logoOp", "logoSz", "logo", "date", "clock", "transition"]) { const v = common(k); if (v !== undefined && s[k] === undefined) s[k] = v; } }
     // Mete l nan kont yon biznis (li ka chanje l sou telefòn li)
     let acctMsg = "";
     const a = b.account && D().accounts.find((x) => x.id === b.account);

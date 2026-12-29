@@ -88,7 +88,7 @@ async function loadSg() {
     sg.pending = r.pending || []; if (sgPendOpen && !sg.pending.some((w) => w.code === sgPendOpen)) sgPendOpen = null;
     if (!$("#sgPending").contains(document.activeElement)) sgRenderPending();
     sgAddHook?.();
-    sgRenderList(); if (!sg.pDirty) sgRenderPosts(); sgAccHook?.(); if (!$("#flBox").contains(document.activeElement)) window.__flRender?.(); window.__wallRender?.(); window.__bkTkFill?.();
+    sgRenderList(); if (!sg.pDirty) sgRenderPosts(); sgAccHook?.(); if (!$("#flBox").contains(document.activeElement)) window.__flRender?.(); window.__wallRender?.(); window.__bkTkFill?.(); window.__bkFill?.();
     if (sg.cur && !sg.dirty) { const s = sg.screens.find((x) => x.id === sg.cur); if (s) sgOpen(s.id, true); }
     else if (sg.cur) sgState();
   } catch (e) { setMsg($("#sgMsg"), e.message); }
@@ -702,6 +702,17 @@ function sgPvFollow(force) {
     if (!confirm(t("Chanje sa yo sou tout {0} ekran yo?", sg.screens.length))) return;
     try { const r = await api("POST", "/signage/bulk", { set }); setMsg($("#bkMsg"), t("✓ Chanje sou {0} ekran.", r.changed), true); loadSg(); } catch (e) { setMsg($("#bkMsg"), e.message); }
   });
+  // Kat «Chanje tout ekran yo» montre reglaj ekran yo genyen kounye a (sa ki pi komen an), pa valè pa defo
+  let bkFilled = false;
+  window.__bkFill = () => {
+    if (bkFilled || !sg.screens.length || $("#bkBox").contains(document.activeElement) || $$("#bkBox [data-use]").some((u) => u.checked)) return; bkFilled = true;
+    const common = (f) => { const c = {}; for (const x of sg.screens) { const v = JSON.stringify(f(x)); c[v] = (c[v] || 0) + 1; } return JSON.parse(Object.keys(c).sort((a, b) => c[b] - c[a])[0]); };
+    $("#bkTr").value = common((x) => x.transition || "fade");
+    $("#bkLg").value = common((x) => x.lang || "");
+    $("#bkLoOp").value = common((x) => x.logoOp ?? 92); $("#bkLoOpV").textContent = $("#bkLoOp").value + "%";
+    for (const [k, id, def] of [["clock", "bkCl", true], ["weather", "bkWx", false], ["logo", "bkLo", true], ["date", "bkDa", true], ["progress", "bkPr", true]]) $("#" + id).checked = common((x) => (x[k] === undefined ? def : !!x[k]));
+    $("#bkCo").checked = common((x) => x.community?.on !== false); $("#bkEvery").value = common((x) => x.community?.every || 3);
+  };
   // Ticker «tout ekran yo»: menm editè mesaj yo
   { let m = [""]; const tick = () => { $("#bkTkU").checked = true; };
     const sync = () => { $("#bkTk").value = m.map((x) => x.trim()).filter(Boolean).join(TK_SEP); };
