@@ -146,7 +146,7 @@ class MainActivity : AppCompatActivity() {
         if (prefs.getString("id", null) != null) lifecycleScope.launch { hello() }
         lifecycleScope.launch { pollLoop() }
         lifecycleScope.launch { clockLoop() }
-        lifecycleScope.launch { while (isActive) { delay(90_000); Updater.check(this@MainActivity, http); delay(6 * 3600_000L) } }
+        lifecycleScope.launch { delay(90_000); while (isActive) { Updater.check(this@MainActivity, http); delay(3600_000L) } } // tcheke nouvo vèsyon chak èdtan
     }
 
     override fun onStart() { super.onStart(); KeepAliveService.visible = true; hideBars() }
