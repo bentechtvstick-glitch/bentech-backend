@@ -389,7 +389,7 @@ class MainActivity : AppCompatActivity() {
                 r.first == 200 -> {
                     failures = 0
                     val o = runCatching { JSONObject(r.second) }.getOrNull()
-                    o?.optLong("ts", 0L)?.takeIf { x -> x > 0 }?.let { ts -> val sk = ts - System.currentTimeMillis(); skew = if (kotlin.math.abs(sk) > 90_000) sk else 0L }
+                    o?.optLong("ts", 0L)?.takeIf { x -> x > 0 }?.let { ts -> val sk = ts - System.currentTimeMillis(); skew = if (kotlin.math.abs(sk) > 3000) sk else 0L }
                     // Panel la peze «Voye mizajou»: tcheke touswit (pa tann 6 è)
                     val upd = o?.optLong("update") ?: 0L
                     if (upd > prefs.getLong("updDone", 0L)) { prefs.edit().putLong("updDone", upd).apply(); lifecycleScope.launch { Updater.check(this@MainActivity, http, force = true) } }
