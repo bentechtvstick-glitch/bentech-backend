@@ -167,6 +167,8 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   const leaderOf = (s) => { let cur = s; const seen = new Set([s.id]);
     for (let i = 0; i < 5 && cur.follow; i++) { const nx = byId(cur.follow); if (!nx || !nx.claimed || seen.has(nx.id)) break; seen.add(nx.id); cur = nx; }
     return cur; };
+  /** Ekran ki pa gen zòn lè: pran sa pi fò ekran yo genyen, pou tout TV yo montre menm lè. */
+  const commonTz = () => { const c = {}; for (const x of D().screens) if (x.claimed && x.tz) c[x.tz] = (c[x.tz] || 0) + 1; return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ""; };
   const SHARED = ["items", "zone", "layout", "ticker", "transition", "community"]; // sa ki pase sou ekran an; aparans lan (lè, dat, logo, meteyo, lang) rete pou chak ekran
   const configFor = (s0) => {
     const L = leaderOf(s0), s = L === s0 ? s0 : { ...s0, ...Object.fromEntries(SHARED.map((k) => [k, L[k]])), city: s0.city || L.city };
@@ -174,7 +176,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const body = {
       id: s.id, name: s.name || "", business: s.business || "",
       orientation: s.orientation || "landscape", lang: s0.lang || L.lang || "", // lang ekran sa a si l genyen youn, sinon lang ekran prensipal la
-      clock: s.clock !== false, h12: !!s.h12, tz: s0.tz || "", clockAdj: s0.clockAdj || 0, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false,
+      clock: s.clock !== false, h12: !!s.h12, tz: s0.tz || commonTz(), clockAdj: s0.clockAdj || 0, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false,
       weather: s.weather && s.city ? weatherFor(s.city) : null,
       ticker: s.ticker?.on && s.ticker.text ? s.ticker : null,
       items: (s.items || []).filter((i) => i.on !== false),

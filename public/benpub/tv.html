@@ -241,7 +241,7 @@ async function poll() {
     const r = await fetch(`${API}/signage/screens/${encodeURIComponent(store.get("bp_id"))}/config?${q}`, { cache: "no-store" });
     if (r.status === 404) { store.del("bp_id"); store.del("bp_key"); store.del("bp_cfg"); cfg = null; return setTimeout(poll, 1000); }
     const j = await r.json();
-    if (j.ts) { const sk = j.ts - Date.now(); skew = Math.abs(sk) > 90_000 ? sk : 0; } // revèy TV a mal pa plis pase 1,5 minit: sèvi ak lè sèvè a
+    if (j.ts) { const sk = j.ts - Date.now(); skew = Math.abs(sk) > 3000 ? sk : 0; } // toujou sèvi ak lè sèvè a: tout TV yo montre menm lè
     if (!j.claimed) { cfg = null; $("#media").innerHTML = ""; cover(T.pair, String(j.code || "").replace(/(\d{3})(\d{3})/, "$1 $2"), T.where); }
     else if (!j.same) apply(j);
     // Sèvè a kenbe demann lan jiskaske gen yon chanjman (jiska 25 s): rekòmanse touswit. Si l reponn twò vit san chanjman, tann 20 s.
