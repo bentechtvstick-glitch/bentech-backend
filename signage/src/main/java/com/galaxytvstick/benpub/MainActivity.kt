@@ -302,7 +302,7 @@ class MainActivity : AppCompatActivity() {
         if (z == null) { zoneBox.removeAllViews(); zonePlayer?.stop(); return }
         zoneJob = lifecycleScope.launch {
             while (isActive) {
-                val now = Calendar.getInstance()
+                val now = tvNow()
                 val list = (cfg?.zone?.items ?: emptyList()).filter { it.activeAt(now) }
                 if (list.isEmpty()) { delay(30_000); continue }
                 val it = list[zoneIdx++ % list.size]
@@ -389,6 +389,7 @@ class MainActivity : AppCompatActivity() {
                 r.first == 200 -> {
                     failures = 0
                     val o = runCatching { JSONObject(r.second) }.getOrNull()
+                    o?.optLong("ts", 0L)?.takeIf { x -> x > 0 }?.let { ts -> val sk = ts - System.currentTimeMillis(); skew = if (kotlin.math.abs(sk) > 90_000) sk else 0L }
                     // Panel la peze «Voye mizajou»: tcheke touswit (pa tann 6 è)
                     val upd = o?.optLong("update") ?: 0L
                     if (upd > prefs.getLong("updDone", 0L)) { prefs.edit().putLong("updDone", upd).apply(); lifecycleScope.launch { Updater.check(this@MainActivity, http, force = true) } }
@@ -457,7 +458,7 @@ class MainActivity : AppCompatActivity() {
         // Si atik k ap pase a toujou nan lis la, kite l fini; sinon, pase nan pwochen an touswit
         // Yon atik ki fèk ajoute nan panel la (oswa yon nouvo anons pou tout ekran yo): montre l touswit
         if (old != null) {
-            val was = old.items.map { it.id }.toSet(); val now = Calendar.getInstance()
+            val was = old.items.map { it.id }.toSet(); val now = tvNow()
             val own = c.items.filter { it.activeAt(now) }; val k = own.indexOfFirst { it.id !in was }
             if (k >= 0) { ownIdx = k; sinceComm = 0; next(); return }
         }
@@ -468,7 +469,7 @@ class MainActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- Lekti
     private fun pick(): Item? {
         val c = cfg ?: return null
-        val now = Calendar.getInstance()
+        val now = tvNow()
         val own = c.items.filter { it.activeAt(now) }
         val comm = c.community.filter { it.activeAt(now) }
         if (comm.isNotEmpty() && (own.isEmpty() || sinceComm >= c.every)) { sinceComm = 0; return comm[commIdx++ % comm.size] }
@@ -734,10 +735,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------- Lè ak meteyo
+    /** Lè TV a: lè sèvè a si revèy TV a mal, nan zòn lè panel la chwazi, plis koreksyon alamen an. */
+    @Volatile private var skew = 0L
+    private fun tvNow(): Calendar {
+        val c = cfg; val tz = c?.tz?.takeIf { it.isNotEmpty() }?.let { java.util.TimeZone.getTimeZone(it) } ?: java.util.TimeZone.getDefault()
+        return Calendar.getInstance(tz).apply { timeInMillis = System.currentTimeMillis() + skew + (c?.clockAdj ?: 0) * 60_000L }
+    }
+
     private fun updateClock() {
         val c = cfg
-        val now = Calendar.getInstance()
-        val time = if (c?.h12 == true) java.text.SimpleDateFormat("h:mm a", Locale.US).format(now.time) else java.text.SimpleDateFormat("HH:mm", Locale.FRENCH).format(now.time)
+        val now = tvNow()
+        val fmt = if (c?.h12 == true) java.text.SimpleDateFormat("h:mm a", Locale.US) else java.text.SimpleDateFormat("HH:mm", Locale.FRENCH)
+        fmt.timeZone = now.timeZone; val time = fmt.format(now.time)
         val r = tvRes(); val days = r.getStringArray(R.array.days); val months = r.getStringArray(R.array.months)
         val date = "${days[now.get(Calendar.DAY_OF_WEEK) - 1]} ${now.get(Calendar.DAY_OF_MONTH)} ${months[now.get(Calendar.MONTH)]}"
         clockTv.text = listOfNotNull(date.takeIf { c?.date != false }, time.takeIf { c?.clock != false }).joinToString(" · ")
