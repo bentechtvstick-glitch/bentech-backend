@@ -167,6 +167,12 @@ function next() {
   const v = el.querySelector("video");
   if (v) {
     v.onended = () => cur === it && next(); v.onerror = () => cur === it && (timer = setTimeout(next, 1500));
+    // Navigatè yo bloke videyo ak son ki kòmanse poukont yo: si sa rive, jwe l san son olye l rete kanpe
+    try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); } catch {}
+    // Gad: si videyo a pa janm di l fini (oswa li bloke 20 s), pase sou pwochen atik la olye kanpe
+    let lastT = -1, stuck = 0; const guard = setInterval(() => { if (cur !== it || !v.isConnected) return clearInterval(guard);
+      if (v.ended || (v.duration && v.currentTime >= v.duration - 0.3)) { clearInterval(guard); return next(); }
+      stuck = v.currentTime === lastT ? stuck + 1 : 0; lastT = v.currentTime; if (stuck >= 10) { clearInterval(guard); next(); } }, 2000);
     v.onloadedmetadata = () => { if (isFinite(v.duration) && v.duration > 0) progress(v.duration); };
     v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
     timer = setTimeout(() => cur === it && next(), /\.m3u8/i.test(it.url) ? dur * 1000 : 3600_000); progress(0);
