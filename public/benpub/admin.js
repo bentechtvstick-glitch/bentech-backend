@@ -73,18 +73,19 @@ upInput.addEventListener("change", async () => {
   const btn0 = document.querySelector(`[data-upload="${id}"]`), c169 = btn0 && btn0.parentElement.querySelector("[data-c169]");
   if (c169 && c169.checked) { const g = await to169(f); if (g) f = g; }
   const msg = document.querySelector(`[data-upmsg="${id}"]`) || { set textContent(v) {} }, btn = document.querySelector(`[data-upload="${id}"]`);
-  if (f.size > 80 * 1024 * 1024) { msg.textContent = t("Fichye a twò gwo (maks 80 MB)."); return; }
+  if (f.size > 400 * 1024 * 1024) { msg.textContent = t("Fichye a twò gwo (maks 400 MB). Rapetise videyo a (1080p) anvan w monte l."); return; }
   const mb = (f.size / 1048576).toFixed(1); if (btn) btn.disabled = true; msg.textContent = t("Ap telechaje… {0} MB", mb);
   try {
     const ctype = f.type || ({ mov: "video/quicktime", m4v: "video/x-m4v", mp4: "video/mp4", webm: "video/webm", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" }[(f.name.split(".").pop() || "").toLowerCase()] || "application/octet-stream");
     const r = await new Promise((res, rej) => {
-      const x = new XMLHttpRequest(); x.open("POST", API + "/galaxy/media");
+      const x = new XMLHttpRequest(); x.open("POST", API + "/signage/media");
       x.setRequestHeader("Content-Type", ctype); x.setRequestHeader("Authorization", "Bearer " + token);
       x.upload.onprogress = (ev) => { if (ev.lengthComputable) msg.textContent = t("Ap telechaje… {0} MB", mb) + " · " + Math.floor((ev.loaded / ev.total) * 100) + "%"; };
       x.onload = () => res({ ok: x.status >= 200 && x.status < 300, status: x.status, body: x.responseText });
       x.onerror = () => rej(new Error(t("Koneksyon an koupe. Eseye ankò."))); x.ontimeout = x.onerror; x.timeout = 30 * 60_000; x.send(f);
     });
     const d = (() => { try { return JSON.parse(r.body || "{}"); } catch { return {}; } })();
+    if (r.status === 413) throw new Error(d.error || t("Sèvè a refize fichye a paske li twò gwo. Rapetise videyo a (1080p, MP4) epi eseye ankò."));
     if (!r.ok) throw new Error(d.error || t("Erè {0}", r.status));
     const inp = document.getElementById(id); inp.value = d.url; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true }));
     msg.textContent = "✓ " + t("Fichye a monte. Peze Ajoute.");

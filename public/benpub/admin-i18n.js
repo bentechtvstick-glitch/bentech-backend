@@ -875,6 +875,8 @@ window.BENPUB_I18N = {
   "24 è (15:45)": ["24 h (15:45)", "24 h (15:45)", "24 h (15:45)"],
   "12 è (3:45 PM)": ["12 h (3:45 PM)", "12 h (3:45 PM)", "12 h (3:45 PM)"],
   "Fòma lè a": ["Time format", "Format de l’heure", "Formato de la hora"],
+  "Fichye a twò gwo (maks 400 MB). Rapetise videyo a (1080p) anvan w monte l.": ["File too large (max 400 MB). Reduce the video (1080p) before uploading.", "Fichier trop lourd (max 400 Mo). Réduisez la vidéo (1080p) avant l’envoi.", "Archivo demasiado grande (máx. 400 MB). Reduzca el video (1080p) antes de subirlo."],
+  "Sèvè a refize fichye a paske li twò gwo. Rapetise videyo a (1080p, MP4) epi eseye ankò.": ["The server refused the file because it's too large. Reduce the video (1080p, MP4) and try again.", "Le serveur a refusé le fichier car il est trop lourd. Réduisez la vidéo (1080p, MP4) et réessayez.", "El servidor rechazó el archivo por ser demasiado grande. Reduzca el video (1080p, MP4) e inténtelo de nuevo."],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

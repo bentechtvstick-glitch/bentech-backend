@@ -571,8 +571,10 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     D().posts.splice(i, 1); save(); res.json({ ok: true });
   });
   /** Foto oswa videyo biznis la voye depi telefòn li (maks 60 MB). */
-  const TYPES_UP = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
-  app.post("/api/benpub/media", biz, (req, res) => upload(req, res, 60, false));
+  const TYPES_UP = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/x-m4v": "m4v" };
+  app.post("/api/benpub/media", biz, (req, res) => upload(req, res, 200, false));
+  // Admin BenPub: pwòp telechajman l (videyo jiska 400 MB), pou l pa depann de limit 80 MB panel Galaxy la
+  app.post("/api/signage/media", authenticate, (req, res) => upload(req, res, 400, false));
   /** Sove yon fichye ki vini dirèk nan kò demann lan. */
   function upload(req, res, mb, imagesOnly) {
     const ext = TYPES_UP[String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase()];
@@ -581,7 +583,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     try { fs.mkdirSync(mediaDir, { recursive: true }); } catch {}
     const name = `bp-${Date.now().toString(36)}-${rid(8)}.${ext}`, file = path.join(mediaDir, name), out = fs.createWriteStream(file);
     let size = 0, failed = false; const src = req.raw && typeof req.raw.pipe === "function" ? req.raw : req;
-    src.on("data", (c) => { size += c.length; if (size > MAX && !failed) { failed = true; src.unpipe(out); out.destroy(); fs.rm(file, () => {}); res.status(413).json({ ok: false, error: "Fichye a twò gwo (maks 60 MB)." }); } });
+    src.on("data", (c) => { size += c.length; if (size > MAX && !failed) { failed = true; src.unpipe(out); out.destroy(); fs.rm(file, () => {}); res.status(413).json({ ok: false, error: `Fichye a twò gwo (maks ${mb} MB).` }); } });
     src.pipe(out);
     out.on("finish", () => { if (failed) return; if (size < 100) { fs.rm(file, () => {}); return res.status(400).json({ ok: false, error: "Fichye a vid." }); }
       const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0];
