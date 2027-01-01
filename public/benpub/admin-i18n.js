@@ -877,6 +877,17 @@ window.BENPUB_I18N = {
   "Fòma lè a": ["Time format", "Format de l’heure", "Formato de la hora"],
   "Fichye a twò gwo (maks 400 MB). Rapetise videyo a (1080p) anvan w monte l.": ["File too large (max 400 MB). Reduce the video (1080p) before uploading.", "Fichier trop lourd (max 400 Mo). Réduisez la vidéo (1080p) avant l’envoi.", "Archivo demasiado grande (máx. 400 MB). Reduzca el video (1080p) antes de subirlo."],
   "Sèvè a refize fichye a paske li twò gwo. Rapetise videyo a (1080p, MP4) epi eseye ankò.": ["The server refused the file because it's too large. Reduce the video (1080p, MP4) and try again.", "Le serveur a refusé le fichier car il est trop lourd. Réduisez la vidéo (1080p, MP4) et réessayez.", "El servidor rechazó el archivo por ser demasiado grande. Reduzca el video (1080p, MP4) e inténtelo de nuevo."],
+  "Zòn lè": ["Time zone", "Fuseau horaire", "Zona horaria"],
+  "Korije": ["Adjust", "Corriger", "Ajustar"],
+  "minit": ["minutes", "minutes", "minutos"],
+  "Si lè a toujou an avans oswa an reta, korije l isit la": ["If the time is still ahead or behind, fix it here", "Si l’heure avance ou retarde encore, corrigez-la ici", "Si la hora sigue adelantada o atrasada, corríjala aquí"],
+  "Koreksyon lè a": ["Time adjustment", "Correction de l’heure", "Ajuste de la hora"],
+  "Lè TV a (otomatik)": ["TV's own time (automatic)", "Heure de la TV (automatique)", "Hora de la TV (automática)"],
+  "Ayiti (Pòtoprens)": ["Haiti (Port-au-Prince)", "Haïti (Port-au-Prince)", "Haití (Puerto Príncipe)"],
+  "Montreyal / Toronto": ["Montreal / Toronto", "Montréal / Toronto", "Montreal / Toronto"],
+  "Sen Domeng": ["Santo Domingo", "Saint-Domingue", "Santo Domingo"],
+  "Pòtoriko": ["Puerto Rico", "Porto Rico", "Puerto Rico"],
+  "Pari": ["Paris", "Paris", "París"],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

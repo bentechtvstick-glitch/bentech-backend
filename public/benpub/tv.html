@@ -116,6 +116,13 @@ const active = (it, d) => {
   return f <= t ? now >= f && now <= t : now >= f || now <= t;
 };
 /** Anons tèks long: rapetise lèt yo (epi fè kat la pi laj) jiskaske tout mesaj la parèt, anlè ticker a. */
+/** Lè TV a: lè sèvè a (si revèy TV a mal) + zòn lè panel la + koreksyon alamen. Bay yon Date «lokal» ak bon chif yo. */
+let skew = 0;
+function tvNow() {
+  const c = cfg || {}, n = new Date(Date.now() + skew + (c.clockAdj || 0) * 60000); if (!c.tz) return n;
+  try { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: c.tz, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" }).formatToParts(n).map((x) => [x.type, x.value]));
+    return new Date(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second); } catch { return n; }
+}
 function fitCard(root, sel) {
   const card = root && root.querySelector(sel); if (!card) return;
   card.classList.toggle("long", (card.textContent || "").length > 260);
@@ -124,7 +131,7 @@ function fitCard(root, sel) {
   for (let i = 0; i < 16 && avail > 0 && card.offsetHeight > avail; i++) { fs *= 0.9; card.style.setProperty("--fs", fs.toFixed(3)); }
 }
 function pick() {
-  if (!cfg) return null; const d = new Date();
+  if (!cfg) return null; const d = tvNow();
   const o = (cfg.items || []).filter((x) => active(x, d)), c = ((cfg.community && cfg.community.items) || []).filter((x) => active(x, d)).map((x) => ({ ...x, community: true }));
   const every = (cfg.community && cfg.community.every) || 3;
   if (c.length && (!o.length || since >= every)) { since = 0; return c[comm++ % c.length]; }
@@ -183,7 +190,7 @@ function apply(c) {
   clock();
   const still = cur && [...(c.items || []), ...((c.community && c.community.items) || [])].some((x) => x.id === cur.id && x.url === cur.url);
   // Yon atik ki fèk ajoute nan panel la (oswa yon nouvo anons pou tout ekran yo): montre l touswit
-  if (old) { const was = new Set((old.items || []).map((x) => x.id)), d = new Date(), o = (c.items || []).filter((x) => active(x, d));
+  if (old) { const was = new Set((old.items || []).map((x) => x.id)), d = tvNow(), o = (c.items || []).filter((x) => active(x, d));
     const k = o.findIndex((x) => !was.has(x.id)); if (k >= 0) { own = k; since = 0; return next(); } }
   if (!still || !$("#cover").hidden || !old) next();
 }
@@ -200,7 +207,7 @@ function zoneApply(c) {
 function zoneNext() {
   clearTimeout(ztimer);
   const z = cfg && cfg.zone, el = $("#zone"); if (!z) return;
-  const d = new Date(), list = (z.items || []).filter((x) => active(x, d)); if (!list.length) return;
+  const d = tvNow(), list = (z.items || []).filter((x) => active(x, d)); if (!list.length) return;
   const it = list[zi++ % list.length], eff = z.effect || "up";
   const n = document.createElement("div"); n.className = "z";
   n.innerHTML = it.type === "text" ? `<div class="zt" style="background:${it.bg ? `linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),url('${esc(it.bg)}') center/cover` : esc(it.color || "#12355b")}"><h2>${esc(it.title || "")}</h2><p>${esc(it.text || "")}</p></div>`
@@ -212,7 +219,7 @@ function zoneNext() {
   if (list.length > 1) ztimer = setTimeout(zoneNext, Math.max(3, +it.durationSec || 8) * 1000);
 }
 function clock() {
-  const c = cfg; if (!c) return; const n = new Date();
+  const c = cfg; if (!c) return; const n = tvNow();
   const date = c.date !== false ? `${T.days[n.getDay()]} ${n.getDate()} ${T.mon[n.getMonth()]}` : "";
   const tm = c.clock === false ? "" : c.h12 ? n.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : n.toLocaleTimeString("fr", { hour: "2-digit", minute: "2-digit" });
   const w = c.weather ? `${c.weather.icon || ""} ${/US/i.test(navigator.language) || L === "en" ? c.weather.tempF + "°F" : c.weather.tempC + "°C"}` : "";
@@ -234,6 +241,7 @@ async function poll() {
     const r = await fetch(`${API}/signage/screens/${encodeURIComponent(store.get("bp_id"))}/config?${q}`, { cache: "no-store" });
     if (r.status === 404) { store.del("bp_id"); store.del("bp_key"); store.del("bp_cfg"); cfg = null; return setTimeout(poll, 1000); }
     const j = await r.json();
+    if (j.ts) { const sk = j.ts - Date.now(); skew = Math.abs(sk) > 90_000 ? sk : 0; } // revèy TV a mal pa plis pase 1,5 minit: sèvi ak lè sèvè a
     if (!j.claimed) { cfg = null; $("#media").innerHTML = ""; cover(T.pair, String(j.code || "").replace(/(\d{3})(\d{3})/, "$1 $2"), T.where); }
     else if (!j.same) apply(j);
     // Sèvè a kenbe demann lan jiskaske gen yon chanjman (jiska 25 s): rekòmanse touswit. Si l reponn twò vit san chanjman, tann 20 s.

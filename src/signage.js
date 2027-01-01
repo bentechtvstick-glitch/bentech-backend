@@ -61,7 +61,7 @@ export function guessType(url) {
   return "web";
 }
 
-const LOGGED = ["name", "business", "city", "orientation", "lang", "clock", "weather", "ticker", "community", "logo", "logoOp", "logoSz", "h12", "progress", "date", "transition", "items", "layout", "zone", "blocked", "follow"];
+const LOGGED = ["name", "business", "city", "orientation", "lang", "clock", "weather", "ticker", "community", "logo", "logoOp", "logoSz", "h12", "tz", "clockAdj", "progress", "date", "transition", "items", "layout", "zone", "blocked", "follow"];
 function cleanScreen(s, b, by = "") {
   const tkBefore = JSON.stringify(s.ticker || null);
   const before = by ? Object.fromEntries(LOGGED.map((k) => [k, JSON.stringify(s[k] ?? null)])) : null;
@@ -81,6 +81,8 @@ function cleanScreen(s, b, by = "") {
   }
   if (b.community !== undefined) s.community = { on: !!b.community?.on, every: num(b.community?.every, 3, 1, 20), qr: !!b.community?.qr };
   if (b.logo !== undefined) s.logo = b.logo !== false;
+  if (b.tz !== undefined) { const z = str(b.tz, 60); let ok = !z; try { if (z) { new Intl.DateTimeFormat("en", { timeZone: z }); ok = true; } } catch {} s.tz = ok ? z : ""; } // zòn lè TV a (vid = sa TV a genyen)
+  if (b.clockAdj !== undefined) s.clockAdj = num(b.clockAdj, 0, -720, 720); // korije lè a alamen (minit)
   if (b.h12 !== undefined) s.h12 = !!b.h12; // lè a an 12 è (3:45 PM) olye 24 è (15:45)
   if (b.logoOp !== undefined) s.logoOp = num(b.logoOp, 92, 10, 100); // transparans logo a (pou l pa kache sa k sou ekran an)
   if (b.logoSz !== undefined) s.logoSz = num(b.logoSz, 100, 50, 150);
@@ -172,7 +174,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const body = {
       id: s.id, name: s.name || "", business: s.business || "",
       orientation: s.orientation || "landscape", lang: s0.lang || L.lang || "", // lang ekran sa a si l genyen youn, sinon lang ekran prensipal la
-      clock: s.clock !== false, h12: !!s.h12, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false,
+      clock: s.clock !== false, h12: !!s.h12, tz: s0.tz || "", clockAdj: s0.clockAdj || 0, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false,
       weather: s.weather && s.city ? weatherFor(s.city) : null,
       ticker: s.ticker?.on && s.ticker.text ? s.ticker : null,
       items: (s.items || []).filter((i) => i.on !== false),
@@ -222,21 +224,21 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     if (req.query.wait === "1" && (same(first) || (!first.claimed && !s.claimed))) {
       const w = { done: false };
       const finish = (r) => { if (w.done) return; w.done = true; waiters.delete(w); clearTimeout(w.t); const sc = byId(s.id); if (sc) sc.lastSeen = Date.now();
-        if (!res.writableEnded) res.json(r ? r : first.claimed ? { ok: true, claimed: true, same: true, sig } : first); };
+        if (!res.writableEnded) res.json({ ...(r ? r : first.claimed ? { ok: true, claimed: true, same: true, sig } : first), ts: Date.now() }); };
       w.check = () => { const sc = byId(s.id); if (!sc) return finish(null); const r = reply(sc);
         if (first.claimed ? !same(r) : r.claimed) finish(r); };
       w.t = setTimeout(() => finish(null), 25_000);
       waiters.add(w); res.on("close", () => { w.done = true; waiters.delete(w); clearTimeout(w.t); });
       return;
     }
-    if (same(first)) return res.json({ ok: true, claimed: true, same: true, sig });
-    res.json(first);
+    if (same(first)) return res.json({ ok: true, claimed: true, same: true, sig, ts: Date.now() }); // ts: lè sèvè a, pou TV a korije pwòp lè li
+    res.json({ ...first, ts: Date.now() });
   });
 
   // ---------------- Panel la ----------------
   const present = (s) => ({
     id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape", lang: s.lang || "", tkLog: s.tkLog || [], chLog: s.chLog || [],
-    follow: s.follow || "", clock: s.clock !== false, h12: !!s.h12, weather: !!s.weather, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
+    follow: s.follow || "", clock: s.clock !== false, h12: !!s.h12, tz: s.tz || "", clockAdj: s.clockAdj || 0, weather: !!s.weather, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
     items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", updState: s.updState || "", ip: s.ip || "",
     online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "", createdAt: s.createdAt || 0,
   });
@@ -291,7 +293,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     // Nouvo ekran: pran lang ak logo (transparans, gwosè) pi fò ekran yo genyen deja, pou w pa oblije remete yo chak fwa
     if (!src) { const others = D().screens.filter((x) => x.claimed && x.id !== s.id);
       const common = (k) => { const c = {}; for (const o of others) if (o[k] !== undefined && o[k] !== "") c[JSON.stringify(o[k])] = (c[JSON.stringify(o[k])] || 0) + 1; const best = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return best === undefined ? undefined : JSON.parse(best); };
-      for (const k of ["lang", "logoOp", "logoSz", "logo", "date", "clock", "h12", "transition"]) { const v = common(k); if (v !== undefined && s[k] === undefined) s[k] = v; } }
+      for (const k of ["lang", "logoOp", "logoSz", "logo", "date", "clock", "h12", "tz", "clockAdj", "transition"]) { const v = common(k); if (v !== undefined && s[k] === undefined) s[k] = v; } }
     // Mete l nan kont yon biznis (li ka chanje l sou telefòn li)
     let acctMsg = "";
     const a = b.account && D().accounts.find((x) => x.id === b.account);
@@ -399,7 +401,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   });
 
   // ======================= Chanje tout ekran yo an menm tan =======================
-  const BULK = ["transition", "clock", "weather", "logo", "date", "progress", "ticker", "community", "orientation", "lang", "logoOp", "logoSz", "h12"];
+  const BULK = ["transition", "clock", "weather", "logo", "date", "progress", "ticker", "community", "orientation", "lang", "logoOp", "logoSz", "h12", "tz", "clockAdj"];
   app.post("/api/signage/bulk", authenticate, (req, res) => {
     const set = req.body?.set || {}, ids = Array.isArray(req.body?.ids) ? req.body.ids : null, body = {};
     for (const k of BULK) if (set[k] !== undefined) body[k] = set[k];
