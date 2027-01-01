@@ -686,7 +686,21 @@ class MainActivity : AppCompatActivity() {
         // Yon videyo fini poukont li; yon stream ki pa janm fini (m3u8) pase pou tan ki nan panel la
         advanceJob?.cancel()
         val live = it.url.contains(".m3u8", true)
-        advanceJob = lifecycleScope.launch { delay((if (live) it.durationSec else 3600).toLong() * 1000L); next() }
+        advanceJob = lifecycleScope.launch {
+            if (live) { delay(it.durationSec * 1000L); next(); return@launch }
+            // Gad: si videyo a fini san Android pa di l (oswa li bloke), pase sou pwochen atik la olye kanpe
+            var lastPos = -1L; var still = 0; val start = System.currentTimeMillis()
+            while (isActive) {
+                delay(2000)
+                if (current !== it) return@launch
+                val d = player.duration; val p = player.currentPosition
+                if (player.playbackState == Player.STATE_ENDED || (d > 0 && p >= d - 400)) { next(); return@launch }
+                if (p == lastPos && player.playbackState != Player.STATE_BUFFERING) still++ else still = 0
+                if (player.playbackState == Player.STATE_BUFFERING && p == lastPos) still++
+                lastPos = p
+                if (still >= 10 || System.currentTimeMillis() - start > 3 * 3600_000L) { next(); return@launch } // 20 s san bouje
+            }
+        }
     }
 
     private fun buildPlayer(): ExoPlayer {
