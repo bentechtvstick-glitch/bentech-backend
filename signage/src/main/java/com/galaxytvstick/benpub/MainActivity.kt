@@ -277,7 +277,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Ekran divize: slideshow la pran (100 − lajè)% e dezyèm zòn nan pran rès la, agoch oswa adwat. */
+    // ---------------------------------------------------------------- Plizyè zòn (2, 3, 4)
+    private val multiViews = mutableListOf<android.webkit.WebView>()
+    private var multiSig = ""
+    /** Mete slideshow la nan premye rektang lan, ak yon WebView (paj zone.html) pou chak lòt zòn. Retounen true si ekran an an plizyè zòn. */
+    private fun layoutMulti(): Boolean {
+        val m = cfg?.multi
+        if (m == null || m.rects.isEmpty()) {
+            if (multiViews.isNotEmpty()) { multiViews.forEach { rot.removeView(it); it.destroy() }; multiViews.clear(); multiSig = "" }
+            (stage.layoutParams as FrameLayout.LayoutParams).apply { leftMargin = 0; topMargin = 0; height = ViewGroup.LayoutParams.MATCH_PARENT }
+            return false
+        }
+        val lp0 = rot.layoutParams as? FrameLayout.LayoutParams
+        val W = lp0?.width?.takeIf { it > 0 } ?: root.width; val H = lp0?.height?.takeIf { it > 0 } ?: root.height
+        if (W <= 0 || H <= 0) { rot.post { layoutMulti() }; return true }
+        fun place(v: View, r: IntArray) { val lp = (v.layoutParams as? FrameLayout.LayoutParams) ?: FrameLayout.LayoutParams(0, 0)
+            lp.width = W * r[2] / 100; lp.height = H * r[3] / 100; lp.leftMargin = W * r[0] / 100; lp.topMargin = H * r[1] / 100; lp.gravity = Gravity.TOP or Gravity.START; v.layoutParams = lp }
+        zoneBox.visibility = View.GONE; place(stage, m.rects[0])
+        val sig = m.layout + "|" + m.urls.joinToString("|")
+        if (sig != multiSig) {
+            multiViews.forEach { rot.removeView(it); it.destroy() }; multiViews.clear(); multiSig = sig
+            m.urls.forEachIndexed { i, u -> if (i + 1 >= m.rects.size) return@forEachIndexed
+                val wv = android.webkit.WebView(this).apply {
+                    settings.javaScriptEnabled = true; settings.domStorageEnabled = true; settings.mediaPlaybackRequiresUserGesture = false
+                    setBackgroundColor(Color.BLACK); isFocusable = false; loadUrl(u) }
+                rot.addView(wv, rot.indexOfChild(tickerBar).coerceAtLeast(0)); multiViews += wv
+            }
+        }
+        multiViews.forEachIndexed { i, v -> place(v, m.rects[i + 1]) }
+        return true
+    }
+
     private fun layoutZone() {
+        if (layoutMulti()) return
         val z = cfg?.zone
         val w = (rot.layoutParams as? FrameLayout.LayoutParams)?.width?.takeIf { it > 0 } ?: root.width
         val slp = stage.layoutParams as FrameLayout.LayoutParams

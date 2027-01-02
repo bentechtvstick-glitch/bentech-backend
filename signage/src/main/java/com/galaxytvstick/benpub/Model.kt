@@ -58,6 +58,8 @@ data class Item(
 data class Zone(val left: Boolean, val width: Int, val effect: String, val items: List<Item>)
 
 data class Qr(val url: String, val text: String)
+/** Plizyè zòn: rektang yo an % [x, y, lajè, wotè] (premye a = slideshow la) ak adrès paj chak lòt zòn. */
+data class Multi(val layout: String, val rects: List<IntArray>, val urls: List<String>)
 data class Ticker(val text: String, val speed: Int, val color: Int)
 data class Weather(val city: String, val tempC: Int, val tempF: Int, val icon: String)
 
@@ -72,6 +74,7 @@ data class ScreenConfig(
     val logoOp: Int = 92, val logoSz: Int = 100, // transparans ak gwosè logo a
     val h12: Boolean = false, // lè a an 12 è (3:45 PM)
     val tz: String = "", val clockAdj: Int = 0, // zòn lè ak koreksyon alamen (minit)
+    val multi: Multi? = null,
 ) {
     companion object {
         fun parse(o: JSONObject): ScreenConfig {
@@ -95,6 +98,10 @@ data class ScreenConfig(
                 o.optInt("logoOp", 92).coerceIn(10, 100), o.optInt("logoSz", 100).coerceIn(50, 150),
                 o.optBoolean("h12", false),
                 o.optString("tz"), o.optInt("clockAdj", 0).coerceIn(-720, 720),
+                o.optJSONObject("multi")?.let { m -> val ra = m.optJSONArray("rects"); val za = m.optJSONArray("zones")
+                    if (ra == null || za == null) null else Multi(m.optString("layout"),
+                        (0 until ra.length()).map { i -> val r = ra.getJSONArray(i); IntArray(4) { j -> r.optInt(j) } },
+                        (0 until za.length()).map { i -> za.getJSONObject(i).optString("url") }) },
             )
         }
     }
