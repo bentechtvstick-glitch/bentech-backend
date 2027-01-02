@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BenPub · zòn</title>
+<link rel="stylesheet" href="/benpub/r/render.css">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Geist,system-ui,sans-serif}
+.l{position:fixed;inset:0;opacity:0;transition:opacity .6s}.l.on{opacity:1}
+.l img,.l video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.l .fit{object-fit:contain}.l .str{object-fit:fill}.l .blur{filter:blur(24px) brightness(.6);transform:scale(1.15)}
+.l .cap{position:absolute;left:0;right:0;bottom:0;padding:3vmin 4vmin;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-weight:700;font-size:6vmin}
+.tx{display:flex;align-items:center;justify-content:center;padding:6vmin;box-sizing:border-box}
+.tx .c{background:#fff;color:#15161a;border-radius:2vmin;padding:6vmin;max-width:100%;border-top:1.6vmin solid var(--c,#e11d48);box-shadow:0 2vmin 6vmin rgba(0,0,0,.35)}
+.tx h2{margin:0 0 2vmin;font-size:10vmin;line-height:1.05}.tx p{margin:0;font-size:5.5vmin;white-space:pre-line;line-height:1.3}
+.stage{position:fixed;inset:0}
+</style></head><body>
+<script src="/benpub/r/qr.js"></script><script src="/benpub/r/apps.js"></script><script src="/benpub/r/render.js"></script>
+<script>
+// Yon zòn (2, 3 oswa 4) nan yon ekran BenPub: li jwe pwòp lis li (foto, videyo, anons, modèl) an boukle.
+(() => {
+  const P = new URLSearchParams(location.search), id = P.get("id"), k = P.get("k"), z = +P.get("z") || 0;
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const old = !(window.CSS && CSS.supports && CSS.supports("width", "1cqmin"));
+  const fix = (x) => (old ? x.replace(/cqmin/g, "vmin").replace(/cqw/g, "vw").replace(/cqh/g, "vh") : x);
+  if (old) fetch("/benpub/r/render.css").then((r) => r.text()).then((c) => { const e = document.createElement("style"); e.textContent = fix(c); document.head.appendChild(e); }).catch(() => {});
+  let items = [], sig = "", idx = -1, timer = null, cur = null, appT = null;
+  const active = (it, d) => { const dw = d.getDay(); if ((it.days || []).length && !it.days.includes(dw)) return false;
+    const ymd = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    if (it.startDate && ymd < it.startDate) return false; if (it.endDate && ymd > it.endDate) return false;
+    const hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    if (it.from && it.to) return it.from <= it.to ? hm >= it.from && hm < it.to : hm >= it.from || hm < it.to; if (it.from) return hm >= it.from; if (it.to) return hm < it.to; return true; };
+  function show(it) {
+    clearTimeout(timer); clearInterval(appT); cur = it;
+    const el = document.createElement("div"); el.className = "l";
+    if (it.type === "image") { const f = it.fit === "fill" ? "" : it.fit === "stretch" ? "str" : "fit";
+      el.innerHTML = (f === "fit" ? `<img class="blur" src="${esc(it.url)}" alt="">` : "") + `<img class="${f}" src="${esc(it.url)}" alt="">` + (it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ""); }
+    else if (it.type === "video") el.innerHTML = `<video src="${esc(it.url)}" autoplay muted playsinline></video>`;
+    else if (it.type === "text") { el.classList.add("tx"); el.style.background = it.color || "#12355b";
+      el.innerHTML = `<div class="c" style="--c:${esc(it.color || "#e11d48")};background:${esc(it.cb || "#fff")};color:${esc(it.tc || "#15161a")}">${it.title ? `<h2>${esc(it.title)}</h2>` : ""}${it.text ? `<p>${esc(it.text)}</p>` : ""}</div>`; }
+    else if (it.type === "app") { el.innerHTML = `<div class="stage"></div>`; const st = el.firstChild; let last = "";
+      const draw = () => { let h = ""; try { h = fix(BPR.html(it)); } catch { h = ""; } if (h !== last) { if (last) st.querySelectorAll(".s").forEach((x) => (x.style.animation = "none")); st.innerHTML = h; last = h; } };
+      draw(); appT = setInterval(draw, 1000); }
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+    [...document.querySelectorAll(".l")].slice(0, -1).forEach((o) => setTimeout(() => o.remove(), 700));
+    if (it.type === "video") { const v = el.querySelector("video"); v.onended = () => cur === it && next(); v.onerror = () => cur === it && (timer = setTimeout(next, 1500));
+      let lt = -1, st = 0; const g = setInterval(() => { if (cur !== it) return clearInterval(g); if (v.ended) { clearInterval(g); return next(); } st = v.currentTime === lt ? st + 1 : 0; lt = v.currentTime; if (st >= 10) { clearInterval(g); next(); } }, 2000); }
+    else timer = setTimeout(next, (+it.durationSec || 10) * 1000);
+  }
+  function next() { const d = new Date(), list = items.filter((x) => active(x, d)); if (!list.length) { document.querySelectorAll(".l").forEach((o) => o.remove()); cur = null; timer = setTimeout(next, 30000); return; }
+    idx = (idx + 1) % list.length; if (list.length === 1 && cur && cur.id === list[0].id && cur.type !== "video") { timer = setTimeout(next, 30000); return; } show(list[idx]); }
+  async function load() {
+    try { const r = await fetch(`/api/signage/screens/${encodeURIComponent(id)}/config?k=${encodeURIComponent(k)}&zone=1`, { cache: "no-store" }); const j = await r.json();
+      const zz = j.multi && j.multi.zones && j.multi.zones[z]; const list = (zz && zz.items) || []; const s2 = JSON.stringify(list);
+      if (s2 !== sig) { sig = s2; items = list; idx = -1; next(); } } catch {}
+    setTimeout(load, 20000);
+  }
+  load();
+})();
+</script>
+</body></html>

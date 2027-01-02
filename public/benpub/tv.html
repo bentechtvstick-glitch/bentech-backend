@@ -192,7 +192,7 @@ function apply(c) {
   $("#logo").hidden = c.logo === false; $("#logo").style.opacity = (c.logoOp ?? 92) / 100; $("#logo").style.height = (11 * (c.logoSz ?? 100) / 100) + "%";
   const tk = c.ticker && c.ticker.text;
   $("#tk").hidden = !tk; if (tk) { $("#tk").style.background = c.ticker.color || "#d4a017"; const d = $("#tk div"); if (d.textContent !== c.ticker.text) d.textContent = c.ticker.text; d.style.setProperty("--tks", Math.max(8, 60 - (c.ticker.speed || 5) * 5) + "s"); }
-  $("#rot").classList.toggle("hastk", !!tk); $("#prog").style.bottom = tk ? "7.5%" : "0"; $("#prog").hidden = c.progress === false; zoneApply(c);
+  $("#rot").classList.toggle("hastk", !!tk); $("#prog").style.bottom = tk ? "7.5%" : "0"; $("#prog").hidden = c.progress === false; if (!multiApply(c)) zoneApply(c);
   clock();
   const still = cur && [...(c.items || []), ...((c.community && c.community.items) || [])].some((x) => x.id === cur.id && x.url === cur.url);
   // Yon atik ki fèk ajoute nan panel la (oswa yon nouvo anons pou tout ekran yo): montre l touswit
@@ -202,6 +202,18 @@ function apply(c) {
 }
 // Ekran divize: dezyèm zòn nan gen pwòp woulman pa l (monte, desann, oswa fondi)
 let zi = 0, ztimer = null, zsig = "";
+/** Plizyè zòn: slideshow la nan premye rektang lan, yon paj zone.html pou chak lòt zòn. Retounen true si ekran an an plizyè zòn. */
+let msig = "";
+function multiApply(c) {
+  const mu = c.multi, m = $("#media"); let box = $("#mz");
+  if (!mu) { if (box) box.remove(); msig = ""; m.style.top = m.style.bottom = ""; return false; }
+  $("#zone").hidden = true; $("#zone").innerHTML = ""; zsig = "";
+  const r = mu.rects[0]; m.style.left = r[0] + "%"; m.style.top = r[1] + "%"; m.style.right = (100 - r[0] - r[2]) + "%"; m.style.bottom = (100 - r[1] - r[3]) + "%";
+  const sig = JSON.stringify([mu.layout, mu.zones.map((z) => z.url)]); if (sig === msig && box) return true; msig = sig;
+  if (box) box.remove(); box = document.createElement("div"); box.id = "mz"; box.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:2";
+  box.innerHTML = mu.zones.map((z, n) => { const q = mu.rects[n + 1]; return `<iframe src="${esc(z.url)}" allow="autoplay" style="position:absolute;left:${q[0]}%;top:${q[1]}%;width:${q[2]}%;height:${q[3]}%;border:0;background:#000"></iframe>`; }).join("");
+  $("#rot").appendChild(box); return true;
+}
 function zoneApply(c) {
   const z = c.zone, el = $("#zone"), m = $("#media");
   if (!z || !(z.items || []).length) { el.hidden = true; m.style.left = m.style.right = "0"; clearTimeout(ztimer); el.innerHTML = ""; zsig = ""; return; }

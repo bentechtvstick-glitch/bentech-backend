@@ -68,7 +68,10 @@ export function guessType(url) {
   return "web";
 }
 
-const LOGGED = ["name", "business", "city", "orientation", "lang", "clock", "weather", "ticker", "community", "logo", "logoOp", "logoSz", "h12", "tz", "clockAdj", "progress", "date", "transition", "items", "layout", "zone", "blocked", "follow"];
+/** Dispozisyon ekran an: [x, y, lajè, wotè] an %. Premye a = slideshow prensipal la, lòt yo = zòn 2, 3, 4. */
+export const MULTI = { h2: [[0, 0, 50, 100], [50, 0, 50, 100]], m2: [[0, 0, 70, 100], [70, 0, 30, 100]], v2: [[0, 0, 100, 76], [0, 76, 100, 24]],
+  m3: [[0, 0, 68, 100], [68, 0, 32, 50], [68, 50, 32, 50]], g4: [[0, 0, 50, 50], [50, 0, 50, 50], [0, 50, 50, 50], [50, 50, 50, 50]], m4: [[0, 0, 70, 76], [70, 0, 30, 38], [70, 38, 30, 38], [0, 76, 100, 24]] };
+const LOGGED = ["name", "business", "city", "orientation", "lang", "clock", "weather", "ticker", "community", "logo", "logoOp", "logoSz", "h12", "tz", "clockAdj", "progress", "date", "transition", "items", "layout", "zone", "zones", "blocked", "follow"];
 function cleanScreen(s, b, by = "") {
   const tkBefore = JSON.stringify(s.ticker || null);
   const before = by ? Object.fromEntries(LOGGED.map((k) => [k, JSON.stringify(s[k] ?? null)])) : null;
@@ -98,7 +101,10 @@ function cleanScreen(s, b, by = "") {
   if (b.transition !== undefined) s.transition = TRANSITIONS.includes(b.transition) ? b.transition : "fade";
   if (b.items !== undefined) s.items = (Array.isArray(b.items) ? b.items : []).slice(0, 200).map(cleanItem).filter(Boolean);
   // Ekran divize an 2: zòn prensipal la (slideshow) + yon dezyèm zòn ak pwòp lis li (fondi, oswa li monte / desann)
-  if (b.layout !== undefined) s.layout = b.layout === "split" ? "split" : "full";
+  if (b.layout !== undefined) s.layout = b.layout === "split" || MULTI[b.layout] ? b.layout : "full";
+  // Plizyè zòn (2, 3 oswa 4): chak zòn anplis gen pwòp lis li (foto, videyo, anons, modèl)
+  if (b.zones !== undefined) s.zones = (Array.isArray(b.zones) ? b.zones : []).slice(0, 3).map((z) => ({
+    items: (Array.isArray(z?.items) ? z.items : []).slice(0, 60).map(cleanItem).filter((i) => i && ["image", "text", "video", "app"].includes(i.type)) }));
   if (b.zone !== undefined) {
     const z = b.zone || {};
     s.zone = { side: z.side === "left" ? "left" : "right", width: num(z.width, 30, 20, 50), effect: ["fade", "up", "down"].includes(z.effect) ? z.effect : "up",
@@ -176,7 +182,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     return cur; };
   /** Ekran ki pa gen zòn lè: pran sa pi fò ekran yo genyen, pou tout TV yo montre menm lè. */
   const commonTz = () => { const c = {}; for (const x of D().screens) if (x.claimed && x.tz) c[x.tz] = (c[x.tz] || 0) + 1; return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ""; };
-  const SHARED = ["items", "zone", "layout", "ticker", "transition", "community"]; // sa ki pase sou ekran an; aparans lan (lè, dat, logo, meteyo, lang) rete pou chak ekran
+  const SHARED = ["items", "zone", "zones", "layout", "ticker", "transition", "community"]; // sa ki pase sou ekran an; aparans lan (lè, dat, logo, meteyo, lang) rete pou chak ekran
   const configFor = (s0) => {
     const L = leaderOf(s0), s = L === s0 ? s0 : { ...s0, ...Object.fromEntries(SHARED.map((k) => [k, L[k]])), city: s0.city || L.city };
     const posts = s.community?.on ? D().posts.filter((p) => p.on !== false && (p.status || "approved") === "approved" && (!p.screens?.length || p.screens.includes(s.id))) : [];
@@ -192,6 +198,10 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       qr: s.community?.qr && D().publicPost?.on !== false ? { url: `${PUBLIC_BASE}/benpub/post?s=${encodeURIComponent(s0.id)}`, text: D().publicPost?.cta || "📱 Poste anons ou isit" } : null,
       ...broadcastFor(s),
       zone: s.layout === "split" && (s.zone?.items || []).some((i) => i.on !== false) ? { ...s.zone, items: s.zone.items.filter((i) => i.on !== false) } : null,
+      // Plizyè zòn: TV a mete slideshow la nan premye rektang lan, epi yon paj /benpub/zone.html pou chak lòt zòn
+      multi: MULTI[s.layout] ? { layout: s.layout, rects: MULTI[s.layout], zones: MULTI[s.layout].slice(1).map((_, n) => ({
+        url: `${PUBLIC_BASE}/benpub/zone.html?id=${encodeURIComponent(s0.id)}&k=${encodeURIComponent(s0.key)}&z=${n}`,
+        items: ((s.zones || [])[n]?.items || []).filter((i) => i.on !== false) })) } : null,
       blocked: !!s.blocked,
       update: s.updReq || 0, // panel la peze «Voye mizajou»
     };
@@ -225,6 +235,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const s = byId(req.params.id);
     if (!s || s.key !== String(req.query.k || req.headers["x-screen-key"] || "")) return res.status(404).json({ ok: false, error: "unknown" });
     s.lastSeen = Date.now(); s.ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+    if (req.query.zone === "1") return res.json({ ok: true, ...(s.claimed ? configFor(s) : { claimed: false }), ts: Date.now() }); // paj yon zòn: pa konte l kòm TV a
     if (s.claimed) track(s, req.query.now ? str(req.query.now, 120) : "");
     if (req.query.now) s.nowPlaying = str(req.query.now, 120);
     if (req.query.v) s.appVersion = str(req.query.v, 20);
@@ -250,7 +261,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
   // ---------------- Panel la ----------------
   const present = (s) => ({
     id: s.id, name: s.name, business: s.business, city: s.city, orientation: s.orientation || "landscape", lang: s.lang || "", tkLog: s.tkLog || [], chLog: s.chLog || [],
-    follow: s.follow || "", clock: s.clock !== false, h12: !!s.h12, tz: s.tz || "", clockAdj: s.clockAdj || 0, weather: !!s.weather, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
+    follow: s.follow || "", clock: s.clock !== false, h12: !!s.h12, tz: s.tz || "", clockAdj: s.clockAdj || 0, weather: !!s.weather, logo: s.logo !== false, logoOp: s.logoOp ?? 92, logoSz: s.logoSz ?? 100, transition: s.transition || "fade", progress: s.progress !== false, date: s.date !== false, layout: s.layout || "full", zones: s.zones || [], zone: s.zone || { side: "right", width: 30, effect: "up", items: [] }, ticker: s.ticker || { on: false, text: "" }, community: s.community || { on: true, every: 3 },
     items: s.items || [], blocked: !!s.blocked, model: s.model || "", appVersion: s.appVersion || "", updState: s.updState || "", ip: s.ip || "",
     online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "", createdAt: s.createdAt || 0,
   });
@@ -297,6 +308,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     if (src && src.claimed) {
       for (const k of ["city", "orientation", "clock", "weather", "logo", "date", "progress", "transition", "layout"]) if (src[k] !== undefined) s[k] = src[k];
       if (src.zone) s.zone = { ...src.zone, items: (src.zone.items || []).map((i) => ({ ...i, id: rid() })) };
+      if (src.zones) s.zones = src.zones.map((z) => ({ items: (z.items || []).map((i) => ({ ...i, id: rid() })) }));
       if (JSON.stringify(src.ticker || null) !== JSON.stringify(s.ticker || null)) s.tkLog = [{ at: Date.now(), by: "copy:" + (src.name || src.id), on: !!src.ticker?.on, n: src.ticker?.text ? src.ticker.text.split(/\s*•\s*/).filter(Boolean).length : 0 }, ...(s.tkLog || [])].slice(0, 8);
       s.ticker = src.ticker ? { ...src.ticker } : s.ticker; s.community = src.community ? { ...src.community } : s.community;
       s.items = (src.items || []).map((i) => ({ ...i, id: rid() }));

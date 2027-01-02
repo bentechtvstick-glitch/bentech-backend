@@ -203,7 +203,7 @@ function sgBody() {
       clock: $("#sgClock").checked, weather: $("#sgWx").checked, logo: $("#sgLogo").checked, date: $("#sgDate").checked, progress: $("#sgProg").checked,
       community: { on: $("#sgComm").checked, every: parseInt($("#sgEvery").value, 10) || 3, qr: $("#sgQr").checked },
       ticker: { on: $("#sgTkOn").checked, text: $("#sgTk").value.trim(), speed: +$("#sgTkSpeed").value, color: $("#sgTkColor").value }, items: sg.items,
-      follow: $("#sgFollow").value,       layout: $("#sgSplit").checked ? "split" : "full", zone: { side: $("#sgZSide").value, width: +$("#sgZW").value, effect: $("#sgZEff").value, items: sg.zone.items } };
+      follow: $("#sgFollow").value,       layout: sgLayout(), zones: (sg.zones || []).map((z) => ({ items: z.items })), zone: { side: $("#sgZSide").value, width: +$("#sgZW").value, effect: $("#sgZEff").value, items: sg.zone.items } };
 }
 function sgLogoUi() { $("#sgLogoOpV").textContent = $("#sgLogoOp").value + "%"; $("#sgLogoSzV").textContent = $("#sgLogoSz").value + "%"; $("#sgLogoOpts").hidden = !$("#sgLogo").checked; }
 /** Anons tèks long: rapetise lèt yo (epi fè kat la pi laj) jiskaske tout mesaj la parèt, anlè ticker a. */
@@ -233,7 +233,8 @@ function sgOpen(id, keep) {
   { const sp = +(s.ticker?.speed || 5); $("#sgTkSpeed").value = sp <= 3 ? "3" : sp >= 8 ? "8" : "5"; }
   tkMsgs = tkSplit(s.ticker?.text || ""); tkRender();
   sg.zone = { side: "right", width: 30, effect: "up", ...(s.zone || {}), items: ((s.zone && s.zone.items) || []).map((x) => ({ ...x })) };
-  sgFollowFill(s); setTimeout(sgLogRender); $("#sgTkOld").open = false; $("#sgSplit").checked = s.layout === "split"; $("#sgZSide").value = sg.zone.side; $("#sgZEff").value = sg.zone.effect; $("#sgZW").value = sg.zone.width; $("#sgZWv").textContent = sg.zone.width + "%"; sgRenderZone();
+  sg.lay = s.layout || "full"; sg.zones = [0, 1, 2].map((n) => ({ items: (((s.zones || [])[n] || {}).items || []).map((x) => ({ ...x })) }));
+  sgFollowFill(s); setTimeout(sgLogRender); $("#sgTkOld").open = false; $("#sgSplit").checked = s.layout === "split"; setTimeout(sgLayUi); $("#sgZSide").value = sg.zone.side; $("#sgZEff").value = sg.zone.effect; $("#sgZW").value = sg.zone.width; $("#sgZWv").textContent = sg.zone.width + "%"; sgRenderZone();
   sg.items = (s.items || []).map((x) => ({ ...x })); sgRenderItems(); sgRenderList();
   $("#sgPvCard").hidden = false; if (!keep) sgPvReset(); else sgPvFollow();
   if (!keep) { setMsg($("#sgEdMsg"), ""); $("#sgEd").scrollIntoView({ behavior: "smooth", block: "start" }); }
@@ -289,9 +290,34 @@ function sgItemHtml(it, i, kind) {
 function sgRenderItems() { if (typeof sgPv !== "undefined" && sgPv.mode === "pv" && !sgPv.cur && !$("#sgPvCard").hidden) setTimeout(sgPvNext, 50);
   $("#sgItems").innerHTML = sg.items.length ? sg.items.map((it, i) => sgItemHtml(it, i, "i")).join("") : `<p class="note">${esc(t("Ekran sa a poko gen anyen. Ajoute yon imaj, yon videyo, yon paj web oswa yon lyen YouTube."))}</p>`; }
 function sgRenderPosts() { $("#sgPosts").innerHTML = sg.posts.length ? sg.posts.map((it, i) => sgItemHtml(it, i, "p")).join("") : `<p class="note">${esc(t("Poko gen anons kominote."))}</p>`; }
-const sgList = (k) => (k === "p" ? sg.posts : k === "b" ? bc.items : k === "z" ? sg.zone.items : sg.items);
-const sgDirty = (k) => { if (k === "p") sg.pDirty = true; else if (k === "b") bc.dirty = true; else sg.dirty = true; };
-const sgRerender = (k) => (k === "p" ? sgRenderPosts() : k === "b" ? bcRender() : k === "z" ? sgRenderZone() : sgRenderItems());
+const sgList = (k) => (k === "p" ? sg.posts : k === "b" ? bc.items : k === "z" ? sg.zone.items : k === "m" ? sgMzList() : sg.items);
+const sgDirty = (k) => { if (k === "p") sg.pDirty = true; else if (k === "b") bc.dirty = true; else sg.dirty = true; if (k === "m") sgPvMulti(); };
+const sgRerender = (k) => (k === "p" ? sgRenderPosts() : k === "b" ? bcRender() : k === "z" ? sgRenderZone() : k === "m" ? sgRenderMz() : sgRenderItems());
+// ---- Plizyè zòn (2, 3, 4) ----
+const SG_LAY = { h2: [[0, 0, 50, 100], [50, 0, 50, 100]], m2: [[0, 0, 70, 100], [70, 0, 30, 100]], v2: [[0, 0, 100, 76], [0, 76, 100, 24]], m3: [[0, 0, 68, 100], [68, 0, 32, 50], [68, 50, 32, 50]], g4: [[0, 0, 50, 50], [50, 0, 50, 50], [0, 50, 50, 50], [50, 50, 50, 50]], m4: [[0, 0, 70, 76], [70, 0, 30, 38], [70, 38, 30, 38], [0, 76, 100, 24]] };
+function sgMzList() { sg.zones = sg.zones || []; while (sg.zones.length < 3) sg.zones.push({ items: [] }); return sg.zones[sg.mzi || 0].items; }
+function sgLayout() { return sg.lay || "full"; }
+function sgLayUi() {
+  const l = sgLayout(); $$("#sgLays [data-lay]").forEach((b) => b.classList.toggle("on", b.dataset.lay === l));
+  $("#sgSplit").checked = l === "split"; $("#sgSplitBox").hidden = l !== "split"; $("#sgMz").hidden = !SG_LAY[l];
+  if (SG_LAY[l]) { const n = SG_LAY[l].length - 1; if ((sg.mzi || 0) >= n) sg.mzi = 0;
+    $("#sgMzTabs").innerHTML = Array.from({ length: n }, (_, i) => `<button type="button" data-mzi="${i}" class="${i === (sg.mzi || 0) ? "on" : ""}">${esc(t("Zòn {0}", i + 2))} (${sgMzCount(i)})</button>`).join(""); sgRenderMz(); }
+  sgPvMulti(); setTimeout(sgZWarn);
+}
+const sgMzCount = (i) => ((sg.zones || [])[i]?.items || []).length;
+function sgRenderMz() { const box = $("#sgMzItems"); if (!box) return; const L = sgMzList();
+  box.innerHTML = L.length ? L.map((it, i) => sgItemHtml(it, i, "m")).join("") : `<p class="note">${esc(t("Zòn sa a vid. Ajoute yon foto, yon videyo, yon anons oswa yon modèl."))}</p>`;
+  const tb = $(`#sgMzTabs [data-mzi="${sg.mzi || 0}"]`); if (tb) tb.textContent = `${t("Zòn {0}", (sg.mzi || 0) + 2)} (${L.length})`; }
+/** Preview: slideshow la nan premye rektang lan, premye atik chak zòn nan lòt yo. */
+function sgPvMulti() {
+  const R = SG_LAY[sgLayout()], m = $("#sgPvMedia"), box = $("#sgPvMz"); if (!m || !box) return;
+  if (!R) { box.innerHTML = ""; m.style.left = m.style.top = m.style.width = m.style.height = ""; return; }
+  const r = R[0]; Object.assign(m.style, { left: r[0] + "%", top: r[1] + "%", width: r[2] + "%", height: r[3] + "%" });
+  box.innerHTML = R.slice(1).map((q, n) => { const it = ((sg.zones || [])[n]?.items || []).find((x) => x.on !== false);
+    const inner = !it ? `<div class="mzt" style="opacity:.5">${esc(t("Zòn {0}", n + 2))}</div>` : it.type === "image" ? `<img src="${esc(it.url)}" alt="">` : it.type === "video" ? `<video src="${esc(it.url)}#t=1" muted preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`
+      : it.type === "app" ? `<div class="bpr">${bpHtml(it)}</div>` : `<div class="mzt" style="background:${esc(it.color || "#12355b")}">${esc(it.title || it.text || "")}</div>`;
+    return `<div style="left:${q[0]}%;top:${q[1]}%;width:${q[2]}%;height:${q[3]}%">${inner}</div>`; }).join("");
+}
 /** Di klèman poukisa ekran divize a pa ta parèt sou TV a. */
 function sgZWarn() {
   const w = $("#sgZWarn"); if (!w) return; const s = sg.screens.find((x) => x.id === sg.cur), out = [];
@@ -418,6 +444,11 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   $("#sgTkAdd").addEventListener("click", () => { tkMsgs.push(""); tkRender(); sg.dirty = true; const ins = $$("#sgTkList input"); ins[ins.length - 1]?.focus(); });
   $("#sgTkSpeed").addEventListener("change", () => (sg.dirty = true));
   $("#sgSplit").addEventListener("change", () => { sg.dirty = true; sgZWarn(); });
+  $("#sgLays").addEventListener("click", (e) => { const b = e.target.closest("[data-lay]"); if (!b) return; sg.lay = b.dataset.lay; sg.dirty = true; sgLayUi(); sgPvZone(true); });
+  $("#sgMzTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-mzi]"); if (!b) return; sg.mzi = +b.dataset.mzi; sgLayUi(); });
+  $("#sgMzAdd").addEventListener("click", () => { const u = $("#sgMzUrl").value.trim(); if (!/^https?:\/\//i.test(u)) return toast(t("Kole yon lyen ki kòmanse ak http:// oswa https://, oswa chwazi yon fichye."));
+    const ty = sgGuess(u); if (ty !== "image" && ty !== "video") return toast(t("Zòn yo aksepte imaj, videyo, anons tèks ak modèl sèlman.")); sgMzList().push(sgNewItem(u)); $("#sgMzUrl").value = ""; sgDirty("m"); sgLayUi(); });
+  $("#sgMzText").addEventListener("click", () => { sgMzList().push({ ...sgNewItem(""), type: "text", title: t("Nouvo anons"), text: "", color: "#12355b", bg: "", durationSec: 8 }); sgDirty("m"); sgLayUi(); });
   // ---- Tout ekran yo montre menm bagay ----
   const flRender = () => {
     const sel = $("#flLeader"), keep = sel.value;
@@ -763,7 +794,7 @@ function sgPvFollow(force) {
     $("#bpGalMore").addEventListener("click", () => { shown += 48; draw(); });
     $("#bpGalG").addEventListener("click", (e) => { const c = e.target.closest("[data-bpi]"); if (!c) return; const x = list[+c.dataset.bpi]; if (!x) return;
       const it = { ...sgNewItem(""), type: "app", url: "", kind: x.s.kind, title: x.s.title, body: x.s.body, color: x.s.color, look: x.s.look, font: x.s.font, durationSec: 10 };
-      if (tgt === "b") { bc.items.push(it); bc.dirty = true; bcRender(); } else { sgList("i").push(it); sgDirty("i"); sgRerender("i"); }
+      if (tgt === "b") { bc.items.push(it); bc.dirty = true; bcRender(); } else if (tgt === "m") { sgMzList().push(it); sgDirty("m"); sgLayUi(); } else { sgList("i").push(it); sgDirty("i"); sgRerender("i"); }
       G.close(); toast(t("Ajoute! Chanje tèks la, epi klike Sove.")); });
   }
   $("#bcAddText").addEventListener("click", () => { bc.items.push({ ...sgNewItem(""), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", bg: "", durationSec: 12 }); bc.dirty = true; bcRender(); });
