@@ -239,21 +239,33 @@ function sgOpen(id, keep) {
   if (!keep) { setMsg($("#sgEdMsg"), ""); $("#sgEd").scrollIntoView({ behavior: "smooth", block: "start" }); }
   sg.base = JSON.parse(JSON.stringify(sgBody())); // sa sèvè a genyen kounye a (pou n voye sèlman sa ki chanje)
 }
+// ---- Modèl ak aplikasyon (motè afichaj BenPub: meni, pwomosyon, meteyo, dekont, QR…) ----
+const BPOK = () => !!(window.BPR && window.BPR.AP);
+const bpName = (k) => (BPOK() && BPR.AP[k] ? BPR.AP[k][0] : k);
+const bpHtml = (it) => { try { return BPOK() ? BPR.html({ kind: it.kind, title: it.title, body: it.body, color: +it.color || 0, look: +it.look || 0, font: +it.font || 0 }, true) : ""; } catch { return ""; } };
+function bpFields(it) {
+  const A = BPOK() && BPR.AP[it.kind], nob = BPOK() && BPR.NOB.has(it.kind);
+  return `${nob ? "" : `<textarea data-f="body" rows="4" maxlength="1500" placeholder="${esc(A ? A[4] || "" : "")}">${esc(it.body || "")}</textarea>${A && A[2] ? `<div class="note">💡 ${esc(A[2])}</div>` : ""}`}
+    <div class="l1"><span class="sg-sw bp-sw">${(BPOK() ? BPR.COL : []).map(([bg, fg], n) => `<button type="button" data-bpcol="${n}" style="background:${bg};color:${fg}"${(+it.color || 0) === n ? ' class="on"' : ""}>A</button>`).join("")}</span>
+      <label class="inline">${esc(t("Stil"))} <select data-f="look" style="width:auto">${(BPOK() ? BPR.LOOK : []).map((l, n) => `<option value="${n}"${(+it.look || 0) === n ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+      <label class="inline">${esc(t("Lèt"))} <select data-f="font" style="width:auto">${(BPOK() ? BPR.FONT : []).map((l, n) => `<option value="${n}"${(+it.font || 0) === n ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label></div>`;
+}
 function sgItemHtml(it, i, kind) {
-  const th = it.type === "text" ? `<div class="sg-th sg-thtext" style="${it.bg ? `background-image:url('${esc(it.bg)}');` : ""}border-top:4px solid ${esc(it.color || "#e11d48")}"><span>${esc((it.title || it.text || "").slice(0, 28))}</span></div>`
+  const th = it.type === "app" ? `<div class="sg-th bpr-th"><div class="bpr">${bpHtml(it)}</div></div>` : it.type === "text" ? `<div class="sg-th sg-thtext" style="${it.bg ? `background-image:url('${esc(it.bg)}');` : ""}border-top:4px solid ${esc(it.color || "#e11d48")}"><span>${esc((it.title || it.text || "").slice(0, 28))}</span></div>`
     : it.type === "image" ? `<div class="sg-th" style="background-image:url('${esc(it.url)}')"></div>`
     : it.type === "youtube" && sgYt(it.url) ? `<div class="sg-th" style="background-image:url('https://img.youtube.com/vi/${sgYt(it.url)}/mqdefault.jpg')"></div>`
     : it.type === "video" ? `<div class="sg-th"><video src="${esc(it.url)}#t=1" muted preload="metadata"></video></div>` : `<div class="sg-th">${SG_ICON[it.type] || "🌐"}</div>`;
   const days = SG_DAYS.map((d, n) => `<button type="button" class="${(it.days || []).includes(n) ? "on" : ""}" data-sgday="${n}">${esc(t(d))}</button>`).join("");
-  return `<div class="sg-it${it.on === false ? " off" : ""}" data-sgi="${i}" data-sgk="${kind}">${th}
+  return `<div class="sg-it${it.on === false ? " off" : ""}${it.type === "app" ? " is-app" : ""}" data-sgi="${i}" data-sgk="${kind}">${th}
     <div class="sg-meta">
-      <div class="l1"><span class="sg-type">${esc(t({ image: "Imaj", video: "Videyo", web: "Paj web", youtube: "YouTube", text: "Anons tèks" }[it.type] || it.type))}</span>
+      <div class="l1"><span class="sg-type">${it.type === "app" ? "🧩 " + esc(t(bpName(it.kind))) : esc(t({ image: "Imaj", video: "Videyo", web: "Paj web", youtube: "YouTube", text: "Anons tèks" }[it.type] || it.type))}</span>
         ${kind === "p" && it.by ? `<span class="sg-st ${esc(it.status || "approved")}">${esc(t({ pending: "Ap tann", approved: "Ap pase", rejected: "Pa aksepte" }[it.status || "approved"]))}</span>${it.status !== "approved" ? `<button class="btn small primary" type="button" data-sgappr="approved">✓ ${esc(t("Apwouve"))}</button>` : ""}${it.status !== "rejected" ? `<button class="btn small" type="button" data-sgappr="rejected">✕ ${esc(t("Refize"))}</button>` : ""}` : ""}
         ${kind === "p" ? `<input type="text" data-f="business" value="${esc(it.business || "")}" placeholder="${esc(t("Biznis"))}" style="max-width:170px">` : ""}
         <input type="text" data-f="title" value="${esc(it.title || "")}" placeholder="${esc(t("Tit (opsyonèl)"))}">
         <label class="inline" title="${esc(t("Konbyen segonn li rete sou ekran an"))}"><input type="number" data-f="durationSec" min="3" max="3600" value="${+it.durationSec || 10}"> s</label>
         <label class="inline"><span class="sw"><input type="checkbox" data-f="on"${it.on !== false ? " checked" : ""}><i></i></span></label></div>
       ${kind === "p" && it.by === "public" ? `<div class="sg-from">📱 ${esc(t("Moun nan kominote a"))}${it.contact ? " · " + esc(it.contact) : ""}${it.from ? " · " + esc(t("depi ekran {0}", sgName(it.from))) : ""}${it.postedAt ? " · " + esc(new Date(it.postedAt).toLocaleString()) : ""}${it.type === "image" && it.text ? `<br>${esc(it.text)}` : ""}</div>` : ""}
+      ${it.type === "app" ? bpFields(it) : ""}
       ${it.type === "text" ? `<textarea data-f="text" maxlength="400" rows="2" placeholder="${esc(t("Mesaj la (egz: Pote yon plat pou pataje. Tout fanmi yo envite.)"))}">${esc(it.text || "")}</textarea>
       <input type="text" data-f="lk" maxlength="120" value="${esc(it.lk || "")}" placeholder="${esc(t("Sit, telefòn oswa adrès (si ou vle)"))}">
       <div class="l1"><span class="sg-sw">${SG_COLORS.map(([c, l]) => `<button type="button" data-sgcol="${c}" title="${esc(t(l))}" style="background:${c}"${(it.color || "").toLowerCase() === c ? ' class="on"' : ""}></button>`).join("")}</span><label class="inline" title="${esc(t("Koulè"))}"><input type="color" data-f="color" value="${esc(it.color || "#e11d48")}" style="width:42px;height:32px;padding:2px"></label>
@@ -304,6 +316,8 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
     const box = e.target.closest("[data-sgi]"); if (!box) return;
     const k = box.dataset.sgk, L = sgList(k), i = +box.dataset.sgi, it = L[i]; if (!it) return;
     const cb = e.target.closest("[data-sgcol]");
+    const bpc = e.target.closest("[data-bpcol]");
+    if (bpc) { it.color = +bpc.dataset.bpcol; sgDirty(k); box.querySelectorAll("[data-bpcol]").forEach((x) => x.classList.toggle("on", x === bpc)); const th = box.querySelector(".bpr-th .bpr"); if (th) th.innerHTML = bpHtml(it); if (sgPv.cur === it && sgPv.mode === "pv") sgPvShow(it, true); return; }
     if (cb) { it.color = cb.dataset.sgcol; sgDirty(k); const ci = box.querySelector('[data-f="color"]'); if (ci) ci.value = it.color; box.querySelectorAll("[data-sgcol]").forEach((x) => x.classList.toggle("on", x === cb)); const th = box.querySelector(".sg-thtext"); if (th) th.style.borderTopColor = it.color; if (sgPv.cur === it && sgPv.mode === "pv") sgPvShow(it, true); return; }
     const d = e.target.closest("[data-sgday]");
     if (d) { const n = +d.dataset.sgday; it.days = (it.days || []).includes(n) ? it.days.filter((x) => x !== n) : [...(it.days || []), n].sort(); d.classList.toggle("on"); sgDirty(k); return; }
@@ -322,6 +336,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
       else if (f === "zoom") { it.zoom = +e.target.value; const l = box.querySelector("[data-zmv]"); if (l) l.textContent = it.zoom + "%"; if (e.type === "change") { sgDirty(k); sgRerender(k); if (sgPv.mode === "pv") { sgPv.cur = it; sgPvShow(it, true); } return; } }
       else if (f === "px" || f === "py") it[f] = +e.target.value;
       else it[f] = e.target.value;
+      if (it.type === "app" && ["body", "title", "look", "font"].includes(f)) { const th = box.querySelector(".bpr-th .bpr"); if (th) th.innerHTML = bpHtml(it); }
       if (e.type === "change" && f === "fit") { sgDirty(k); sgRerender(k); if (sgPv.cur === it && sgPv.mode === "pv") sgPvShow(it, true); return; }
       if ((f === "fx" || f === "ta") && sgPv.mode === "pv") { sgPv.cur = it; sgPvShow(it, false); return sgDirty(k); }
       if (e.type === "change" && (f === "bg" || f === "color")) { const th = box.querySelector(".sg-thtext"); if (th) { th.style.backgroundImage = it.bg ? `url('${it.bg}')` : ""; th.style.borderTopColor = it.color; } }
@@ -608,6 +623,8 @@ function sgPvShow(it, same) {
   if (it.type === "video") { m.innerHTML = `<video src="${esc(it.url)}" autoplay playsinline ${it.mute === false ? "" : "muted"}></video>`; const v = m.querySelector("video"); v.onended = () => sgPv.mode === "pv" && sgPv.playing && sgPvNext(); v.onerror = () => sgPv.mode === "pv" && (sgPv.timer = setTimeout(sgPvNext, 1500)); }
   else if (it.type === "text") { const c = it.color || "#12355b", bar = c.toLowerCase() === "#ffffff" ? "#c8102e" : c, by = it.business || $("#sgBiz").value;
     m.innerHTML = `<div class="sg-pvtext${it.bg ? " has" : ""}" style="background:${esc(c)};--c:${esc(bar)}">${it.bg ? `<img class="bg" src="${esc(it.bg)}" alt="" style="--kb:${(+it.durationSec || 10) + 8}s">` : ""}<div class="wash"></div><div class="sg-card${it.ta ? " ta-" + esc(it.ta) : ""}" style="background:${esc(it.cb || "#ffffff")};color:${esc(it.tc || "#15161a")}"><h4>${esc(it.title || "")}</h4>${it.text ? `<p>${esc(it.text)}</p>` : ""}${it.lk ? `<div class="lk">${esc(it.lk)}</div>` : ""}${by ? `<small>${esc(t("Anons pa"))} <b>${esc(by)}</b></small>` : ""}</div></div>`; }
+  else if (it.type === "app") { m.innerHTML = `<div class="bpr" style="position:absolute;inset:0">${bpHtml(it)}</div>`; const box = m.firstChild;
+    const tick = setInterval(() => { if (!box.isConnected) return clearInterval(tick); const h = bpHtml(it); if (box._h !== h) { if (box._h) box.classList.add("still"); box.innerHTML = h; box._h = h; } }, 1000); }
   else if (it.type === "image") m.innerHTML = `<div class="sg-pvfoto fit-${esc(it.fit || "fit")}" style="--sz:${(+it.size || 100) / 100};--zm:${(+it.zoom || 100) / 100};--ox:${it.px ?? 50}%;--oy:${it.py ?? 50}%">${(it.fit || "fit") === "fit" ? `<img class="blur" src="${esc(it.url)}" alt="">` : ""}<img class="main" src="${esc(it.url)}" alt="">${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ""}</div>`;
   else if (it.type === "youtube") m.innerHTML = `<iframe src="https://www.youtube.com/embed/${sgYt(it.url)}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>`;
   else m.innerHTML = `<iframe src="${esc(it.url)}" sandbox="allow-scripts allow-same-origin"></iframe>`;
@@ -716,6 +733,34 @@ function sgPvFollow(force) {
     ended: "Dat «Fini» an pase deja: chanje l oswa efase l.", later: "L ap kòmanse nan dat «Kòmanse» a." };
   const bcState = (active, why) => { $("#bcState").innerHTML = active ? `<span class="sg-sub active">${esc(t("Ap pase kounye a"))}</span>` : `<span class="sg-sub ${why === "later" ? "trial" : "none"}">${esc(t(why === "later" ? "Pwograme" : "Pa aktif"))}</span>${why && BC_WHY[why] ? ` <span class="note">${esc(t(BC_WHY[why]))}</span>` : ""}`; };
   $("#bcAddUrl").addEventListener("click", () => { const u = $("#bcUrl").value.trim(); if (!/^https?:\/\//i.test(u)) return toast(t("Kole yon lyen ki kòmanse ak http:// oswa https://, oswa chwazi yon fichye.")); bc.items.push(sgNewItem(u)); $("#bcUrl").value = ""; bc.dirty = true; bcRender(); });
+  // ---- Galri: modèl pa kalite biznis ak aplikasyon ----
+  { const G = $("#bpGal"); let tab = "m", tgt = "i", shown = 48, list = [];
+    const all = () => {
+      if (!BPOK()) return [];
+      if (tab === "m") { const D = window.DESEN || [[0, 0, 0]]; return (window.MODELES || []).map(([c, kind, title, body, color, look], n) => ({ c, n: title, s: { kind, title, body, color: color ?? D[n % D.length][0], look: look ?? D[n % D.length][1], font: D[n % D.length][2] } })).filter((x) => BPR.AP[x.s.kind]); }
+      const D = window.DESEN || [[1, 0, 0]];
+      return Object.entries(BPR.AP).filter(([k, a]) => a[5]).map(([k, a], n) => ({ c: a[1], n: a[0], d: a[2], s: { kind: k, title: a[3] || "", body: a[4] || "", color: D[n % D.length][0], look: D[n % D.length][1], font: D[n % D.length][2] } }));
+    };
+    const draw = () => {
+      const cat = $("#bpGalCat").value, q = $("#bpGalQ").value.trim().toLowerCase();
+      list = all().filter((x) => (!cat || x.c === cat) && (!q || (x.n + " " + (x.s.title || "") + " " + (x.c || "")).toLowerCase().includes(q)));
+      $("#bpGalN").textContent = t("{0} chwa. Klike sou youn pou w ajoute l, epi chanje tèks la jan w vle.", list.length);
+      $("#bpGalG").innerHTML = list.slice(0, shown).map((x, i) => `<button type="button" class="bp-card" data-bpi="${i}" title="${esc(x.d || "")}"><div class="bpr">${bpHtml(x.s)}</div><span>${esc(x.n)}${tab === "m" ? " · " + esc(x.c) : ""}</span></button>`).join("");
+      $("#bpGalMore").hidden = list.length <= shown;
+    };
+    const cats = () => { const c = [...new Set(all().map((x) => x.c))]; $("#bpGalCat").innerHTML = `<option value="">${esc(t(tab === "m" ? "Tout kalite biznis" : "Tout gwoup"))}</option>` + c.map((x) => `<option>${esc(x)}</option>`).join(""); };
+    document.addEventListener("click", (e) => { const b = e.target.closest("[data-bpgal]"); if (!b) return;
+      if (!BPOK()) return toast(t("Motè modèl yo poko chaje. Rechaje paj la."));
+      tgt = b.dataset.bpgal; shown = 48; cats(); draw(); G.showModal ? G.showModal() : G.setAttribute("open", ""); });
+    $("#bpGalX").addEventListener("click", () => G.close());
+    $("#bpGalTab").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b) return; tab = b.dataset.t; $$("#bpGalTab button").forEach((x) => x.classList.toggle("on", x === b)); shown = 48; $("#bpGalQ").value = ""; cats(); draw(); });
+    $("#bpGalCat").addEventListener("change", () => { shown = 48; draw(); }); $("#bpGalQ").addEventListener("input", () => { shown = 48; draw(); });
+    $("#bpGalMore").addEventListener("click", () => { shown += 48; draw(); });
+    $("#bpGalG").addEventListener("click", (e) => { const c = e.target.closest("[data-bpi]"); if (!c) return; const x = list[+c.dataset.bpi]; if (!x) return;
+      const it = { ...sgNewItem(""), type: "app", url: "", kind: x.s.kind, title: x.s.title, body: x.s.body, color: x.s.color, look: x.s.look, font: x.s.font, durationSec: 10 };
+      if (tgt === "b") { bc.items.push(it); bc.dirty = true; bcRender(); } else { sgList("i").push(it); sgDirty("i"); sgRerender("i"); }
+      G.close(); toast(t("Ajoute! Chanje tèks la, epi klike Sove.")); });
+  }
   $("#bcAddText").addEventListener("click", () => { bc.items.push({ ...sgNewItem(""), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", bg: "", durationSec: 12 }); bc.dirty = true; bcRender(); });
   $("#bcSave").addEventListener("click", async () => {
     const toIso = (v) => (v ? new Date(v).toISOString() : "");

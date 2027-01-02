@@ -137,6 +137,7 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
             <button class="btn small" type="button" data-upload="sgUrl">📤 Chwazi yon fichye</button><label class="inline note" title="Foto a vin 1920×1080 anvan l monte: li plen tout ekran an"><input type="checkbox" data-c169> 🖼 Mete l an 16:9</label>
             <button class="btn primary small" type="button" id="sgAddItem">+ Ajoute</button>
             <button class="btn small" type="button" id="sgAddText">📝 + Anons tèks</button>
+            <button class="btn small primary" type="button" data-bpgal="i">🧩 Modèl ak aplikasyon</button>
           </div>
           <span class="note" data-upmsg="sgUrl"></span>
           <div id="sgItems" class="sg-items"></div>
@@ -201,7 +202,7 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
             <div class="row2"><div class="field"><label for="bcMode">Kijan li pase</label><select id="bcMode"><option value="mix">Melanje ak sa chak ekran genyen deja</option><option value="takeover">Se sèl li ki pase (li ranplase tout lòt bagay)</option></select></div><div></div></div>
             <div class="row2"><div class="field"><label for="bcStart">Kòmanse (si w vle)</label><div class="inline"><input type="datetime-local" id="bcStart" style="flex:1"><button class="btn small" type="button" data-bcclr="bcStart" title="Efase dat la">✕</button></div></div><div class="field"><label for="bcEnd">Fini (si w vle)</label><div class="inline"><input type="datetime-local" id="bcEnd" style="flex:1"><button class="btn small" type="button" data-bcclr="bcEnd" title="Efase dat la">✕</button></div></div></div>
             <p class="note">Kite dat yo vid pou l pase touswit, jiskaske w kanpe l.</p>
-            <div class="sg-additem"><input type="url" id="bcUrl" maxlength="600" placeholder="Lyen imaj, videyo, paj web oswa YouTube" style="flex:1;min-width:200px"><button class="btn small" type="button" data-upload="bcUrl">📤 Chwazi yon fichye</button><label class="inline note" title="Foto a vin 1920×1080 anvan l monte: li plen tout ekran an"><input type="checkbox" data-c169> 🖼 Mete l an 16:9</label><button class="btn primary small" type="button" id="bcAddUrl">+ Ajoute</button><button class="btn small" type="button" id="bcAddText">📝 + Anons tèks</button></div>
+            <div class="sg-additem"><input type="url" id="bcUrl" maxlength="600" placeholder="Lyen imaj, videyo, paj web oswa YouTube" style="flex:1;min-width:200px"><button class="btn small" type="button" data-upload="bcUrl">📤 Chwazi yon fichye</button><label class="inline note" title="Foto a vin 1920×1080 anvan l monte: li plen tout ekran an"><input type="checkbox" data-c169> 🖼 Mete l an 16:9</label><button class="btn primary small" type="button" id="bcAddUrl">+ Ajoute</button><button class="btn small" type="button" id="bcAddText">📝 + Anons tèks</button><button class="btn small primary" type="button" data-bpgal="b">🧩 Modèl ak aplikasyon</button></div>
             <span class="note" data-upmsg="bcUrl"></span>
             <div id="bcItems" class="sg-items"></div>
             <div class="btns" style="justify-content:space-between;margin-top:12px"><button class="btn small" type="button" id="bcStop">⏹ Kanpe l</button><button class="btn primary" type="button" id="bcSave">Sove</button></div>
@@ -238,7 +239,16 @@ table.rep .dot{width:9px;height:9px;border-radius:50%;background:#64748b}table.r
     </main>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<dialog id="bpGal" class="bp-gal"><div class="bp-galh"><h2>🧩 <span id="bpGalT">Modèl ak aplikasyon</span></h2><button class="btn small" type="button" id="bpGalX">✕</button></div>
+  <div class="inline" style="flex-wrap:wrap;gap:8px;margin:8px 0"><div class="seg" id="bpGalTab"><button type="button" data-t="m" class="on">Modèl pa kalite biznis</button><button type="button" data-t="a">Aplikasyon</button></div>
+    <select id="bpGalCat" style="width:auto"></select><input type="search" id="bpGalQ" placeholder="Chèche…" style="flex:1;min-width:160px"></div>
+  <p class="note" id="bpGalN"></p><div class="bp-grid" id="bpGalG"></div><div style="text-align:center;margin:12px 0"><button class="btn" type="button" id="bpGalMore">Montre plis</button></div></dialog>
+<link rel="stylesheet" href="/benpub/r/render-scoped.css">
+<script src="/benpub/r/qr.js"></script>
+<script src="/benpub/r/modeles.js"></script>
+<script src="/benpub/r/apps.js"></script>
+<script src="/benpub/r/render.js"></script>
 <script src="/benpub/admin-i18n.js"></script>
 <script src="/benpub/admin.js"></script>
+
 </body></html>

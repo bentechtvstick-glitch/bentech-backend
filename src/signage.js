@@ -5,6 +5,7 @@
 import crypto from "node:crypto";
 import path from "node:path";
 import zlib from "node:zlib";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import fs from "node:fs";
@@ -26,6 +27,12 @@ const rid = (n = 8) => crypto.randomBytes(n).toString("base64url").slice(0, n);
 
 /** Yon atik (imaj, videyo, paj web, YouTube) ak orè li. */
 function cleanItem(x) {
+  // Modèl / aplikasyon (meni, pwomosyon, meteyo, dekont, QR…): desen pa motè afichaj la, pa bezwen fichye
+  if (x?.type === "app") { const kind = str(x?.kind, 24); if (!/^[a-z0-9]+$/.test(kind)) return null;
+    const days = Array.isArray(x?.days) ? [...new Set(x.days.map(Number).filter((d) => DAYS.includes(d)))].sort() : [];
+    return { id: str(x?.id, 16) || rid(), type: "app", url: "", kind, title: str(x?.title, 90), body: String(x?.body ?? "").slice(0, 1500),
+      color: num(x?.color, 0, 0, 14), look: num(x?.look, 0, 0, 9), font: num(x?.font, 0, 0, 2), durationSec: num(x?.durationSec, 10, 3, 3600),
+      on: x?.on !== false, days, from: hhmm(x?.from), to: hhmm(x?.to), startDate: ymd(x?.startDate), endDate: ymd(x?.endDate), fx: FX.includes(x?.fx) ? x.fx : "", business: str(x?.business, 60) }; }
   const url = str(x?.url, 600);
   const isText = x?.type === "text"; // anons tèks: tit + mesaj (+ foto dèyè), pa bezwen lyen
   if (!isText && !isUrl(url)) return null;
@@ -188,6 +195,9 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       blocked: !!s.blocked,
       update: s.updReq || 0, // panel la peze «Voye mizajou»
     };
+    // TV yo (menm ansyen vèsyon app la) montre yon modèl/aplikasyon tankou yon paj web: /benpub/slide.html#<done yo>
+    const tv = (i) => i.type !== "app" ? i : { ...i, type: "web", app: i.kind, url: `${PUBLIC_BASE}/benpub/slide.html#` + Buffer.from(JSON.stringify({ kind: i.kind, title: i.title, body: i.body, color: i.color, look: i.look, font: i.font })).toString("base64url") };
+    body.items = body.items.map(tv); if (body.zone) body.zone = { ...body.zone, items: body.zone.items.map(tv) };
     body.sig = crypto.createHash("sha1").update(JSON.stringify({ ...body, weather: body.weather && [body.weather.tempC, body.weather.icon] })).digest("hex").slice(0, 12);
     return body;
   };
@@ -321,6 +331,18 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const to = (Array.isArray(req.body?.to) ? req.body.to : []).map(byId).filter((x) => x && x !== s && x.claimed);
     for (const t of to) { t.items = (s.items || []).map((i) => ({ ...i, id: rid() })); t.chLog = [{ at: Date.now(), by: "copy:" + (s.name || s.id), f: ["items"] }, ...(t.chLog || [])].slice(0, 20); }
     save(); res.json({ ok: true, copied: to.length });
+  });
+
+  // Done deyò pou aplikasyon yo (meteyo MET Norway, nouvèl RSS, to chanj, tranblemanntè) — pwoteje kont adrès prive, ak kach
+  if (!process.env.PUBLIC_URL) process.env.PUBLIC_URL = PUBLIC_BASE; // MET Norway mande yon idantifikasyon
+  let EXT = null; try { EXT = createRequire(import.meta.url)("./benpub-ext.cjs"); } catch (e) { console.error("benpub-ext:", e.message); }
+  const extHits = new Map();
+  app.get("/api/ext/:name", async (req, res) => {
+    const f = EXT && Object.hasOwn(EXT.API, req.params.name) && EXT.API[req.params.name]; if (!f) return res.status(404).json({ error: "Pa jwenn." });
+    const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim(), t = extHits.get(ip) || [0, Date.now()];
+    if (Date.now() - t[1] > 600_000) { t[0] = 0; t[1] = Date.now(); } if (++t[0] > 600) return res.status(429).json({ error: "Twòp demann." }); extHits.set(ip, t);
+    try { res.set("Cache-Control", "no-store").json(await f(new URL(req.originalUrl || req.url, "http://x").searchParams)); }
+    catch (e) { res.status(422).json({ error: e instanceof EXT.ExtErr ? e.message : "Nou pa ka jwenn done yo." }); }
   });
 
   /** Ansyen ticker ekran sa a nan kopi otomatik yo (sèlman li, pa janm chanje anyen). */

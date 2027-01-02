@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BenPub</title>
+<link rel="stylesheet" href="/benpub/r/render.css">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}.stage{position:fixed;inset:0}.stage.still .s{animation:none}</style>
+</head><body>
+<div class="stage" id="st"></div>
+<script src="/benpub/r/qr.js"></script>
+<script src="/benpub/r/apps.js"></script>
+<script src="/benpub/r/render.js"></script>
+<script>
+// Yon sèl diapozitiv (modèl oswa aplikasyon) an plen ekran. Done yo nan # adrès la (JSON an base64url).
+(() => {
+  const st = document.getElementById("st");
+  let s = {};
+  try { const b = location.hash.slice(1).replace(/-/g, "+").replace(/_/g, "/"); s = JSON.parse(decodeURIComponent(escape(atob(b)))); } catch { s = { kind: "text", title: "BenPub" }; }
+  let last = "";
+  // Ansyen WebView (Fire Stick) ki pa konn «cqmin»: paj la plen ekran an, kidonk cqmin = vmin, cqw = vw, cqh = vh
+  const old = !(window.CSS && CSS.supports && CSS.supports("width", "1cqmin"));
+  const fix = (x) => (old ? x.replace(/cqmin/g, "vmin").replace(/cqw/g, "vw").replace(/cqh/g, "vh") : x);
+  if (old) fetch("/benpub/r/render.css").then((r) => r.text()).then((c) => { const e = document.createElement("style"); e.textContent = fix(c); document.head.appendChild(e); }).catch(() => {});
+  const draw = () => { let h = ""; try { h = fix(BPR.html(s)); } catch (e) { h = '<div class="s"><b style="font-size:8vmin">BenPub</b></div>'; }
+    if (h !== last) { if (last) st.classList.add("still"); st.innerHTML = h; last = h; } };
+  draw(); setInterval(draw, 1000); // lè, dekont, meteyo ki rive… mete ajou san rejwe animasyon an
+})();
+</script>
+</body></html>
