@@ -483,7 +483,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
         <span class="note">${esc(t("{0} × {1} ekran = {2}/mwa", sgMoney(pl.price), nsc, sgMoney(pl.price * nsc)))}</span><span style="flex:1"></span>${paid ? `<span class="note" title="${esc((a.payments || []).map((x) => sgDate(x.at) + ": " + sgMoney(x.amount) + " · " + x.months + " " + t("mwa") + (x.note ? " · " + x.note : "")).join("\n"))}">💵 ${esc(t("{0} peman · {1}", (a.payments || []).length, sgMoney(paid)))}</span>` : ""}<button class="btn small primary" type="button" data-accrenew>💵 ${esc(t("Renouvle"))}</button></div>
       ${sgRenewOpen === a.id ? `<div class="sg-renew"><b>${esc(t("Li peye pou:"))}</b><select data-rnmonths style="width:auto">${[1, 3, 6, 12].map((m) => `<option value="${m}">${m} ${esc(t("mwa"))}</option>`).join("")}</select><span class="note">${esc(t("Montan"))} $<input type="number" data-rnamount min="0" step="0.01" value="${pl.price * nsc}" style="width:100px"></span><input type="text" data-rnnote maxlength="80" placeholder="${esc(t("Nòt (egz: Zelle, kach, MonCash)"))}" style="width:200px"><button class="btn small primary" type="button" data-rnok>✓ ${esc(t("Mwen resevwa lajan an"))}</button><button class="btn small" type="button" data-rnx>${esc(t("Anile"))}</button></div>` : ""}
       <div class="l1"><span class="note">${esc(t("Ekran li ka chanje:"))}</span><span class="chips">${sg.screens.map((s) => `<button type="button" class="chip${a.screens.includes(s.id) ? " on" : ""}" data-accscr="${esc(s.id)}">${esc(s.name || s.id)}</button>`).join("") || `<span class="note">${esc(t("Ajoute yon ekran an premye."))}</span>`}</span></div>
-      <div class="l1"><label class="inline note"><span class="sw"><input type="checkbox" data-accpost${a.canPost ? " checked" : ""}><i></i></span> ${esc(t("Ka voye anons kominote"))}</label><span style="flex:1"></span><button class="btn small" type="button" data-accpin>🔑 ${esc(t("Nouvo PIN"))}</button><button class="btn small danger" type="button" data-accdel>${esc(t("Efase"))}</button></div></div>`; }).join("")
+      <div class="l1"><label class="inline note"><span class="sw"><input type="checkbox" data-accpost${a.canPost ? " checked" : ""}><i></i></span> ${esc(t("Ka voye anons kominote"))}</label><span style="flex:1"></span><button class="btn small" type="button" data-acclogin>✉️ ${esc(a.email ? a.email : t("Imèl + modpas"))}${a.hasPass ? " 🔒" : ""}</button><button class="btn small" type="button" data-accpin>🔑 ${esc(t("Nouvo PIN"))}</button><button class="btn small danger" type="button" data-accdel>${esc(t("Efase"))}</button></div></div>`; }).join("")
       : `<p class="note">${esc(t("Poko gen kont biznis."))}</p>`;
   }
   let sgAccLoaded = false; sgAccHook = () => { if (!sgAccLoaded) { sgAccLoaded = true; sgLoadAccs(); } else sgRenderAccs(); };
@@ -497,7 +497,7 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   $("#sgAccAdd").addEventListener("click", async () => {
     const name = $("#sgAccName").value.trim(); if (!name) return toast(t("Ekri non biznis la."));
     const scr = sg.cur ? [sg.cur] : [];
-    try { const r = await api("POST", "/signage/accounts", { name, screens: scr, phone: $("#sgAccPhone").value.trim(), plan: $("#sgAccPlan").value, trial: $("#sgAccTrial").checked }); $("#sgAccName").value = ""; $("#sgAccPhone").value = ""; sgShowPin(r.account, r.pin); sgLoadAccs(); } catch (e) { toast(e.message); }
+    try { const r = await api("POST", "/signage/accounts", { name, screens: scr, phone: $("#sgAccPhone").value.trim(), email: $("#sgAccEmail").value.trim(), password: $("#sgAccPass").value, plan: $("#sgAccPlan").value, trial: $("#sgAccTrial").checked }); $("#sgAccName").value = ""; $("#sgAccPhone").value = ""; $("#sgAccEmail").value = ""; $("#sgAccPass").value = ""; sgShowPin(r.account, r.pin); sgLoadAccs(); } catch (e) { toast(e.message); }
   });
   $("#sgAccList").addEventListener("click", async (e) => {
     const box = e.target.closest("[data-acc]"); if (!box) return; const a = sgAccs.find((x) => x.id === box.dataset.acc); if (!a) return;
@@ -511,6 +511,11 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
         return toast(t("✓ {0} renouvle jiska {1}.", a.name, sgDate(a.sub.expiresAt)));
       }
       if (sc) { const id = sc.dataset.accscr, screens = a.screens.includes(id) ? a.screens.filter((x) => x !== id) : [...a.screens, id]; Object.assign(a, (await api("PATCH", "/signage/accounts/" + a.id, { screens })).account); return sgRenderAccs(); }
+      if (e.target.closest("[data-acclogin]")) {
+        const em = prompt(t("Imèl pou «{0}» (kite l vid pou retire l):", a.name), a.email || ""); if (em === null) return;
+        const pw = prompt(t("Nouvo modpas (omwen 8 karaktè). Kite l vid pou pa chanje l:"), ""); if (pw === null) return;
+        try { await api("PATCH", "/signage/accounts/" + a.id, { email: em.trim(), password: pw }); toast(t("✓ Sove. Biznis la ka konekte ak imèl la ak modpas la kounye a.")); sgLoadAccs(); } catch (er) { toast(er.message); }
+        return; }
       if (e.target.closest("[data-accpin]")) { if (!confirm(t("Bay «{0}» yon nouvo PIN? Ansyen an p ap mache ankò.", a.name))) return; const r = await api("POST", "/signage/accounts/" + a.id + "/pin"); return sgShowPin(a, r.pin); }
       if (e.target.closest("[data-accdel]")) { if (!confirm(t("Efase kont «{0}»? Biznis la p ap ka konekte ankò.", a.name))) return; await api("DELETE", "/signage/accounts/" + a.id); return sgLoadAccs(); }
     } catch (err) { toast(err.message); }

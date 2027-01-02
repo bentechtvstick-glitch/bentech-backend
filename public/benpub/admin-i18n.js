@@ -901,6 +901,12 @@ window.BENPUB_I18N = {
   "Ajoute! Chanje tèks la, epi klike Sove.": ["Added! Edit the text, then click Save.", "Ajouté ! Modifiez le texte puis Enregistrer.", "¡Agregado! Cambie el texto y pulse Guardar."],
   "Stil": ["Style", "Style", "Estilo"],
   "Lèt": ["Font", "Police", "Letra"],
+  "Imèl (si w vle)": ["Email (optional)", "E-mail (facultatif)", "Correo (opcional)"],
+  "Modpas (si w vle, 8+)": ["Password (optional, 8+)", "Mot de passe (facultatif, 8+)", "Contraseña (opcional, 8+)"],
+  "Imèl + modpas": ["Email + password", "E-mail + mot de passe", "Correo + contraseña"],
+  "Imèl pou «{0}» (kite l vid pou retire l):": ["Email for «{0}» (leave empty to remove):", "E-mail pour « {0} » (vide pour retirer) :", "Correo para «{0}» (vacío para quitarlo):"],
+  "Nouvo modpas (omwen 8 karaktè). Kite l vid pou pa chanje l:": ["New password (at least 8 characters). Leave empty to keep it:", "Nouveau mot de passe (8 caractères min.). Vide pour le garder :", "Nueva contraseña (mínimo 8). Vacío para mantenerla:"],
+  "✓ Sove. Biznis la ka konekte ak imèl la ak modpas la kounye a.": ["✓ Saved. The business can now sign in with the email and password.", "✓ Enregistré. L’entreprise peut se connecter avec l’e-mail et le mot de passe.", "✓ Guardado. El negocio puede entrar con el correo y la contraseña."],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();

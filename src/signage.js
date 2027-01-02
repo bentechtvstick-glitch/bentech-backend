@@ -473,11 +473,21 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     return { plan: planOf(a).id, planName: planOf(a).name, expiresAt: exp, daysLeft: left, trial: !!a.trial,
       state: !exp ? "none" : Date.now() > exp ? "expired" : a.trial ? "trial" : "active" };
   };
-  const acct = (a) => ({ id: a.id, code: a.code, name: a.name, phone: a.phone || "", screens: a.screens || [], canPost: a.canPost !== false, createdAt: a.createdAt || 0, lastLogin: a.lastLogin || 0,
+  const acct = (a) => ({ id: a.id, code: a.code, name: a.name, phone: a.phone || "", email: a.email || "", hasPass: !!a.passHash, screens: a.screens || [], canPost: a.canPost !== false, createdAt: a.createdAt || 0, lastLogin: a.lastLogin || 0,
     sub: subOf(a), payments: (a.payments || []).slice(-12) });
 
   // --- Panel la (ou) ---
   app.get("/api/signage/accounts", authenticate, (req, res) => res.json({ ok: true, accounts: D().accounts.map(acct) }));
+  /** Imèl + modpas pou yon kont biznis (chak imèl inik). Retounen yon mesaj erè oswa "". */
+  const setLogin = (a, b) => {
+    if (b.email !== undefined) { const em = str(b.email, 120).toLowerCase();
+      if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return "Imèl la pa bon.";
+      if (em && D().accounts.some((x) => x !== a && x.email === em)) return "Yon lòt kont gen imèl sa a deja.";
+      a.email = em; }
+    if (b.password !== undefined && b.password !== "") { const pw = String(b.password); if (pw.length < 8) return "Modpas la dwe gen omwen 8 karaktè.";
+      a.passSalt = rid(16); a.passHash = hashPin(pw, a.passSalt); a.ver = (a.ver || 1) + 1; } // ansyen koneksyon yo fini
+    return "";
+  };
   app.post("/api/signage/accounts", authenticate, (req, res) => {
     const b = req.body || {}; const name = str(b.name, 60);
     if (!name) return res.status(400).json({ ok: false, error: "Ekri non biznis la." });
@@ -487,6 +497,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const trialDays = b.trial === false ? 0 : num(b.trialDays ?? D().trialDays, 7, 0, 90);
     const a = { id: "A" + rid(7), code: newAcctCode(), name, phone: str(b.phone, 30), salt, pinHash: hashPin(pin, salt), screens: (Array.isArray(b.screens) ? b.screens : []).filter((x) => ids.has(x)).slice(0, plan?.screens || 99),
       canPost: b.canPost !== false, ver: 1, createdAt: Date.now(), plan: plan?.id || "", trial: trialDays > 0, expiresAt: Date.now() + (trialDays > 0 ? trialDays : 0) * DAY, payments: [] };
+    const le = setLogin(a, { email: b.email, password: b.password }); if (le) return res.status(400).json({ ok: false, error: le });
     D().accounts.push(a); save(); auditLog("benpub-account", `${a.code} ${a.name}`, req.user?.sub || "admin");
     res.status(201).json({ ok: true, account: acct(a), pin });
   });
@@ -503,6 +514,7 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
       a.screens = list;
     }
     if (b.canPost !== undefined) a.canPost = !!b.canPost;
+    { const le = setLogin(a, b); if (le) return res.status(400).json({ ok: false, error: le }); }
     save(); res.json({ ok: true, account: acct(a) });
   });
   /** Nouvo PIN (egz: biznis la bliye l). Ansyen koneksyon yo fèmen. */
@@ -550,9 +562,17 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
     const t = tries.get(ip) || [0, Date.now()]; if (Date.now() - t[1] > 15 * 60_000) { t[0] = 0; t[1] = Date.now(); }
     if (t[0] >= 10) return res.status(429).json({ ok: false, error: "Twòp eseyaj. Eseye ankò nan 15 minit." });
-    const code = String(req.body?.code || "").trim().toUpperCase().replace(/^BP-?/, "BP-"), pin = String(req.body?.pin || "").replace(/\D/g, "");
-    const a = D().accounts.find((x) => x.code === code);
-    if (!a || !pin || hashPin(pin, a.salt) !== a.pinHash) { t[0]++; tries.set(ip, t); return res.status(401).json({ ok: false, error: "Kòd la oswa PIN nan pa bon." }); }
+    const raw = String(req.body?.code || req.body?.email || "").trim();
+    let a = null;
+    if (raw.includes("@")) { // imèl + modpas
+      const em = raw.toLowerCase(), pw = String(req.body?.pin || req.body?.password || "");
+      a = D().accounts.find((x) => x.email && x.email === em);
+      if (!a || !a.passHash || !pw || hashPin(pw, a.passSalt) !== a.passHash) { t[0]++; tries.set(ip, t); return res.status(401).json({ ok: false, error: "Imèl la oswa modpas la pa bon." }); }
+    } else { // kòd BP + PIN
+      const code = raw.toUpperCase().replace(/^BP-?/, "BP-"), pin = String(req.body?.pin || "").replace(/\D/g, "");
+      a = D().accounts.find((x) => x.code === code);
+      if (!a || !pin || hashPin(pin, a.salt) !== a.pinHash) { t[0]++; tries.set(ip, t); return res.status(401).json({ ok: false, error: "Kòd la oswa PIN nan pa bon." }); }
+    }
     tries.delete(ip);
     if (subOf(a).state === "expired") return res.status(402).json({ ok: false, expired: true, error: "Abònman BenPub ou a fini. Kontakte BenPub pou renouvle l." });
     a.lastLogin = Date.now(); save();
@@ -564,12 +584,20 @@ export function mountSignage(app, db, { authenticate, auditLog = () => {}, media
     if (!a) return res.status(401).json({ ok: false, error: "Konekte ankò." });
     if (subOf(a).state === "expired") return res.status(402).json({ ok: false, expired: true, error: "Abònman BenPub ou a fini. Kontakte BenPub pou renouvle l." });
     req.acct = a; next();
-  };
+  };  /** Biznis la chanje pwòp modpas li (oswa mete premye a), ak PIN oswa ansyen modpas la. */
+  app.post("/api/benpub/password", biz, (req, res) => {
+    const a = req.acct, b = req.body || {}, old = String(b.old || "");
+    const okOld = (a.passHash && hashPin(old, a.passSalt) === a.passHash) || hashPin(old.replace(/\D/g, ""), a.salt) === a.pinHash;
+    if (!okOld) return res.status(401).json({ ok: false, error: "Ansyen modpas la (oswa PIN nan) pa bon." });
+    const le = setLogin(a, { email: b.email, password: b.password }); if (le) return res.status(400).json({ ok: false, error: le });
+    save(); res.json({ ok: true, token: sign({ a: a.id, v: a.ver || 1, exp: Date.now() + 60 * 24 * 3600_000 }), email: a.email || "" });
+  });
+
   const bizScreen = (s) => ({ id: s.id, name: s.name, business: s.business, online: online(s), lastSeen: s.lastSeen || 0, nowPlaying: online(s) ? s.nowPlaying || "" : "",
     orientation: s.orientation || "landscape", items: s.items || [], ticker: s.ticker || { on: false, text: "", color: "#d4a017" }, transition: s.transition || "fade" });
   app.get("/api/benpub/me", biz, (req, res) => {
     const a = req.acct;
-    res.json({ ok: true, name: a.name, code: a.code, canPost: a.canPost !== false && planOf(a).community !== false, sub: subOf(a),
+    res.json({ ok: true, name: a.name, code: a.code, email: a.email || "", hasPass: !!a.passHash, canPost: a.canPost !== false && planOf(a).community !== false, sub: subOf(a),
       screens: D().screens.filter((s) => s.claimed && (a.screens || []).includes(s.id)).map(bizScreen),
       posts: D().posts.filter((p) => p.by === a.id) });
   });

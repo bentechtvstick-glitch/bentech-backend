@@ -71,6 +71,7 @@ const EN = { "Kòd biznis ou": "Your business code", "PIN 6 chif": "6-digit PIN"
   "Lyen an": "The link", "Nouvo anons": "New announcement", "Konekte ankò.": "Sign in again.", "Kole lyen an (YouTube, sit entènèt, foto oswa videyo):": "Paste the link (YouTube, website, photo or video):",
   "Esè gratis ou a fini nan {0} jou.": "Your free trial ends in {0} days.", "Abònman ou a fini nan {0} jou.": "Your subscription ends in {0} days.", "Kontakte BenPub pou renouvle l.": "Contact BenPub to renew it.",
   "Abònman ou a fini.": "Your subscription has ended.", "Plan ou a pa gen anons kominote. Mande BenPub pou plan Pro a.": "Your plan has no community posts. Ask BenPub for the Pro plan.",
+  "Kòd biznis ou oswa imèl ou": "Your business code or email", "PIN 6 chif oswa modpas": "6-digit PIN or password", "Kòd la ak PIN nan soti nan moun ki ba w ekran BenPub la. Si w gen yon imèl ak yon modpas, ou ka sèvi ak yo tou.": "The code and PIN come from the person who gave you your BenPub screen. If you have an email and password, you can use them too.", "Imèl ak modpas": "Email and password", "Imèl ou (pou konekte):": "Your email (to sign in):", "Nouvo modpas (omwen 8 karaktè):": "New password (at least 8 characters):", "Pou sekirite, antre PIN ou oswa modpas ou genyen kounye a:": "For security, enter your current PIN or password:", "✓ Fini! Kounye a ou ka konekte ak imèl ou ak modpas la tou.": "✓ Done! You can now also sign in with your email and password.",
   "Modèl": "Templates", "Tèks": "Text", "Stil": "Style", "Chwazi youn, epi chanje tèks la.": "Pick one, then edit the text.", "Rechaje paj la.": "Reload the page.",
   "Imaj": "Image", "Videyo": "Video", "Paj web": "Web page", "YouTube": "YouTube", "Anons tèks": "Text announcement", "Efase atik sa a?": "Delete this item?", "Kite chanjman yo?": "Discard your changes?" };
 let lang = st.get("bp_lang") || ((navigator.language || "").startsWith("en") ? "en" : "ht");
@@ -116,15 +117,15 @@ function touch() { dirty = true; msg(); }
 // ---------------- Login ----------------
 function loginView() {
   return `<div class="login"><img src="logo.png" alt="BenPub">
-    <label for="lc">${t("Kòd biznis ou")}</label><input id="lc" class="code" placeholder="BP-1234" autocapitalize="characters" autocomplete="username" value="${esc(st.get("bp_code") || "")}">
-    <label for="lp">${t("PIN 6 chif")}</label><input id="lp" class="code" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••">
+    <label for="lc">${t("Kòd biznis ou oswa imèl ou")}</label><input id="lc" class="code" placeholder="BP-1234 / non@imel.com" autocapitalize="none" autocomplete="username" value="${esc(st.get("bp_code") || "")}">
+    <label for="lp">${t("PIN 6 chif oswa modpas")}</label><input id="lp" class="code" type="password" maxlength="100" autocomplete="current-password" placeholder="••••••">
     <p class="err" id="lerr"></p><button class="pri" id="lgo" type="button">${t("Konekte")}</button>
-    <p class="note" style="text-align:center;margin-top:16px">${t("Kòd la ak PIN nan soti nan moun ki ba w ekran BenPub la.")}</p>
+    <p class="note" style="text-align:center;margin-top:16px">${t("Kòd la ak PIN nan soti nan moun ki ba w ekran BenPub la. Si w gen yon imèl ak yon modpas, ou ka sèvi ak yo tou.")}</p>
     <p style="text-align:center"><select class="lang" id="lang"><option value="ht"${lang === "ht" ? " selected" : ""}>Kreyòl</option><option value="en"${lang === "en" ? " selected" : ""}>English</option></select></p></div>`;
 }
 async function doLogin() {
   const code = $("#lc").value.trim(), pin = $("#lp").value.trim(); $("#lerr").textContent = "";
-  try { const j = await api("POST", "/login", { code, pin }); st.set("bp_tok", j.token); st.set("bp_code", code.toUpperCase()); await load(); }
+  try { const j = await api("POST", "/login", { code, pin }); st.set("bp_tok", j.token); st.set("bp_code", code.includes("@") ? code.toLowerCase() : code.toUpperCase()); await load(); }
   catch (e) { $("#lerr").textContent = e.message; }
 }
 
@@ -206,7 +207,7 @@ function postsTab() {
 function render() {
   const app = $("#app");
   if (!st.get("bp_tok") || !me) { app.innerHTML = loginView(); $("#lgo").onclick = doLogin; $("#lp").onkeydown = (e) => e.key === "Enter" && doLogin(); $("#lang").onchange = (e) => { lang = e.target.value; st.set("bp_lang", lang); render(); }; return; }
-  app.innerHTML = `<header><img src="logo.png" alt="BenPub"><b>${esc(me.name)}</b><button class="mini" type="button" id="out">${t("Dekonekte")}</button></header>
+  app.innerHTML = `<header><img src="logo.png" alt="BenPub"><b>${esc(me.name)}</b><button class="mini" type="button" id="acct" title="${t("Imèl ak modpas")}">⚙️</button><button class="mini" type="button" id="out">${t("Dekonekte")}</button></header>
     <div class="wrap"><div class="tabs"><button type="button" data-tab="s"${tab === "s" ? ' class="on"' : ""}>📺 ${t("Ekran mwen")}</button><button type="button" data-tab="p"${tab === "p" ? ' class="on"' : ""}>🤝 ${t("Anons kominote")}</button></div>
     ${tab === "s" ? screenTab() : postsTab()}</div>
     ${tab === "s" && me.screens.length ? `<div class="bar"><span class="msg" id="msg"></span><button class="pri" type="button" id="save">${t("Sove")}</button></div>` : ""}`;
@@ -225,6 +226,12 @@ document.addEventListener("click", async (e) => {
     catch (err) { msg(err.message, true); b.disabled = false; }
     return;
   }
+  if (b.id === "acct") { // mete oswa chanje imèl + modpas pou konekte
+    const em = prompt(t("Imèl ou (pou konekte):"), me.email || ""); if (em === null) return;
+    const pw = prompt(t("Nouvo modpas (omwen 8 karaktè):")); if (!pw) return;
+    const old = prompt(t("Pou sekirite, antre PIN ou oswa modpas ou genyen kounye a:")); if (!old) return;
+    try { const j = await api("POST", "/password", { email: em.trim(), password: pw, old }); st.set("bp_tok", j.token); me.email = j.email; alert(t("✓ Fini! Kounye a ou ka konekte ak imèl ou ak modpas la tou.")); } catch (err) { alert(err.message); }
+    return; }
   if (b.id === "sendPost") { try { await api("POST", "/posts", draftPost); draftPost = null; open = null; await load(); } catch (err) { alert(err.message); } return; }
   if (b.dataset.add === "bp") { if (!BPOK()) return alert(t("Rechaje paj la.")); return bpGal(); }
   if (b.dataset.bpi !== undefined) { const x = bpList[+b.dataset.bpi]; if (!x) return; items.push({ id: nid(), type: "app", kind: x.s.kind, title: x.s.title, body: x.s.body, color: x.s.color, look: x.s.look, font: x.s.font, durationSec: 10, on: true, days: [] });
