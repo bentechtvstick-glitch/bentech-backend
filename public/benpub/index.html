@@ -42,6 +42,13 @@ header img{height:38px}header b{flex:1;font-size:17px;overflow:hidden;text-overf
 .lang{background:transparent;border:0;color:var(--dim);width:auto;padding:4px}
 </style></head><body>
 <div id="app"></div>
+<link rel="stylesheet" href="/benpub/r/render-scoped.css">
+<script src="/benpub/r/qr.js"></script><script src="/benpub/r/modeles.js"></script><script src="/benpub/r/apps.js"></script><script src="/benpub/r/render.js"></script>
+<style>.th.bp{padding:0;overflow:hidden}.th.bp .bpr,.bpgrid .bpr{width:100%;height:100%;pointer-events:none}.bpr .s{animation:none}
+.bpgal{position:fixed;inset:0;background:var(--bg,#0f1016);z-index:50;overflow:auto;padding:14px}.bpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bpgrid button{padding:0;border:1px solid var(--line,#333);border-radius:10px;overflow:hidden;background:#000;color:inherit;text-align:left}.bpgrid .bpr{aspect-ratio:16/9;height:auto}.bpgrid button>span{display:block;padding:5px 7px;font-size:12px;background:var(--card,#191b24)}
+.bpsw{display:flex;flex-wrap:wrap;gap:6px}.bpsw button{width:32px;height:32px;border-radius:8px;border:2px solid transparent;font-weight:700}.bpsw button.on{border-color:#fff}.bpprev{aspect-ratio:16/9;border-radius:10px;overflow:hidden;margin:6px 0}
+@supports not (aspect-ratio:1/1){.bpgrid .bpr{height:90px}.bpprev{height:190px}}</style>
 <script>
 (() => {
 "use strict";
@@ -64,6 +71,7 @@ const EN = { "Kòd biznis ou": "Your business code", "PIN 6 chif": "6-digit PIN"
   "Lyen an": "The link", "Nouvo anons": "New announcement", "Konekte ankò.": "Sign in again.", "Kole lyen an (YouTube, sit entènèt, foto oswa videyo):": "Paste the link (YouTube, website, photo or video):",
   "Esè gratis ou a fini nan {0} jou.": "Your free trial ends in {0} days.", "Abònman ou a fini nan {0} jou.": "Your subscription ends in {0} days.", "Kontakte BenPub pou renouvle l.": "Contact BenPub to renew it.",
   "Abònman ou a fini.": "Your subscription has ended.", "Plan ou a pa gen anons kominote. Mande BenPub pou plan Pro a.": "Your plan has no community posts. Ask BenPub for the Pro plan.",
+  "Modèl": "Templates", "Tèks": "Text", "Stil": "Style", "Chwazi youn, epi chanje tèks la.": "Pick one, then edit the text.", "Rechaje paj la.": "Reload the page.",
   "Imaj": "Image", "Videyo": "Video", "Paj web": "Web page", "YouTube": "YouTube", "Anons tèks": "Text announcement", "Efase atik sa a?": "Delete this item?", "Kite chanjman yo?": "Discard your changes?" };
 let lang = st.get("bp_lang") || ((navigator.language || "").startsWith("en") ? "en" : "ht");
 const t = (k) => (lang === "en" && EN[k]) || k;
@@ -125,21 +133,41 @@ async function load() { me = await api("GET", "/me"); if (cur) { const s = me.sc
 function pickScreen(id) { const s = me.screens.find((x) => x.id === id); if (!s) return; cur = id; items = (s.items || []).map((x) => ({ ...x })); ticker = { ...(s.ticker || {}) }; tkDirty = false; dirty = false; open = null; }
 
 function thumb(it) {
+  if (it.type === "app") return `<div class="th bp"><div class="bpr">${bpHtml(it)}</div></div>`;
   if (it.type === "image") return `<div class="th" style="background-image:url('${esc(it.url)}')"></div>`;
   if (it.type === "youtube" && yt(it.url)) return `<div class="th" style="background-image:url('https://img.youtube.com/vi/${yt(it.url)}/mqdefault.jpg')"></div>`;
   if (it.type === "video") return `<div class="th"><video src="${esc(it.url)}#t=1" muted preload="metadata" playsinline></video></div>`;
   if (it.type === "text") return `<div class="th" style="background:${it.bg ? `url('${esc(it.bg)}') center/cover` : esc(it.color || "#12355b")}"><span style="background:#fff;border-radius:4px;padding:2px 4px;max-width:90%;overflow:hidden">${esc((it.title || "").slice(0, 14))}</span></div>`;
   return `<div class="th">${ICON[it.type] || "🌐"}</div>`;
 }
-const typeName = (ty) => t({ image: "Imaj", video: "Videyo", web: "Paj web", youtube: "YouTube", text: "Anons tèks" }[ty] || ty);
+// Modèl ak aplikasyon (meni, pwomosyon, lè ouvèti, QR…)
+const BPOK = () => !!(window.BPR && BPR.AP);
+const bpHtml = (it) => { try { return BPOK() ? BPR.html({ kind: it.kind, title: it.title, body: it.body, color: +it.color || 0, look: +it.look || 0, font: +it.font || 0 }, true) : ""; } catch { return ""; } };
+const typeName = (ty, it) => ty === "app" ? "🧩 " + (BPOK() && it && BPR.AP[it.kind] ? BPR.AP[it.kind][0] : t("Modèl")) : t({ image: "Imaj", video: "Videyo", web: "Paj web", youtube: "YouTube", text: "Anons tèks" }[ty] || ty);
+let bpList = [];
+function bpGal(cat) {
+  const D = window.DESEN || [[0, 0, 0]], M = (window.MODELES || []).map(([c, kind, title, body, color, look], n) => ({ c, n: title, s: { kind, title, body, color: color ?? D[n % D.length][0], look: look ?? D[n % D.length][1], font: D[n % D.length][2] } })).filter((x) => BPR.AP[x.s.kind]);
+  const cats = [...new Set(M.map((x) => x.c))]; cat = cat ?? cats[0]; bpList = M.filter((x) => x.c === cat);
+  document.getElementById("bpGal")?.remove();
+  const g = document.createElement("div"); g.className = "bpgal"; g.id = "bpGal";
+  g.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">🧩 ${t("Modèl")}</h2><button type="button" id="bpGalX">✕</button></div>
+    <select id="bpGalCat" style="margin-bottom:10px">${cats.map((c) => `<option${c === cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
+    <p class="note">${t("Chwazi youn, epi chanje tèks la.")}</p><div class="bpgrid">${bpList.map((x, i) => `<button type="button" data-bpi="${i}"><div class="bpr">${bpHtml(x.s)}</div><span>${esc(x.n)}</span></button>`).join("")}</div>`;
+  document.body.appendChild(g);
+  g.querySelector("#bpGalCat").addEventListener("change", (e) => bpGal(e.target.value));
+}
 function itemHtml(it, i, n, kind) {
   const d = DAYS[lang] || DAYS.ht;
   return `<div class="it${it.on === false ? " off" : ""}${open === kind + i ? " open" : ""}" data-i="${i}" data-k="${kind}">
-    <div class="ith">${thumb(it)}<span class="t">${esc(it.title || it.caption || typeName(it.type))}<br><small class="note">${esc(typeName(it.type))} · ${+it.durationSec || 10} s</small></span>
+    <div class="ith">${thumb(it)}<span class="t">${esc(it.title || it.caption || typeName(it.type, it))}<br><small class="note">${esc(typeName(it.type, it))} · ${+it.durationSec || 10} s</small></span>
       ${kind === "i" ? `<button class="mini" data-a="tg" type="button" title="${t("Limen")}">${it.on === false ? "○" : "●"}</button>` : `<span class="pill p-${esc(it.status || "pending")}">${esc(t({ pending: "Ap tann apwobasyon", approved: "Apwouve", rejected: "Refize" }[it.status || "pending"]))}</span>`}
       ${kind === "p" ? `<button class="mini red" data-a="rm" type="button">${t("Efase")}</button>` : `<button class="mini" data-a="ed" type="button">${open === kind + i ? t("Fèmen") : t("Modifye")}</button>`}</div>
     <div class="det">
-      ${it.type === "text" ? `<label>${t("Tit")}</label><input data-f="title" value="${esc(it.title || "")}" maxlength="80">
+      ${it.type === "app" ? `<div class="bpprev bpr">${bpHtml(it)}</div><label>${t("Tit")}</label><input data-f="title" value="${esc(it.title || "")}" maxlength="90">
+        ${BPOK() && BPR.NOB.has(it.kind) ? "" : `<label>${t("Tèks")}</label><textarea data-f="body" rows="5" maxlength="1500">${esc(it.body || "")}</textarea>${BPOK() && BPR.AP[it.kind] && BPR.AP[it.kind][2] ? `<p class="note">💡 ${esc(BPR.AP[it.kind][2])}</p>` : ""}`}
+        <label>${t("Koulè")}</label><div class="bpsw">${(BPOK() ? BPR.COL : []).map(([bg, fg], n) => `<button type="button" data-bpcol="${n}" style="background:${bg};color:${fg}"${(+it.color || 0) === n ? ' class="on"' : ""}>A</button>`).join("")}</div>
+        <label>${t("Stil")}</label><select data-f="look">${(BPOK() ? BPR.LOOK : []).map((l, n) => `<option value="${n}"${(+it.look || 0) === n ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>` : ""}
+      ${it.type === "app" ? "" : it.type === "text" ? `<label>${t("Tit")}</label><input data-f="title" value="${esc(it.title || "")}" maxlength="80">
         <label>${t("Mesaj")}</label><textarea data-f="text" maxlength="400">${esc(it.text || "")}</textarea>
         <label>${t("Sit, telefòn oswa adrès")}</label><input data-f="lk" value="${esc(it.lk || "")}" maxlength="120">
         <label>${t("Koulè")}</label><div class="sw">${COLORS.map((c) => `<button type="button" data-col="${c}" style="background:${c}"${(it.color || "").toLowerCase() === c ? ' class="on"' : ""}></button>`).join("")}</div>
@@ -161,7 +189,7 @@ function screenTab() {
     <div class="box"><div class="scr"><span class="dot${s.online ? " ok" : ""}"></span><h2 style="margin:0;flex:1">${esc(s.name || s.id)}</h2><span class="note">${esc(s.online ? t("Sou entènèt") : t("Pa konekte"))}</span></div>
       ${s.online && s.nowPlaying ? `<p class="note">${t("Sou TV a kounye a:")} <b>${esc(s.nowPlaying)}</b></p>` : ""}</div>
     <div class="box"><h2>${t("Sa ekran an montre")}</h2>
-      <div class="row"><span class="btn file pri">${t("+ Foto / Videyo")}<input type="file" accept="image/*,video/*" data-up="new"></span><button type="button" data-add="text">${t("+ Anons tèks")}</button><button type="button" data-add="link">${t("+ Lyen (YouTube, sit)")}</button></div>
+      <div class="row"><span class="btn file pri">${t("+ Foto / Videyo")}<input type="file" accept="image/*,video/*" data-up="new"></span><button type="button" data-add="text">${t("+ Anons tèks")}</button><button type="button" data-add="link">${t("+ Lyen (YouTube, sit)")}</button><button type="button" data-add="bp">🧩 ${t("Modèl")}</button></div>
       ${items.length ? items.map((it, i) => itemHtml(it, i, items.length, "i")).join("") : `<p class="note">${t("Ekran sa a poko gen anyen.")}</p>`}
     </div>
     <div class="box"><label style="display:flex;gap:10px;align-items:center;margin:0;color:var(--ink);font-size:16px"><input type="checkbox" id="tkOn" style="width:22px;height:22px"${ticker.on ? " checked" : ""}> ${t("Ticker anba ekran an")}</label>
@@ -198,11 +226,16 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (b.id === "sendPost") { try { await api("POST", "/posts", draftPost); draftPost = null; open = null; await load(); } catch (err) { alert(err.message); } return; }
+  if (b.dataset.add === "bp") { if (!BPOK()) return alert(t("Rechaje paj la.")); return bpGal(); }
+  if (b.dataset.bpi !== undefined) { const x = bpList[+b.dataset.bpi]; if (!x) return; items.push({ id: nid(), type: "app", kind: x.s.kind, title: x.s.title, body: x.s.body, color: x.s.color, look: x.s.look, font: x.s.font, durationSec: 10, on: true, days: [] });
+    document.getElementById("bpGal")?.remove(); open = "i" + (items.length - 1); touch(); return render(); }
+  if (b.id === "bpGalX") { document.getElementById("bpGal")?.remove(); return; }
   if (b.dataset.add === "text") { items.push({ id: nid(), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", durationSec: 12, on: true, days: [] }); open = "i" + (items.length - 1); touch(); return render(); }
   if (b.dataset.add === "link") { const u = prompt(t("Kole lyen an (YouTube, sit entènèt, foto oswa videyo):")); if (!u || !/^https?:\/\//i.test(u.trim())) return; const ty = guess(u.trim()); items.push({ id: nid(), type: ty, url: u.trim(), title: "", durationSec: ty === "youtube" ? 60 : ty === "web" ? 30 : 10, on: true, days: [] }); touch(); return render(); }
   if (b.dataset.padd === "text") { draftPost = { id: nid(), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", durationSec: 12, on: true, days: [] }; open = "d0"; return render(); }
   const box = b.closest("[data-i]"); if (!box) return;
   const k = box.dataset.k, L = listOf(k), i = +box.dataset.i, it = L[i]; if (!it) return;
+  if (b.dataset.bpcol !== undefined) { it.color = +b.dataset.bpcol; touch(); return render(); }
   if (b.dataset.col) { it.color = b.dataset.col; if (k === "i") touch(); return render(); }
   if (b.dataset.day !== undefined) { const n = +b.dataset.day; it.days = (it.days || []).includes(n) ? it.days.filter((x) => x !== n) : [...(it.days || []), n].sort(); touch(); return render(); }
   const a = b.dataset.a;
@@ -223,6 +256,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "tkTx") { ticker.text = e.target.value; tkDirty = true; return touch(); }
   if (!f || !box) return; const k = box.dataset.k, it = listOf(k)[+box.dataset.i]; if (!it) return;
   it[f] = f === "durationSec" ? Math.max(3, Math.min(3600, parseInt(e.target.value, 10) || 10)) : e.target.value;
+  if (it.type === "app") { const pv = box.querySelector(".bpprev"), th = box.querySelector(".th.bp .bpr"); const h = bpHtml(it); if (pv) pv.innerHTML = h; if (th) th.innerHTML = h; }
   if (k === "i") touch();
 });
 document.addEventListener("change", async (e) => {
