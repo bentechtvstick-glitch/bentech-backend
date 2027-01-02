@@ -292,22 +292,23 @@ function sgRenderItems() { if (typeof sgPv !== "undefined" && sgPv.mode === "pv"
 function sgRenderPosts() { $("#sgPosts").innerHTML = sg.posts.length ? sg.posts.map((it, i) => sgItemHtml(it, i, "p")).join("") : `<p class="note">${esc(t("Poko gen anons kominote."))}</p>`; }
 const sgList = (k) => (k === "p" ? sg.posts : k === "b" ? bc.items : k === "z" ? sg.zone.items : k === "m" ? sgMzList() : sg.items);
 const sgDirty = (k) => { if (k === "p") sg.pDirty = true; else if (k === "b") bc.dirty = true; else sg.dirty = true; if (k === "m") sgPvMulti(); };
-const sgRerender = (k) => (k === "p" ? sgRenderPosts() : k === "b" ? bcRender() : k === "z" ? sgRenderZone() : k === "m" ? sgRenderMz() : sgRenderItems());
+const sgRerender = (k) => (k === "p" ? sgRenderPosts() : k === "b" ? bcRender() : k === "z" ? sgRenderZone() : k === "m" ? sgRenderMz() : (sgRenderItems(), sg.mzi === -1 && sgRenderMz()));
 // ---- Plizyè zòn (2, 3, 4) ----
 const SG_LAY = { h2: [[0, 0, 50, 100], [50, 0, 50, 100]], m2: [[0, 0, 70, 100], [70, 0, 30, 100]], v2: [[0, 0, 100, 76], [0, 76, 100, 24]], m3: [[0, 0, 68, 100], [68, 0, 32, 50], [68, 50, 32, 50]], g4: [[0, 0, 50, 50], [50, 0, 50, 50], [0, 50, 50, 50], [50, 50, 50, 50]], m4: [[0, 0, 70, 76], [70, 0, 30, 38], [70, 38, 30, 38], [0, 76, 100, 24]] };
-function sgMzList() { sg.zones = sg.zones || []; while (sg.zones.length < 3) sg.zones.push({ items: [] }); return sg.zones[sg.mzi || 0].items; }
+function sgMzList() { if (sg.mzi === -1) return sg.items; sg.zones = sg.zones || []; while (sg.zones.length < 3) sg.zones.push({ items: [] }); return sg.zones[sg.mzi || 0].items; }
 function sgLayout() { return sg.lay || "full"; }
 function sgLayUi() {
   const l = sgLayout(); $$("#sgLays [data-lay]").forEach((b) => b.classList.toggle("on", b.dataset.lay === l));
   $("#sgSplit").checked = l === "split"; $("#sgSplitBox").hidden = l !== "split"; $("#sgMz").hidden = !SG_LAY[l];
-  if (SG_LAY[l]) { const n = SG_LAY[l].length - 1; if ((sg.mzi || 0) >= n) sg.mzi = 0;
-    $("#sgMzTabs").innerHTML = Array.from({ length: n }, (_, i) => `<button type="button" data-mzi="${i}" class="${i === (sg.mzi || 0) ? "on" : ""}">${esc(t("Zòn {0}", i + 2))} (${sgMzCount(i)})</button>`).join(""); sgRenderMz(); }
+  if (SG_LAY[l]) { const n = SG_LAY[l].length - 1; if (sg.mzi == null || sg.mzi >= n) sg.mzi = -1;
+    $("#sgMzTabs").innerHTML = `<button type="button" data-mzi="-1" class="${sg.mzi === -1 ? "on" : ""}">${esc(t("Zòn 1 (slideshow)"))} (${sg.items.length})</button>` +
+      Array.from({ length: n }, (_, i) => `<button type="button" data-mzi="${i}" class="${i === sg.mzi ? "on" : ""}">${esc(t("Zòn {0}", i + 2))} (${sgMzCount(i)})</button>`).join(""); sgRenderMz(); }
   sgPvMulti(); setTimeout(sgZWarn);
 }
 const sgMzCount = (i) => ((sg.zones || [])[i]?.items || []).length;
-function sgRenderMz() { const box = $("#sgMzItems"); if (!box) return; const L = sgMzList();
-  box.innerHTML = L.length ? L.map((it, i) => sgItemHtml(it, i, "m")).join("") : `<p class="note">${esc(t("Zòn sa a vid. Ajoute yon foto, yon videyo, yon anons oswa yon modèl."))}</p>`;
-  const tb = $(`#sgMzTabs [data-mzi="${sg.mzi || 0}"]`); if (tb) tb.textContent = `${t("Zòn {0}", (sg.mzi || 0) + 2)} (${L.length})`; }
+function sgRenderMz() { const box = $("#sgMzItems"); if (!box || $("#sgMz").hidden) return; const L = sgMzList(), k = sg.mzi === -1 ? "i" : "m";
+  box.innerHTML = L.length ? L.map((it, i) => sgItemHtml(it, i, k)).join("") : `<p class="note">${esc(t("Zòn sa a vid. Ajoute yon foto, yon videyo, yon anons oswa yon modèl."))}</p>`;
+  const tb = $(`#sgMzTabs [data-mzi="${sg.mzi}"]`); if (tb) tb.textContent = sg.mzi === -1 ? `${t("Zòn 1 (slideshow)")} (${L.length})` : `${t("Zòn {0}", sg.mzi + 2)} (${L.length})`; }
 /** Preview: slideshow la nan premye rektang lan, premye atik chak zòn nan lòt yo. */
 function sgPvMulti() {
   const R = SG_LAY[sgLayout()], m = $("#sgPvMedia"), box = $("#sgPvMz"); if (!m || !box) return;
@@ -447,8 +448,8 @@ function sgNewItem(url, extra = {}) { return { id: Math.random().toString(36).sl
   $("#sgLays").addEventListener("click", (e) => { const b = e.target.closest("[data-lay]"); if (!b) return; sg.lay = b.dataset.lay; sg.dirty = true; sgLayUi(); sgPvZone(true); });
   $("#sgMzTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-mzi]"); if (!b) return; sg.mzi = +b.dataset.mzi; sgLayUi(); });
   $("#sgMzAdd").addEventListener("click", () => { const u = $("#sgMzUrl").value.trim(); if (!/^https?:\/\//i.test(u)) return toast(t("Kole yon lyen ki kòmanse ak http:// oswa https://, oswa chwazi yon fichye."));
-    const ty = sgGuess(u); if (ty !== "image" && ty !== "video") return toast(t("Zòn yo aksepte imaj, videyo, anons tèks ak modèl sèlman.")); sgMzList().push(sgNewItem(u)); $("#sgMzUrl").value = ""; sgDirty("m"); sgLayUi(); });
-  $("#sgMzText").addEventListener("click", () => { sgMzList().push({ ...sgNewItem(""), type: "text", title: t("Nouvo anons"), text: "", color: "#12355b", bg: "", durationSec: 8 }); sgDirty("m"); sgLayUi(); });
+    const ty = sgGuess(u); if (sg.mzi !== -1 && ty !== "image" && ty !== "video") return toast(t("Zòn yo aksepte imaj, videyo, anons tèks ak modèl sèlman.")); sgMzList().push(sgNewItem(u)); $("#sgMzUrl").value = ""; sgDirty(sg.mzi === -1 ? "i" : "m"); if (sg.mzi === -1) sgRenderItems(); sgLayUi(); });
+  $("#sgMzText").addEventListener("click", () => { sgMzList().push({ ...sgNewItem(""), type: "text", title: t("Nouvo anons"), text: "", color: "#12355b", bg: "", durationSec: 8 }); sgDirty(sg.mzi === -1 ? "i" : "m"); if (sg.mzi === -1) sgRenderItems(); sgLayUi(); });
   // ---- Tout ekran yo montre menm bagay ----
   const flRender = () => {
     const sel = $("#flLeader"), keep = sel.value;
@@ -794,7 +795,7 @@ function sgPvFollow(force) {
     $("#bpGalMore").addEventListener("click", () => { shown += 48; draw(); });
     $("#bpGalG").addEventListener("click", (e) => { const c = e.target.closest("[data-bpi]"); if (!c) return; const x = list[+c.dataset.bpi]; if (!x) return;
       const it = { ...sgNewItem(""), type: "app", url: "", kind: x.s.kind, title: x.s.title, body: x.s.body, color: x.s.color, look: x.s.look, font: x.s.font, durationSec: 10 };
-      if (tgt === "b") { bc.items.push(it); bc.dirty = true; bcRender(); } else if (tgt === "m") { sgMzList().push(it); sgDirty("m"); sgLayUi(); } else { sgList("i").push(it); sgDirty("i"); sgRerender("i"); }
+      if (tgt === "b") { bc.items.push(it); bc.dirty = true; bcRender(); } else if (tgt === "m") { sgMzList().push(it); sgDirty(sg.mzi === -1 ? "i" : "m"); if (sg.mzi === -1) sgRenderItems(); sgLayUi(); } else { sgList("i").push(it); sgDirty("i"); sgRerender("i"); }
       G.close(); toast(t("Ajoute! Chanje tèks la, epi klike Sove.")); });
   }
   $("#bcAddText").addEventListener("click", () => { bc.items.push({ ...sgNewItem(""), type: "text", title: t("Nouvo anons"), text: "", color: "#c8102e", bg: "", durationSec: 12 }); bc.dirty = true; bcRender(); });

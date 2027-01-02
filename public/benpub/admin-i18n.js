@@ -920,6 +920,8 @@ window.BENPUB_I18N = {
   "Zòn {0}": ["Zone {0}", "Zone {0}", "Zona {0}"],
   "Zòn sa a vid. Ajoute yon foto, yon videyo, yon anons oswa yon modèl.": ["This zone is empty. Add a photo, video, announcement or template.", "Cette zone est vide. Ajoutez une photo, une vidéo, une annonce ou un modèle.", "Esta zona está vacía. Agregue una foto, video, anuncio o plantilla."],
   "Zòn yo aksepte imaj, videyo, anons tèks ak modèl sèlman.": ["Zones accept images, videos, text announcements and templates only.", "Les zones acceptent images, vidéos, annonces et modèles uniquement.", "Las zonas solo aceptan imágenes, videos, anuncios y plantillas."],
+  "Zòn 1 (slideshow)": ["Zone 1 (slideshow)", "Zone 1 (diaporama)", "Zona 1 (presentación)"],
+  "Chwazi yon zòn pou w wè epi chanje sa l ap montre. Zòn 1 se slideshow prensipal la (menm lis ak «Sa ekran an montre»).": ["Pick a zone to see and change what it shows. Zone 1 is the main slideshow (same list as «What the screen shows»).", "Choisissez une zone pour voir et modifier son contenu. La zone 1 est le diaporama principal (même liste que « Ce que l’écran affiche »).", "Elija una zona para ver y cambiar lo que muestra. La zona 1 es la presentación principal (la misma lista que «Lo que muestra la pantalla»)."],
   "Ouvri seksyon an": ["Open section", "Ouvrir la section", "Abrir la sección"], "Kache seksyon an": ["Collapse section", "Replier la section", "Contraer la sección"],
 }; const fix = { "Ap pase": ["Live", "En diffusion", "En pantalla"] };
 const B = window.BENPUB_I18N; ["en", "fr", "es"].forEach((l, i) => { B[l] ||= {}; for (const [k, v] of Object.entries(add)) B[l][k] ??= v[i]; for (const [k, v] of Object.entries(fix)) B[l][k] = v[i]; }); })();
